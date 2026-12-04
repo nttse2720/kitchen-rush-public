@@ -1,0 +1,152 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker, { cleanRound, checkName, ratingFor } from '../src/worker.js';
+import { makeD1 } from './d1-shim.mjs';
+
+const ORIGIN = 'https://kr.test';
+const env = () => ({ DB: makeD1(), GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: 'sec', ADMIN_TOKEN: 'adm' });
+const b64u = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const realFetch = globalThis.fetch;
+function mockGoogle() {
+  globalThis.fetch = async (u, o) => {
+    if (String(u).startsWith('https://oauth2.googleapis.com/token')) {
+      const code = new URLSearchParams(o.body).get('code');
+      const id_token = ['h', b64u({ iss: 'https://accounts.google.com', aud: 'cid', sub: 'sub-' + code, exp: Date.now() / 1000 + 3600 }), 's'].join('.');
+      return new Response(JSON.stringify({ id_token }), { status: 200 });
+    }
+    return realFetch(u, o);
+  };
+}
+class Client {
+  constructor(e) { this.env = e; this.jar = {}; }
+  async call(path, { method = 'GET', body, headers = {} } = {}) {
+    const cookie = Object.entries(this.jar).map(([k, v]) => `${k}=${v}`).join('; ');
+    const req = new Request(ORIGIN + path, { method, headers: { cookie, ...(body ? { 'content-type': 'application/json' } : {}), ...headers }, body: body ? JSON.stringify(body) : undefined, redirect: 'manual' });
+    const res = await worker.fetch(req, this.env, {});
+    res.headers.getSetCookie().forEach((c) => { const [kv] = c.split(';'); const i = kv.indexOf('='); const v = kv.slice(i + 1); if (/Max-Age=0/.test(c)) delete this.jar[kv.slice(0, i)]; else this.jar[kv.slice(0, i)] = v; });
+    return res;
+  }
+  async json(path, o) { const r = await this.call(path, o); return { status: r.status, j: await r.json().catch(() => ({})) }; }
+  async login(code) {
+    const s = await this.call('/auth/google');
+    const state = new URL(s.headers.get('location')).searchParams.get('state');
+    const cb = await this.call(`/auth/google/callback?code=${code}&state=${state}`);
+    return cb;
+  }
+}
+const humanRound = (o = {}) => ({ n: 1, secs: 120, stars: 3, served: 14, failed: 0, burns: 0, cold: 0, opm: 7, cps: 6.2, peakCps: 8, chops: 90, wpm: 58, acc: 96, react: 1.4, cmds: 70, peakOrd: 4, peakSt: 4, util: 42, idle: 3, perfectTakes: 4, takeAvg: 0.9, apm: 90, combo: 14, tips: 90, cash: 520, ...o });
+const saveOf = (served = 20, cfg = {}) => ({ money: 100, shifts: 3, lv: { knife: 1 }, dishes: { salad: 1 }, own: {}, ach: { first: 1 }, cfg: { skin: 's2', hair: 'h2', hat: 'toque', hatColor: 'white', jacket: 'red', apron: 'none', acc: 'none', patch: 'first', ...cfg }, stats: { served, earned: 500, burns: 0, best: 5, fast: 2, clean: 0, gourmet: 0, perfect: 0 }, hist: [] });
+
+test('name rules', () => {
+  assert.equal(checkName('Chef  Bob').name, 'Chef Bob');
+  for (const bad of ['ab', 'a'.repeat(17), '-bad', 'bad-', 'x<script>', 'Admin', 'Claude']) assert.equal(checkName(bad).ok, false, bad);
+});
+test('round plausibility', () => {
+  assert.equal(typeof cleanRound(humanRound()), 'object');
+  assert.equal(typeof cleanRound(humanRound({ react: 0.1 })), 'string');           // superhuman reactions
+  assert.equal(typeof cleanRound(humanRound({ wpm: 500 })), 'string');
+  assert.equal(typeof cleanRound(humanRound({ cps: 40 })), 'string');
+  assert.equal(typeof cleanRound(humanRound({ served: 60, opm: 30 })), 'string');
+  assert.equal(typeof cleanRound(humanRound({ opm: 12 })), 'string');              // opm must match served/secs
+  assert.equal(typeof cleanRound(humanRound({ secs: 10 })), 'string');
+});
+test('rating combines prestige and skill', () => {
+  assert.equal(ratingFor(0, []), 0);
+  assert.ok(ratingFor(120, [500, 600, 700]) > ratingFor(60, [500, 600, 700]));
+  assert.ok(ratingFor(500, []) >= 1000);
+});
+
+test('full account lifecycle, boards and protections', async () => {
+  mockGoogle();
+  const e = env();
+  const a = new Client(e), b = new Client(e), anon = new Client(e);
+
+  assert.equal((await anon.json('/api/config')).j.google, true);
+  assert.equal((await anon.json('/api/me')).j.signedIn, false);
+  assert.equal((await anon.json('/api/sync', { method: 'POST', body: {} })).status, 401);
+
+  // bad state is rejected
+  const bad = await anon.call('/auth/google/callback?code=x&state=nope');
+  assert.match(bad.headers.get('location'), /auth=failed/);
+
+  const cb = await a.login('alice');
+  assert.match(cb.headers.get('location'), /auth=ok/);
+  assert.ok(a.jar['__Host-kr_session']);
+  const me = await a.json('/api/me');
+  assert.equal(me.j.signedIn, true); assert.equal(me.j.name, null);
+
+  // cannot sync before naming
+  assert.equal((await a.json('/api/sync', { method: 'POST', body: { save: saveOf(), baseVer: 0 } })).status, 403);
+
+  // names: validation, claim, uniqueness (case-insensitive)
+  assert.equal((await a.json('/api/name', { method: 'POST', body: { name: 'x' } })).status, 400);
+  assert.equal((await a.json('/api/name', { method: 'POST', body: { name: 'Alice' } })).status, 200);
+  await b.login('bob');
+  assert.equal((await b.json('/api/name-check?name=ALICE')).j.ok, false);
+  assert.equal((await b.json('/api/name', { method: 'POST', body: { name: 'aLiCe' } })).status, 409);
+  assert.equal((await b.json('/api/name', { method: 'POST', body: { name: 'Bobby' } })).status, 200);
+  assert.equal((await a.json('/api/name', { method: 'POST', body: { name: 'Alicia' } })).status, 200);       // first rename ok
+  assert.equal((await a.json('/api/name', { method: 'POST', body: { name: 'Alice2' } })).status, 429);       // cooldown
+  await a.json('/api/name', { method: 'POST', body: { name: 'Alicia' } });
+
+  // sync + accepted round
+  let r = await a.json('/api/sync', { method: 'POST', body: { save: saveOf(60), baseVer: 0, round: humanRound() } });
+  assert.equal(r.status, 200); assert.equal(r.j.accepted, true); assert.ok(r.j.rating > 0);
+  const aVer = r.j.ver;
+  // a second round immediately is refused (rounds cannot arrive faster than they take to play)
+  await new Promise((res) => setTimeout(res, 1600));
+  r = await a.json('/api/sync', { method: 'POST', body: { save: saveOf(60), baseVer: aVer, round: humanRound({ n: 2 }) } });
+  assert.equal(r.j.accepted, false); assert.match(r.j.reason, /quickly/);
+  // implausible round is refused but the save still syncs
+  await new Promise((res) => setTimeout(res, 1600));
+  r = await a.json('/api/sync', { method: 'POST', body: { save: saveOf(60), baseVer: r.j.ver, round: humanRound({ react: 0.05 }) } });
+  assert.equal(r.status, 200); assert.equal(r.j.accepted, false);
+  // stale version -> conflict returns the cloud save
+  await new Promise((res) => setTimeout(res, 1600));
+  r = await a.json('/api/sync', { method: 'POST', body: { save: saveOf(10), baseVer: 0 } });
+  assert.equal(r.status, 409); assert.equal(r.j.save.stats.served, 60);
+
+  // Bob: a weaker player, with a typing-focused round
+  let br = await b.json('/api/sync', { method: 'POST', body: { save: saveOf(20, { jacket: 'navy', hat: 'crown' }), baseVer: 0, round: humanRound({ wpm: 90, acc: 98, opm: 6, served: 12, combo: 12, peakOrd: 6 }) } });
+  assert.equal(br.j.accepted, true);
+
+  // public boards need no login
+  const board = async (q) => (await anon.json('/api/leaderboard?' + q)).j.rows;
+  const rating = await board('board=rating');
+  assert.deepEqual(rating.map((x) => x.name), ['Alicia', 'Bobby']);
+  assert.equal(rating[0].cfg.jacket, 'red'); assert.equal(rating[1].cfg.hat, 'crown');   // outfit snapshot lives server-side
+  assert.equal(rating[0].ri, 2);                                                         // 60 dishes = Sous Chef
+  assert.deepEqual((await board('board=prestige')).map((x) => x.name), ['Alicia', 'Bobby']);
+  assert.deepEqual((await board('board=wpm')).map((x) => x.name), ['Bobby', 'Alicia']);
+  assert.deepEqual((await board('board=multi&period=week')).map((x) => x.name), ['Bobby', 'Alicia']);
+  assert.equal((await anon.json('/api/leaderboard?board=nope')).status, 400);
+  const mine = (await a.json('/api/leaderboard?board=opm')).j;
+  assert.equal(mine.me.pos, 1);
+
+  // public chef card
+  const card = (await anon.json('/api/player?name=bobby')).j;
+  assert.equal(card.name, 'Bobby'); assert.equal(card.best.rounds, 1); assert.equal(card.best.wpm, 90);
+  assert.equal((await anon.json('/api/player?name=nobody')).status, 404);
+
+  // CSRF-style origin check
+  assert.equal((await a.json('/api/name', { method: 'POST', body: { name: 'Hacker' }, headers: { origin: 'https://evil.example' } })).status, 403);
+
+  // hostile snapshot is cleaned: script in cfg dropped, unknown keys removed
+  const evil = saveOf(5, { hat: '<img src=x onerror=1>', patch: 'x' }); evil.__proto__x = 1; evil.lv = { '../../x': 3, knife: 99 };
+  const cur = (await a.json('/api/me')).j.ver;
+  await new Promise((res) => setTimeout(res, 1600));
+  await a.json('/api/sync', { method: 'POST', body: { save: evil, baseVer: cur } });
+  const saved = (await a.json('/api/me')).j.save;
+  assert.equal(saved.cfg.hat, ''); assert.deepEqual(saved.lv, { knife: 3 });
+
+  // moderation: banned players vanish from boards and are signed out
+  assert.equal((await anon.json('/api/admin/ban', { method: 'POST', body: { name: 'Bobby' } })).status, 401);
+  assert.equal((await anon.json('/api/admin/ban', { method: 'POST', body: { name: 'Bobby' }, headers: { authorization: 'Bearer adm' } })).status, 200);
+  assert.deepEqual((await board('board=rating')).map((x) => x.name), ['Alicia']);
+  assert.equal((await b.json('/api/me')).j.signedIn, false);
+
+  // logout
+  await a.json('/auth/logout', { method: 'POST' });
+  assert.equal((await a.json('/api/me')).j.signedIn, false);
+  globalThis.fetch = realFetch;
+});

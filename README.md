@@ -1,3 +1,62 @@
 # kitchen-rush
 Web based cooking game to test clicking and typing multi tasking capabilities
 - by Chong Bao
+
+## How the project is laid out
+
+| Path | What it is |
+| --- | --- |
+| `public/index.html` | The whole game (single file). Served as static assets. |
+| `src/worker.js` | Cloudflare Worker: Google sign-in, unique chef names, cloud saves, round validation, leaderboards. Only `/api/*` and `/auth/*` run it. |
+| `wrangler.jsonc` | Worker + static assets + D1 database config. The Worker name must stay `kitchen-rush-public`. |
+| `test/` | Backend tests (`npm test`) using a SQLite stand-in for D1. |
+
+## Leaderboard and accounts
+
+- **Guests** play exactly as before; progress is kept in the browser's local storage and never appears on a board.
+- **Signed-in players** (Google) get a unique chef name and a cloud save. The chef's outfit, hat stars, patches, upgrades, stats and round history are stored in the database, so signing in on any device restores the chef. The only thing a browser stores is an opaque login token cookie.
+- If a device and the cloud save differ at sign-in, the player picks which to keep.
+- Privacy: only a hash of the Google account id is stored (the sign-in asks for the `openid` scope only, so no email or profile). The chef name, outfit and stats are public.
+
+### Boards
+
+| Board | Ranked by |
+| --- | --- |
+| Rating | **Chef Rating** = prestige points (200 per rank, plus progress to the next rank, up to 1,000) + the average of your three best round scores |
+| Prestige | Rank, then lifetime dishes served |
+| Speed | Best orders per minute in a round |
+| Typing | Best WPM in a round, only counted at 90%+ accuracy |
+| Chopping | Best average taps per second in a round (15+ taps) |
+| Multitask | Most orders in progress at once |
+| Combo | Longest streak without a burn or lost order |
+
+The round boards also have a **This week** view. **Round score** = dishes served x 10 + orders/min (max 12) x 25 + WPM x accuracy² x 1.2 + chop speed x 10 + most orders at once x 15 + stars x 40 - burns x 25 - lost orders x 30 - cold dishes x 15.
+
+### Cheating
+
+Scores are computed in the player's browser, so they cannot be fully trusted. The server rejects rounds that are not humanly possible (typing over 200 WPM, chopping over 13 taps/s, sub-quarter-second command responses, orders per minute that do not match dishes served, rounds submitted faster than they could be played, and so on) and clamps prestige to what the number of shifts played allows. A determined cheater can still submit believable numbers. To remove someone:
+
+```sh
+curl -X POST https://kitchen-rush-public.nttse2720.workers.dev/api/admin/ban \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{"name":"SomeChefName"}'          # add "banned": false to undo
+```
+
+## One-time Cloudflare setup
+
+1. **Deploy settings.** In the Worker's **Settings → Build**, leave the build command empty and set the deploy command to `npx wrangler deploy`. `package.json` makes the build install a recent Wrangler.
+2. **Database.** `wrangler.jsonc` declares a D1 database named `kitchen-rush-db` with no id, so Wrangler creates it on the first deploy and the Worker creates its tables on first use. If the deploy complains about the database, create it yourself (**Storage & databases → D1 → Create**, name `kitchen-rush-db`) and add `"database_id": "<id>"` to the `d1_databases` entry.
+3. **Google sign-in.**
+   1. In Google Cloud Console, create or pick a project. Open **APIs & Services → OAuth consent screen**, choose *External*, fill in the app name and a support email, and **publish the app to production** (no sensitive scopes are used, so no review is needed; while in "testing" only listed test users can sign in).
+   2. **Credentials → Create credentials → OAuth client ID → Web application.** Add this authorized redirect URI (and one for any custom domain you add later):
+      `https://kitchen-rush-public.nttse2720.workers.dev/auth/google/callback`
+   3. Copy the client ID and client secret.
+4. **Secrets.** In the Worker's **Settings → Variables and Secrets**, add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and (optional, for banning) `ADMIN_TOKEN`. Use *Secret* for the last two. Redeploy once so they take effect.
+
+Until the Google values exist, the game still works and the boards are browsable; the Sign in button is simply hidden.
+
+## Tests
+
+```sh
+npm test
+```

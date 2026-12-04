@@ -1,0 +1,17 @@
+{
+  // Must match the name of your existing Worker so deploys update it in place.
+  "name": "kitchen-rush-public",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    // Only API and sign-in routes run the Worker; the game itself is served straight from assets.
+    "run_worker_first": ["/api/*", "/auth/*"]
+  },
+  "d1_databases": [
+    // No database_id on purpose: Wrangler creates this database for you on the first deploy.
+    { "binding": "DB", "database_name": "kitchen-rush-db" }
+  ],
+  "observability": { "enabled": true }
+}
