@@ -30,7 +30,7 @@ small{color:var(--mut);font-size:12px}
 .ib{background:var(--panel2);color:#fff4e6;border:0;width:38px;height:38px;border-radius:12px;font-size:17px;font-weight:700}
 .col{display:flex;flex-direction:column;gap:6px}
 .tabs{display:flex;gap:6px;padding:8px 10px;background:#2a1f18}
-.tab{flex:1;border:0;border-radius:12px;background:var(--panel);color:var(--mut);padding:10px 2px;font-weight:600;font-size:14px}
+.tab{flex:1;border:0;border-radius:12px;background:var(--panel);color:var(--mut);padding:10px 2px;font-weight:600;font-size:12px}
 .tab.on{background:var(--acc);color:#2b1305}
 #tabbody{flex:1;overflow-y:auto;padding:10px 12px 24px;-webkit-overflow-scrolling:touch}
 .startbar{padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#1a120d;display:flex;gap:10px;align-items:center}
@@ -85,7 +85,7 @@ details li{margin:3px 0}
 .tk.late{animation:wob .5s infinite}
 .tk.ready{outline:3px solid var(--good)}
 .tkh{display:flex;align-items:center;gap:8px}
-.tke{font-size:26px}
+.tke{font-size:38px;filter:drop-shadow(0 2px 0 #0002)}
 .tkh b{font-size:14px;line-height:1.1;display:block}
 .tkh small{color:#7a5a3b}
 .tbar{height:7px;border-radius:5px;background:#e6d3b0;margin:6px 0;overflow:hidden}
@@ -93,7 +93,7 @@ details li{margin:3px 0}
 .g{background:var(--good)}.y{background:var(--warn)}.r{background:var(--bad)}
 .chips{display:flex;flex-direction:column;gap:4px}
 .chip{display:flex;align-items:center;gap:6px;border:2px solid #d9c299;background:#fff;color:var(--ink);border-radius:10px;padding:4px 6px;text-align:left;font-size:13px;font-weight:600;width:100%}
-.chip .ce{font-size:18px}
+.chip .ce{font-size:24px}
 .chip .cl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip .cs i{font-style:normal;font-size:11px;opacity:.35;margin-left:1px}
 .chip .cs i.c{opacity:1;font-size:13px}
@@ -106,7 +106,7 @@ details li{margin:3px 0}
 .asm{margin-top:6px;text-align:center;font-weight:700;color:#1d6a3a;font-size:15px;display:none}
 .tk.ready .asm{display:block;animation:pulse .8s infinite}
 #stations{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:8px 10px;align-content:start;-webkit-overflow-scrolling:touch}
-.st{background:var(--panel2);border:3px solid #1a120d;border-radius:16px;padding:8px;min-height:118px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.st{background:var(--panel2);border:3px solid #1a120d;border-radius:16px;padding:8px;min-height:160px;display:flex;flex-direction:column;position:relative;overflow:hidden}
 .sth{display:flex;align-items:center;gap:6px;font-size:14px}
 .sti{font-size:20px}
 .st .body{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:2px;padding:4px 0;font-size:14px}
@@ -133,6 +133,82 @@ details li{margin:3px 0}
 #cmd.bad{border-color:var(--bad);animation:shake .25s}
 #cmd.ok{border-color:var(--good)}
 .banner{position:absolute;left:0;right:0;top:44%;text-align:center;font-size:34px;font-weight:700;color:var(--gold);text-shadow:0 3px 0 #000;pointer-events:none;animation:banner 1.8s forwards;z-index:5}
+
+
+/* tools (bigger) */
+.tool{font-size:50px;line-height:1;position:relative;filter:drop-shadow(0 3px 0 rgba(0,0,0,.4));margin:2px 0}
+.tool .ing{position:absolute;right:-22px;top:-8px;font-size:22px;background:#1a120d;border:2px solid #7b5d49;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;filter:none}
+.st.idle .tool{opacity:.4;filter:grayscale(.5)}
+.tchop{animation:bob .45s ease-in-out infinite}
+.tcook{animation:wobble 1.1s ease-in-out infinite}
+.tneed{animation:wobble .6s ease-in-out infinite}
+.tready{animation:hop .5s ease-in-out infinite}
+.tburnt{filter:grayscale(1) brightness(.55)}
+.st.chopj:active .tool{transform:scale(.85)}
+/* chef stage */
+#stage{flex:none;height:clamp(120px,17dvh,180px);background:#4a3629;border-top:2px solid #1a120d;border-bottom:2px solid #1a120d;overflow:hidden}
+#stage svg{width:100%;height:100%;display:block}
+.chef,.arms{animation:breathe 2.4s ease-in-out infinite}
+.arm{transform-origin:0 0;transition:transform .18s}
+.armL{transform:rotate(-26deg)}.armR{transform:rotate(26deg)}
+#hold{display:none}
+.act-chop #hold,.act-stir #hold,.act-whisk #hold{display:block}
+.act-chop .armL{transform:rotate(-34deg)}
+.act-chop .armR{animation:kchop .2s ease-in-out infinite alternate}
+.act-stir .armR{animation:kstir .9s linear infinite}
+.act-whisk .armR{animation:kwhisk .11s linear infinite alternate}
+.act-knead .armL{animation:kknL .28s ease-in-out infinite alternate}
+.act-knead .armR{animation:kknR .28s ease-in-out infinite alternate}
+.act-flip .armR{animation:kflip .55s ease-in-out infinite}
+.act-flip #prop{animation:ktoss .55s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.act-lift .armL{transform:rotate(-70deg)}.act-lift .armR{transform:rotate(70deg)}
+.act-lift #prop{animation:hop .4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.act-cheer .armL{animation:kchL .3s ease-in-out infinite alternate}
+.act-cheer .armR{animation:kchR .3s ease-in-out infinite alternate}
+.act-cheer .chef,.act-cheer .arms{animation:cheerjump .3s ease-in-out infinite alternate}
+.act-oops .armL{transform:rotate(160deg)}.act-oops .armR{transform:rotate(-160deg)}
+.act-oops .chef,.act-oops .arms{animation:shake .14s linear infinite}
+.act-oops #prop{animation:smoke 1s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes breathe{50%{transform:translateY(-1.5px)}}
+@keyframes kchop{from{transform:rotate(62deg)}to{transform:rotate(14deg)}}
+@keyframes kstir{0%,100%{transform:rotate(26deg)}25%{transform:rotate(40deg)}50%{transform:rotate(26deg)}75%{transform:rotate(12deg)}}
+@keyframes kwhisk{from{transform:rotate(20deg)}to{transform:rotate(36deg)}}
+@keyframes kknL{from{transform:rotate(-20deg)}to{transform:rotate(-40deg)}}
+@keyframes kknR{from{transform:rotate(20deg)}to{transform:rotate(40deg)}}
+@keyframes kflip{0%,100%{transform:rotate(32deg)}40%{transform:rotate(-30deg)}}
+@keyframes ktoss{0%,100%{transform:translateY(0) rotate(0)}40%{transform:translateY(-28px) rotate(180deg)}}
+@keyframes kchL{from{transform:rotate(130deg)}to{transform:rotate(172deg)}}
+@keyframes kchR{from{transform:rotate(-130deg)}to{transform:rotate(-172deg)}}
+@keyframes cheerjump{from{transform:translateY(0)}to{transform:translateY(-6px)}}
+@keyframes bob{50%{transform:translateY(-4px) rotate(-6deg)}}
+@keyframes wobble{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+@keyframes hop{50%{transform:translateY(-6px) scale(1.08)}}
+/* kitchen effects */
+#fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:6}
+.pt{position:absolute;pointer-events:none;animation:burst 1.5s ease-out forwards;transform:translate(-50%,-50%)}
+@keyframes burst{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}70%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r)) scale(1.1);opacity:0}}
+.tiptxt{position:absolute;transform:translate(-50%,-50%);font-weight:700;color:var(--gold);text-shadow:0 3px 0 #000;font-size:26px;white-space:nowrap;animation:tipfloat 1.5s ease-out forwards}
+.tiptxt.l2{font-size:32px}.tiptxt.l3{font-size:40px;color:#fff3a0}
+@keyframes tipfloat{0%{transform:translate(-50%,-30%) scale(.4);opacity:0}20%{transform:translate(-50%,-70%) scale(1.1);opacity:1}100%{transform:translate(-50%,-190%) scale(1);opacity:0}}
+.rain{position:absolute;top:-40px;animation:rain 1.5s linear forwards}
+@keyframes rain{to{transform:translateY(110dvh) rotate(300deg)}}
+.flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 30%,#ffd23d99,transparent 70%);animation:flash .8s ease-out forwards}
+@keyframes flash{to{opacity:0}}
+.gleam .st{animation:gleam .9s ease-out}
+@keyframes gleam{0%{box-shadow:0 0 0 0 #ffd23d}40%{box-shadow:0 0 22px 4px #ffd23d}100%{box-shadow:0 0 0 0 #ffd23d00}}
+/* stats */
+.chips2{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.rc{border:0;border-radius:10px;background:var(--panel);color:var(--mut);padding:6px 10px;font-weight:600;font-size:13px}
+.rc.on{background:var(--acc);color:#2b1305}
+.mgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.mc{background:var(--panel);border-radius:12px;padding:8px 10px;position:relative}
+.mc small{display:block;min-height:28px;line-height:1.15}
+.mc b{font-size:22px}
+.dl{font-size:12px;margin-left:6px;color:var(--mut)}.dl.up{color:var(--good)}.dl.dn{color:var(--bad)}
+.pb{position:absolute;top:6px;right:8px;background:var(--gold);color:#3a2a00;border-radius:8px;font-size:10px;font-weight:700;padding:1px 6px}
+.tcard{background:var(--panel);border-radius:12px;padding:8px 10px}
+.tcard small{display:flex;justify-content:space-between}
+.tcard b{color:#fff4e6}
 
 /* ---------- overlays ---------- */
 #toasts{position:absolute;left:0;right:0;top:calc(56px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:20}
@@ -173,11 +249,13 @@ details li{margin:3px 0}
       <button class="ib" id="btnPause" aria-label="Pause">II</button>
     </div>
     <div id="rail"></div>
+    <div id="stage"></div>
     <div id="stations"></div>
     <div class="cmdbar">
       <div class="hint">Type the glowing command · tap 🔪 to chop · tap ✅ to take food out</div>
       <input id="cmd" type="text" inputmode="text" enterkeyhint="go" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="type a command…">
     </div>
+    <div id="fx"></div>
   </section>
   <div id="toasts"></div>
   <div id="modal" hidden></div>
@@ -306,7 +384,7 @@ const ACH=[
 const KEY='kitchen-rush-save-v1';
 const defSave=()=>({money:0,lv:{},dishes:{salad:1,eggs:1,soup:1},own:{},ach:{},
   cfg:{skin:'s2',hair:'h2',hat:'toque',hatColor:'white',jacket:'white',apron:'none',acc:'none',patch:''},
-  stats:{served:0,earned:0,burns:0,best:0,fast:0,clean:0,gourmet:0,perfect:0},shifts:0,seenHelp:false,mute:false});
+  stats:{served:0,earned:0,burns:0,best:0,fast:0,clean:0,gourmet:0,perfect:0},shifts:0,seenHelp:false,mute:false,hist:[]});
 let save=defSave();
 try{const raw=localStorage.getItem(KEY);if(raw){const s=JSON.parse(raw);const d=defSave();save={...d,...s,cfg:{...d.cfg,...s.cfg},stats:{...d.stats,...s.stats}}}}catch(e){}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
@@ -342,11 +420,11 @@ const sfx={
 const rankIdx=()=>{let r=0;RANKS.forEach((x,i)=>{if(save.stats.served>=x.d)r=i});return r};
 const lum=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*((n>>8)&255)+.114*(n&255))/255};
 const colOf=id=>(COLORS.find(c=>c.id===id)||COLORS[0]).c;
-function avatar(cfg){
+function avatarInner(cfg){
   const sk=(SKINS.find(s=>s.id===cfg.skin)||SKINS[1]).c,hair=(HAIRS.find(s=>s.id===cfg.hair)||HAIRS[1]).c;
   const jc=colOf(cfg.jacket),hc=colOf(cfg.hatColor),ap=cfg.apron&&cfg.apron!=='none'?colOf(cfg.apron):null;
   const r=RANKS[rankIdx()],btn=lum(jc)>.55?'rgba(0,0,0,.28)':'rgba(255,255,255,.85)',line='rgba(0,0,0,.2)';
-  let s='<svg viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">';
+  let s='';
   s+=`<path d="M20 140V102Q20 84 42 80H78Q100 84 100 102V140Z" fill="${jc}" stroke="${line}" stroke-width="1.5"/>`;
   s+=`<rect x="53" y="70" width="14" height="14" rx="4" fill="${sk}"/>`;
   s+=`<path d="M46 80L60 94L74 80" fill="none" stroke="${line}" stroke-width="2"/>`;
@@ -388,8 +466,9 @@ function avatar(cfg){
   // achievement patch
   const p=ACH.find(a=>a.id===cfg.patch);
   if(p&&save.ach[p.id])s+=`<circle cx="88" cy="96" r="9.5" fill="#fff" stroke="${r.col}" stroke-width="2"/><text x="88" y="100.5" font-size="12" text-anchor="middle">${p.e}</text>`;
-  return s+'</svg>';
+  return s;
 }
+function avatar(cfg){return '<svg viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">'+avatarInner(cfg)+'</svg>'}
 
 /* =========================================================
    UI helpers: toast, modal
@@ -425,7 +504,7 @@ function renderHub(keepScroll){
   const sc=keepScroll&&$('#tabbody')?$('#tabbody').scrollTop:0;
   const ri=rankIdx(),r=RANKS[ri],nx=RANKS[ri+1];
   const pct=nx?clamp((save.stats.served-r.d)/(nx.d-r.d)*100,0,100):100;
-  const tabs=[['kitchen','🛠️ Kitchen'],['menu','📖 Menu'],['style','👕 Style'],['badges','🏅 Badges']];
+  const tabs=[['kitchen','🛠️ Shop'],['menu','📖 Menu'],['style','👕 Style'],['badges','🏅 Badges'],['stats','📊 Stats']];
   hub.innerHTML=`
   <header class="hh">
     <div class="avwrap">${avatar(save.cfg)}</div>
@@ -435,7 +514,7 @@ function renderHub(keepScroll){
     <div class="col"><div class="cash">${money(save.money)}</div></div>
   </header>
   <nav class="tabs">${tabs.map(t=>`<button class="tab ${tab===t[0]?'on':''}" data-act="tab" data-id="${t[0]}">${t[1]}</button>`).join('')}</nav>
-  <main id="tabbody">${tab==='kitchen'?tabKitchen():tab==='menu'?tabMenu():tab==='style'?tabStyle():tabBadges()}</main>
+  <main id="tabbody">${tab==='kitchen'?tabKitchen():tab==='menu'?tabMenu():tab==='style'?tabStyle():tab==='stats'?tabStats():tabBadges()}</main>
   <footer class="startbar">
     <button class="ib" data-act="help" aria-label="How to play">?</button>
     <button class="ib" data-act="mute" aria-label="Sound">${save.mute?'🔇':'🔊'}</button>
@@ -489,6 +568,7 @@ hub.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const act=b.dataset.act,id=b.dataset.id;
   if(act==='tab'){tab=id;renderHub();return}
+  if(act==='sel'){statSel=+id;renderHub(true);return}
   if(act==='start'){startShift();return}
   if(act==='help'){showHelp();return}
   if(act==='mute'){save.mute=!save.mute;persist();renderHub(true);return}
@@ -515,6 +595,50 @@ hub.addEventListener('click',e=>{
     save.cfg.patch=save.cfg.patch===id?'':id;persist();renderHub(true);return;
   }
 });
+let statSel=-1;
+const MET=[
+ {g:'⚡ Throughput',items:[['opm','Orders per minute',v=>v.toFixed(1),1],['served','Dishes served',v=>v,1],['failed','Orders lost',v=>v,-1],['avgOrder','Avg time to serve',v=>v.toFixed(1)+'s',-1],['fastest','Fastest order',v=>v.toFixed(1)+'s',-1]]},
+ {g:'🔪 Chopping',items:[['cps','Avg chop speed',v=>v.toFixed(1)+'/s',1],['peakCps','Peak taps in 1 second',v=>v,1],['chops','Total chop taps',v=>v,1]]},
+ {g:'⌨️ Typing',items:[['wpm','Typing speed',v=>Math.round(v)+' WPM',1],['acc','Typing accuracy',v=>v.toFixed(0)+'%',1],['react','Avg command response',v=>v.toFixed(1)+'s',-1],['cmds','Commands typed',v=>v,1]]},
+ {g:'🧠 Multitasking',items:[['peakOrd','Most orders at once',v=>v,1],['peakSt','Most stations busy at once',v=>v,1],['util','Kitchen utilization',v=>v.toFixed(0)+'%',1],['idle','Idle time, orders waiting',v=>v.toFixed(0)+'%',-1]]},
+ {g:'🔥 Cooking',items:[['burns','Burnt dishes',v=>v,-1],['perfectTakes','Perfect take-outs',v=>v,1],['takeAvg','Avg take-out reaction',v=>v.toFixed(1)+'s',-1],['cold','Cold dishes',v=>v,-1]]},
+ {g:'🏆 Overall',items:[['apm','Actions per minute',v=>Math.round(v),1],['combo','Best combo',v=>'x'+v,1],['tips','Tips earned',v=>money(v),1],['cash','Shift earnings',v=>money(v),1]]}
+];
+const TRENDS=[['opm','Orders / min','#ff9250',v=>v.toFixed(1)],['wpm','Typing WPM','#5aa7ff',v=>Math.round(v)],['acc','Accuracy %','#4cc27a',v=>Math.round(v)+'%'],['cps','Chop taps / s','#ffc83d',v=>v.toFixed(1)],['peakOrd','Orders at once','#c78bff',v=>v],['burns','Burnt dishes','#ea4b4b',v=>v]];
+function spark(vals,col){
+  if(vals.length<2)return'<small>Play 2+ rounds to see a trend</small>';
+  const w=140,h=36,mx=Math.max(...vals),mn=Math.min(...vals),rg=mx-mn||1;
+  const pts=vals.map((v,i)=>[(i/(vals.length-1)*(w-8)+4),(h-5-(v-mn)/rg*(h-10))]);
+  const last=pts[pts.length-1];
+  return`<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none"><polyline points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3.5" fill="${col}"/></svg>`;
+}
+function tabStats(){
+  const H=save.hist;
+  if(!H.length)return`<div class="item"><div class="ie">📊</div><div class="im"><b>No rounds yet</b><small>Finish a shift and your speed, accuracy and multitasking stats show up here, round by round, so you can watch yourself improve.</small></div></div>`;
+  const i=statSel<0||statSel>=H.length?H.length-1:statSel,r=H[i],p=i>0?H[i-1]:null;
+  const card=it=>{
+    const[k,l,f,hi]=it,v=r[k],pv=p?p[k]:null;
+    let d='',pb='';
+    if(v!=null&&pv!=null&&Math.abs(v-pv)>=.05){
+      const diff=v-pv,good=hi===0?0:(diff*hi>0?1:-1);
+      d=`<span class="dl ${good>0?'up':good<0?'dn':''}">${diff>0?'▲':'▼'} ${Number.isInteger(diff)?Math.abs(diff):Math.abs(diff).toFixed(1)}</span>`;
+    }
+    if(v!=null&&hi!==0&&H.length>1){
+      const vals=H.map(h=>h[k]).filter(x=>x!=null),best=hi>0?Math.max(...vals):Math.min(...vals);
+      if(v===best&&(hi<0||v>0)&&vals.filter(x=>x===best).length===1)pb='<span class="pb">PB</span>';
+    }
+    return`<div class="mc"><small>${l}</small><b>${v==null?'—':f(v)}</b>${d}${pb}</div>`;
+  };
+  const when=new Date(r.when).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  const last=H.slice(-12);
+  return`<div class="sec" style="margin-top:2px">Pick a round</div>
+  <div class="chips2">${H.map((h,k)=>`<button class="rc ${k===i?'on':''}" data-act="sel" data-id="${k}">R${h.n} ${'★'.repeat(h.stars)}</button>`).join('')}</div>
+  <div class="sec" style="margin-top:4px">Round ${r.n} · ${mmss(r.secs)} · ${when}</div>
+  <p class="mut" style="font-size:12px;margin:0 0 6px">${p?`Arrows compare to round ${p.n}. Green is better, red is worse. PB = personal best.`:'Play another round to see how you compare.'}</p>
+  ${MET.map(g=>`<div class="sec">${g.g}</div><div class="mgrid">${g.items.map(card).join('')}</div>`).join('')}
+  <div class="sec">📈 Trends (last ${last.length} rounds)</div>
+  <div class="mgrid">${TRENDS.map(([k,l,c,f])=>{const vals=last.map(h=>h[k]).filter(x=>x!=null);return`<div class="tcard"><small><span>${l}</span><b>${vals.length?f(vals[vals.length-1]):'—'}</b></small>${spark(vals,c)}</div>`}).join('')}</div>`;
+}
 function afterChange(){const n=checkAch();persist();renderHub(true);n.forEach(a=>toast(`🏅 New patch: ${a.n}`,'gold'))}
 function checkAch(){
   const fresh=[];
@@ -540,10 +664,74 @@ const gameEl=$('#game'),rail=$('#rail'),stationsEl=$('#stations'),inp=$('#cmd');
 let G=null,raf=0,lastT=0;
 const lv=id=>save.lv[id]||0;
 
+const pnow=()=>performance.now()/1000;
+const newStat=()=>({chopT:[],chopJobs:[],keys:0,good:0,bad:0,cmdChars:0,cmdTime:0,cmds:0,reacts:[],takeReacts:[],perfectTakes:0,busyW:0,idle:0,peakSt:0,peakOrd:0,serveT:[],tips:0,bestTip:0,actions:0,cold:0,bins:0});
+let prevVal='',typeStart=0;
+const fx=$('#fx');
+
+/* ----- animated chef ----- */
+const ACT={
+  whisk:['whisk','🥣','🥄'],season:['whisk','🧂',''],marinate:['whisk','🫙','🥄'],
+  knead:['knead','🫓',''],roll:['knead','🫓',''],mash:['knead','🥔',''],mince:['chop','🧄','🔪'],
+  scramble:['stir','🍳','🥄'],boil:['stir','🍲','🥄'],simmer:['stir','🍲','🥄'],stir:['stir','🍲','🥄'],
+  saute:['flip','🍳',''],sear:['flip','🥩',''],fry:['flip','🍟',''],grill:['flip','🥩',''],flip:['flip','🍳',''],shake:['flip','🍟',''],
+  bake:['lift','♨️',''],roast:['lift','🍗',''],rotate:['lift','🔄','']
+};
+function chefScene(cfg){
+  const jc=colOf(cfg.jacket),sk=(SKINS.find(s=>s.id===cfg.skin)||SKINS[1]).c;
+  const arm=(cls,x,hold)=>`<g transform="translate(${x} 88)"><g class="arm ${cls}"><rect x="-7" y="0" width="14" height="34" rx="7" fill="${jc}" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/><circle cx="0" cy="37" r="7.5" fill="${sk}" stroke="rgba(0,0,0,.2)" stroke-width="1"/>${hold?'<text id="hold" x="2" y="56" font-size="22" text-anchor="middle"></text>':''}</g></g>`;
+  return`<svg viewBox="0 0 320 140" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4f3d"/><stop offset="1" stop-color="#4a3629"/></linearGradient></defs>
+  <rect width="320" height="140" fill="url(#wall)"/>
+  <g opacity=".55" font-size="22"><text x="14" y="30">🍳</text><text x="46" y="26">🥘</text><text x="262" y="28">🧄</text><text x="288" y="32">🌶️</text></g>
+  <path d="M0 52H320M0 84H320" stroke="rgba(0,0,0,.12)" stroke-width="2"/>
+  <g class="chef" transform="translate(100 0)">${avatarInner(cfg)}</g>
+  <rect x="0" y="118" width="320" height="22" fill="#8c5d3b"/><rect x="0" y="118" width="320" height="4" fill="#b98558"/>
+  <g font-size="26"><text x="30" y="136">🍲</text><text x="66" y="136">🥣</text><text x="232" y="136">🍳</text><text x="270" y="136">🥗</text></g>
+  <text id="prop" x="160" y="118" font-size="30" text-anchor="middle"></text>
+  <g class="arms">${arm('armL',130,false)}${arm('armR',190,true)}</g>
+  </svg>`;
+}
+let chefTimer=0;
+function renderStage(){const el=$('#stage');if(el){el.innerHTML=chefScene(save.cfg);el.className=''}}
+function chef(act,ms=600,prop='',hold=''){
+  const el=$('#stage');if(!el)return;
+  const p=$('#prop',el),h=$('#hold',el);
+  el.className='act-'+act;
+  if(p)p.textContent=prop;
+  if(h)h.textContent=hold;
+  clearTimeout(chefTimer);
+  chefTimer=setTimeout(()=>{el.className='';if(p)p.textContent='';if(h)h.textContent=''},ms);
+}
+function celebrate(level,tip){
+  const g=gameEl.getBoundingClientRect(),s=$('#stage').getBoundingClientRect();
+  const cx=s.left-g.left+s.width/2,cy=s.top-g.top+s.height*.45;
+  const sets=[null,['🪙','✨'],['💰','🪙','⭐','✨'],['🎉','🎆','💰','🪙','⭐','✨']];
+  const n=[0,8,16,30][level];
+  for(let i=0;i<n;i++){
+    const e=document.createElement('span');e.className='pt';e.textContent=pick(sets[level]);
+    e.style.cssText=`left:${cx}px;top:${cy}px;font-size:${rnd(18,34).toFixed(0)}px;--dx:${rnd(-170,170).toFixed(0)}px;--dy:${rnd(-150,40).toFixed(0)}px;--r:${rnd(-360,360).toFixed(0)}deg;animation-delay:${rnd(0,.25).toFixed(2)}s`;
+    fx.appendChild(e);setTimeout(()=>e.remove(),1900);
+  }
+  const t=document.createElement('div');t.className='tiptxt l'+level;t.textContent='+'+money(tip)+' TIP!';
+  t.style.left=cx+'px';t.style.top=cy+'px';fx.appendChild(t);setTimeout(()=>t.remove(),1600);
+  if(level>=2){stationsEl.classList.add('gleam');setTimeout(()=>stationsEl.classList.remove('gleam'),1000)}
+  if(level>=3){
+    for(let i=0;i<22;i++){
+      const e=document.createElement('span');e.className='rain';e.textContent=pick(['🪙','💰','✨','🎉']);
+      e.style.cssText=`left:${rnd(2,96).toFixed(0)}%;font-size:${rnd(20,32).toFixed(0)}px;animation-delay:${rnd(0,.9).toFixed(2)}s;animation-duration:${rnd(1.1,1.8).toFixed(2)}s`;
+      fx.appendChild(e);setTimeout(()=>e.remove(),3000);
+    }
+    const f=document.createElement('div');f.className='flash';fx.appendChild(f);setTimeout(()=>f.remove(),900);
+    banner('PERFECT SERVICE!');
+  }
+}
+
+
 function startShift(){
   const n=save.shifts;
-  const len=120+Math.min(60,n*5);
-  G={t:len,len,spawn:0.4,spawned:0,orders:[],stations:[],oid:1,served:0,failed:0,burns:0,earned:0,combo:0,best:0,fast:0,paused:false,over:false,last:false,lastDish:'',porterT:0,startRank:rankIdx(),revenue:0,penalties:0,gourmet:0};
+  const len=90+Math.min(60,n*5);
+  G={t:len,len,clock:0,stat:newStat(),spawn:0.4,spawned:0,orders:[],stations:[],oid:1,served:0,failed:0,burns:0,earned:0,combo:0,best:0,fast:0,paused:false,over:false,last:false,lastDish:'',porterT:0,startRank:rankIdx(),revenue:0,penalties:0,gourmet:0};
   hub.hidden=true;gameEl.hidden=false;
   rail.innerHTML='';stationsEl.innerHTML='';
   Object.keys(ST).forEach(type=>{
@@ -557,6 +745,7 @@ function startShift(){
     }
   });
   $('#hav').innerHTML=avatar(save.cfg);
+  fx.innerHTML='';renderStage();prevVal='';typeStart=0;
   inp.value='';inp.className='';
   closeModal();
   if(!save.seenHelp){G.paused=true;modal(`<h2>Quick tips</h2><ul><li>Tap an ingredient on an order to start it.</li><li>🔪 Tap the board to chop.</li><li><b>Type</b> the glowing commands.</li><li>Take food out before it burns!</li></ul>`,[{t:"Let's cook!",fn:()=>{save.seenHelp=true;persist();G.paused=false;focusInput()}}])}
@@ -573,15 +762,15 @@ function loop(now){
   if(G&&!G.over){if(!G.paused)tick(dt);renderAll();raf=requestAnimationFrame(loop)}
 }
 
-const orderCap=()=>3+Math.min(2,Math.floor(save.shifts/3));
-const spawnGap=()=>Math.max(8,17-save.shifts*.5)*rnd(.75,1.25);
+const orderCap=()=>4+Math.min(3,Math.floor(save.shifts/2));
+const spawnGap=()=>Math.max(6,11-save.shifts*.5)*rnd(.7,1.2);
 const coldWarn=()=>20*(1+.4*lv('lamps')),coldAt=()=>34*(1+.4*lv('lamps'));
 
 function spawnOrder(){
   const pool=DISH_ORDER.filter(id=>save.dishes[id]);
   let id=pick(pool);if(pool.length>1&&id===G.lastDish)id=pick(pool);
   G.lastDish=id;
-  const d=DISHES[id],pat=d.patience*(1+.12*lv('rail'));
+  const d=DISHES[id],pat=d.patience*1.2*(1+.12*lv('rail'));
   const o={id:G.oid++,d,total:pat,left:pat,comps:d.comps.map(c=>({c,step:0,state:'raw',age:0})),ready:false,sig:''};
   const el=document.createElement('div');el.className='tk';
   el.innerHTML=`<div class="tkh"><span class="tke">${d.e}</span><div><b>${d.name}</b><small>${money(d.price)}</small></div></div><div class="tbar"><i class="g"></i></div><div class="chips"></div><div class="asm">Type <b>${d.asm}</b>!</div>`;
@@ -591,10 +780,18 @@ function spawnOrder(){
 }
 
 function tick(dt){
+  G.clock+=dt;
+  {
+    const S=G.stat,tot=G.stations.length||1,busy=G.stations.filter(s=>s.job).length;
+    S.busyW+=busy/tot*dt;S.peakSt=Math.max(S.peakSt,busy);
+    S.peakOrd=Math.max(S.peakOrd,G.orders.filter(o=>o.comps.some(c=>c.state!=='raw')).length);
+    if(G.orders.length&&!busy)S.idle+=dt;
+  }
   if(G.t>0){
     G.t=Math.max(0,G.t-dt);
     if(G.t===0&&!G.last){G.last=true;banner('Last call!')}
     G.spawn-=dt;
+    if(G.t>0){if(G.orders.length===0)G.spawn=Math.min(G.spawn,1.2);else if(G.orders.length<=1)G.spawn=Math.min(G.spawn,4)}
     if(G.t>0&&G.spawn<=0){
       if(G.orders.length<orderCap()){spawnOrder();G.spawn=spawnGap()}else G.spawn=1.5;
     }
@@ -604,7 +801,7 @@ function tick(dt){
     for(const c of o.comps){
       if(c.state==='done'){
         c.age+=dt;
-        if(c.age>coldAt()){c.state='raw';c.step=0;c.age=0;o.ready=false;sfx.bad();toast(`${c.c.label} went cold — redo it!`,'bad');G.combo=0}
+        if(c.age>coldAt()){c.state='raw';c.step=0;c.age=0;o.ready=false;G.stat.cold++;sfx.bad();toast(`${c.c.label} went cold — redo it!`,'bad');G.combo=0}
       }
     }
     if(o.left<=0)failOrder(o);
@@ -618,8 +815,8 @@ function tickStation(st,dt){
   const j=st.job;if(!j||j.kind!=='cook')return;
   if(j.phase==='cook'){
     j.p+=dt/j.dur;
-    if(j.step.tend&&!j.tended&&j.p>=j.step.tend.at){j.p=j.step.tend.at;j.phase='tend';j.tendT=j.tendMax=5.5;sfx.order()}
-    else if(j.p>=1){j.p=1;j.phase='ready';j.win=j.winMax;sfx.ding()}
+    if(j.step.tend&&!j.tended&&j.p>=j.step.tend.at){j.p=j.step.tend.at;j.phase='tend';j.tendT=j.tendMax=5.5;j.since=G.clock;sfx.order()}
+    else if(j.p>=1){j.p=1;j.phase='ready';j.win=j.winMax;j.readyAt=G.clock;sfx.ding()}
   }else if(j.phase==='tend'){
     j.tendT-=dt;if(j.tendT<=0)burn(st);
   }else if(j.phase==='ready'){
@@ -627,11 +824,11 @@ function tickStation(st,dt){
   }
 }
 function burn(st){
-  const j=st.job;j.phase='burnt';
+  const j=st.job;j.phase='burnt';j.since=G.clock;
   j.comp.step=0;j.comp.state='raw';
   G.burns++;save.stats.burns++;G.combo=0;
   const fee=Math.min(3,save.money);save.money-=fee;G.penalties+=fee;
-  sfx.burn();toast(`🔥 ${j.comp.c.label} burnt! Bin it and start over (-$3)`,'bad');
+  sfx.burn();chef('oops',1400,'💨','');toast(`🔥 ${j.comp.c.label} burnt! Bin it and start over (-$3)`,'bad');
 }
 
 function startStep(o,comp,silent){
@@ -640,7 +837,7 @@ function startStep(o,comp,silent){
   const st=G.stations.find(s=>s.type===step.st&&!s.job);
   if(!st){if(!silent){toast(`No free ${ST[step.st].name} — wait or bin something`,'bad');sfx.bad()}return false}
   comp.state='work';
-  const base={order:o,comp,step};
+  const base={order:o,comp,step,since:G.clock};
   if(step.k==='chop')st.job={...base,kind:'chop',need:Math.max(2,step.n-lv('knife')),done:0};
   else if(step.k==='cmd')st.job={...base,kind:'cmd',cmd:step.cmd,need:step.n>1?Math.max(1,step.n-lv('proc')):1,done:0};
   else st.job={...base,kind:'cook',phase:'start',p:0,dur:step.dur*(1-.12*lv('gas')),winMax:step.win*(1+.2*lv('mitts')),tended:false};
@@ -652,15 +849,29 @@ function advance(st){
   st.job=null;comp.step++;
   if(comp.step>=comp.c.steps.length){
     comp.state='done';comp.age=0;sfx.ding();
-    if(o.comps.every(c=>c.state==='done')){o.ready=true;toast(`${o.d.e} ${o.d.name} is ready — type “${o.d.asm}”`,'good')}
+    if(o.comps.every(c=>c.state==='done')){o.ready=true;o.readyAt=G.clock;toast(`${o.d.e} ${o.d.name} is ready — type “${o.d.asm}”`,'good')}
   }else comp.state='wait';
 }
+function takeOut(st){
+  const j=st.job,S=G.stat,r=G.clock-j.readyAt;
+  S.takeReacts.push(r);if(r<=1.5)S.perfectTakes++;S.actions++;
+  chef('lift',550,'✅','');advance(st);
+}
+function binIt(st){st.job=null;G.stat.bins++;G.stat.actions++;sfx.chop();chef('chop',350,'🗑️','🔪')}
 function tapStation(st){
   const j=st.job;if(!j)return;
-  if(j.kind==='chop'){j.done++;sfx.chop();if(j.done>=j.need)advance(st);}
-  else if(j.kind==='cook'){
-    if(j.phase==='ready')advance(st);
-    else if(j.phase==='burnt'){st.job=null;sfx.chop()}
+  if(j.kind==='chop'){
+    const t=pnow(),S=G.stat;
+    S.chopT.push(t);S.actions++;
+    if(!j.t0)j.t0=t;
+    j.t1=t;j.done++;sfx.chop();chef('chop',450,j.comp.c.e,'🔪');
+    if(j.done>=j.need){
+      if(j.need>=2&&j.t1>j.t0)S.chopJobs.push((j.need-1)/(j.t1-j.t0));
+      advance(st);
+    }
+  }else if(j.kind==='cook'){
+    if(j.phase==='ready')takeOut(st);
+    else if(j.phase==='burnt')binIt(st);
     else if(j.phase==='cook')toast('Still cooking…');
     else toast('Type the command shown!');
   }else toast('Type the command shown!');
@@ -668,11 +879,11 @@ function tapStation(st){
 function failOrder(o){
   G.stations.forEach(st=>{if(st.job&&st.job.order===o)st.job=null});
   G.orders=G.orders.filter(x=>x!==o);o.el.remove();
-  const pen=Math.min(save.money,Math.round(o.d.price*.3));save.money-=pen;G.penalties+=pen;
+  const pen=Math.min(save.money,Math.round(o.d.price*.15));save.money-=pen;G.penalties+=pen;
   G.failed++;G.combo=0;sfx.bad();toast(`${o.d.e} order expired! -${money(pen)}`,'bad');persist();
 }
 function serve(o){
-  const f=o.left/o.total;
+  const f=o.left/o.total,S=G.stat;
   const tip=o.d.price*.5*clamp((f-.2)/.8,0,1);
   const comboBonus=o.d.price*.04*Math.min(G.combo,10);
   const pay=Math.round((o.d.price+tip+comboBonus)*(1+.1*lv('tips')));
@@ -682,11 +893,16 @@ function serve(o){
   G.served++;G.combo++;G.best=Math.max(G.best,G.combo);save.stats.best=Math.max(save.stats.best,G.combo);
   if(f>=.5){save.stats.fast++;G.fast++}
   if(o.d.tier>=4)save.stats.gourmet++;
+  S.serveT.push(o.total-o.left);S.tips+=tip;S.bestTip=Math.max(S.bestTip,tip);
   G.orders=G.orders.filter(x=>x!==o);o.el.remove();
-  sfx.cash();toast(`+${money(pay)}${tip>=1?` (tip ${money(tip)})`:''}${G.combo>2?` · combo x${G.combo}`:''}`,'good');
+  const tf=tip/o.d.price,lvl=tf>=.44?3:tf>=.35?2:tf>=.2?1:0;
+  sfx.cash();
+  toast(`+${money(pay)}${tip>=1?` (tip ${money(tip)})`:''}${G.combo>2?` · combo x${G.combo}`:''}`,'good');
+  chef(lvl>=2?'cheer':'lift',lvl>=3?2000:lvl>=2?1400:800,o.d.e,'');
+  if(lvl)celebrate(lvl,Math.round(tip));
   const fresh=checkAch();persist();
   fresh.forEach(a=>setTimeout(()=>toast(`🏅 New patch: ${a.n}`,'gold'),600));
-  if(rankIdx()>before)setTimeout(()=>{banner('Rank up! '+RANKS[rankIdx()].n);},400);
+  if(rankIdx()>before)setTimeout(()=>{banner('Rank up! '+RANKS[rankIdx()].n);renderStage()},400);
   $('#hav').innerHTML=avatar(save.cfg);
 }
 
@@ -695,15 +911,15 @@ function awaiting(){
   const a=[];
   G.stations.forEach(st=>{
     const j=st.job;if(!j)return;
-    if(j.kind==='cmd')a.push({cmd:j.cmd,urg:j.order.left,run:()=>{j.done++;sfx.type();if(j.done>=j.need)advance(st)}});
+    if(j.kind==='cmd')a.push({cmd:j.cmd,kind:'type',since:j.since,urg:j.order.left,run:()=>{j.done++;j.since=G.clock;sfx.type();if(j.done>=j.need)advance(st)}});
     else if(j.kind==='cook'){
-      if(j.phase==='start')a.push({cmd:j.step.cmd,urg:j.order.left,run:()=>{j.phase='cook';sfx.type()}});
-      else if(j.phase==='tend')a.push({cmd:j.step.tend.cmd,urg:j.tendT,run:()=>{j.tended=true;j.phase='cook';sfx.type()}});
-      else if(j.phase==='ready'){a.push({cmd:'take',urg:j.win,run:()=>advance(st)})}
-      else if(j.phase==='burnt')a.push({cmd:'bin',urg:0,run:()=>{st.job=null;sfx.chop()}});
+      if(j.phase==='start')a.push({cmd:j.step.cmd,kind:'type',since:j.since,urg:j.order.left,run:()=>{j.phase='cook';sfx.type()}});
+      else if(j.phase==='tend')a.push({cmd:j.step.tend.cmd,kind:'type',since:j.since,urg:j.tendT,run:()=>{j.tended=true;j.phase='cook';sfx.type()}});
+      else if(j.phase==='ready')a.push({cmd:'take',kind:'take',since:j.readyAt,urg:j.win,run:()=>takeOut(st)});
+      else if(j.phase==='burnt')a.push({cmd:'bin',kind:'bin',since:j.since,urg:0,run:()=>binIt(st)});
     }
   });
-  G.orders.forEach(o=>{if(o.ready)a.push({cmd:o.d.asm,urg:o.left,run:()=>serve(o)})});
+  G.orders.forEach(o=>{if(o.ready)a.push({cmd:o.d.asm,kind:'type',since:o.readyAt,urg:o.left,run:()=>serve(o)})});
   return a;
 }
 const KNOWN=new Set(['take','bin']);
@@ -714,19 +930,41 @@ function handleTyped(enter){
   if(!v){inp.className='';return}
   const aw=awaiting();
   const hit=aw.filter(a=>a.cmd===v).sort((a,b)=>a.urg-b.urg)[0];
-  if(hit){inp.value='';inp.className='ok';setTimeout(()=>{if(inp.className==='ok')inp.className=''},150);hit.run();return}
+  if(hit){
+    const S=G.stat,react=G.clock-hit.since,tt=typeStart?pnow()-typeStart:0;
+    inp.value='';inp.className='ok';setTimeout(()=>{if(inp.className==='ok')inp.className=''},150);
+    if(hit.kind==='type'){
+      S.actions++;S.cmds++;S.reacts.push(react);
+      if(tt>.05){S.cmdChars+=hit.cmd.length;S.cmdTime+=tt}
+    }
+    hit.run();
+    if(hit.kind==='type'&&ACT[hit.cmd]){const m=ACT[hit.cmd];chef(m[0],750,m[1],m[2])}
+    typeStart=0;
+    return;
+  }
   const pre=aw.some(a=>a.cmd.startsWith(v));
   if(pre){inp.className='';if(!enter)return}
   if(enter||!pre){
     inp.className='bad';setTimeout(()=>{if(inp.className==='bad')inp.className=''},300);
     if(enter){
       if(KNOWN.has(v))toast(`Nothing needs “${v}” right now`);else toast(`“${v}” isn’t a command`);
-      inp.value='';
+      inp.value='';typeStart=0;
     }
   }
 }
-inp.addEventListener('input',()=>handleTyped(false));
-inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();handleTyped(true)}});
+inp.addEventListener('input',()=>{
+  if(G&&!G.paused&&!G.over){
+    const add=inp.value.length-prevVal.length;
+    if(add>0){
+      if(prevVal==='')typeStart=pnow();
+      const v=inp.value.trim().toLowerCase(),ok=awaiting().some(a=>a.cmd.startsWith(v));
+      G.stat.keys+=add;if(ok)G.stat.good+=add;else G.stat.bad+=add;
+    }
+  }
+  handleTyped(false);
+  prevVal=inp.value;
+});
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();handleTyped(true);prevVal=inp.value}});
 
 /* ----- tap handling (pointerdown for instant response) ----- */
 stationsEl.addEventListener('pointerdown',e=>{
@@ -737,7 +975,7 @@ rail.addEventListener('pointerdown',e=>{
   const ch=e.target.closest('.chip');if(!ch||!G||G.paused||G.over)return;
   const o=G.orders.find(x=>x.el===ch.closest('.tk'));if(!o)return;
   const comp=o.comps[+ch.dataset.ci];
-  if(comp.state==='raw'||comp.state==='wait')startStep(o,comp);
+  if(comp.state==='raw'||comp.state==='wait'){if(startStep(o,comp))G.stat.actions++}
   else if(comp.state==='work')toast('Already being worked on');
   else if(comp.state==='done'&&o.ready)toast(`Type “${o.d.asm}” to plate it!`);
   e.preventDefault();renderAll();focusInput();
@@ -745,16 +983,17 @@ rail.addEventListener('pointerdown',e=>{
 
 /* ----- rendering ----- */
 function stationView(st){
-  const j=st.job;
-  if(!j)return{cls:'st idle',html:'<div class="mut">Empty</div>',bar:null};
-  const lab=`${j.comp.c.e} ${j.comp.c.label}`;
-  if(j.kind==='chop')return{cls:'st work chopj',html:`<div class="jn">${lab}</div><div class="big">🔪 TAP!</div><div class="mut">${j.done}/${j.need}</div>`,bar:{p:j.done/j.need,c:'y'}};
-  if(j.kind==='cmd')return{cls:'st work need',html:`<div class="jn">${lab}</div><div class="prompt">Type <b>${j.cmd}</b></div><div class="mut">${j.done}/${j.need}</div>`,bar:{p:j.done/j.need,c:'y'}};
-  if(j.phase==='start')return{cls:'st work need',html:`<div class="jn">${lab}</div><div class="prompt">Type <b>${j.step.cmd}</b></div><div class="mut">to start cooking</div>`,bar:{p:0,c:'g'}};
-  if(j.phase==='cook')return{cls:'st work',html:`<div class="jn">${lab}</div><div class="big">♨ cooking…</div>`,bar:{p:j.p,c:'g'}};
-  if(j.phase==='tend')return{cls:'st work need',html:`<div class="jn">${lab}</div><div class="prompt">Type <b>${j.step.tend.cmd}</b>!</div><div class="mut">before it scorches</div>`,bar:{p:j.tendT/j.tendMax,c:'r'}};
-  if(j.phase==='ready'){const f=j.win/j.winMax;return{cls:'st ready'+(f<.4?' warn':''),html:`<div class="jn">${lab}</div><div class="big">✅ READY</div><div class="mut">tap to take out</div>`,bar:{p:f,c:f<.4?'r':'y'}}}
-  return{cls:'st burnt',html:`<div class="jn">${lab}</div><div class="big">🔥 BURNT</div><div class="mut">tap to bin</div>`,bar:null};
+  const j=st.job,E=ST[st.type].e;
+  const tool=(c,ing)=>`<div class="tool ${c}">${E}${ing?`<span class="ing">${ing}</span>`:''}</div>`;
+  if(!j)return{cls:'st idle',html:`${tool('')}<div class="mut">Empty</div>`,bar:null};
+  const lab=j.comp.c.label,ing=j.comp.c.e;
+  if(j.kind==='chop')return{cls:'st work chopj',html:`${tool('tchop',ing)}<div class="big">TAP! <small>${j.done}/${j.need}</small></div><div class="jn">${lab}</div>`,bar:{p:j.done/j.need,c:'y'}};
+  if(j.kind==='cmd')return{cls:'st work need',html:`${tool('tneed',ing)}<div class="prompt">Type <b>${j.cmd}</b></div><div class="jn">${lab} · ${j.done}/${j.need}</div>`,bar:{p:j.done/j.need,c:'y'}};
+  if(j.phase==='start')return{cls:'st work need',html:`${tool('tneed',ing)}<div class="prompt">Type <b>${j.step.cmd}</b></div><div class="jn">${lab} · to start cooking</div>`,bar:{p:0,c:'g'}};
+  if(j.phase==='cook')return{cls:'st work',html:`${tool('tcook',ing)}<div class="big">cooking…</div><div class="jn">${lab}</div>`,bar:{p:j.p,c:'g'}};
+  if(j.phase==='tend')return{cls:'st work need',html:`${tool('tneed',ing)}<div class="prompt">Type <b>${j.step.tend.cmd}</b>!</div><div class="jn">${lab} · before it scorches</div>`,bar:{p:j.tendT/j.tendMax,c:'r'}};
+  if(j.phase==='ready'){const f=j.win/j.winMax;return{cls:'st ready'+(f<.4?' warn':''),html:`${tool('tready',ing)}<div class="big">✅ READY</div><div class="jn">${lab} · tap to take out</div>`,bar:{p:f,c:f<.4?'r':'y'}}}
+  return{cls:'st burnt',html:`${tool('tburnt',ing)}<div class="big">🔥 BURNT</div><div class="jn">${lab} · tap to bin</div>`,bar:null};
 }
 function renderAll(){
   if(!G)return;
@@ -800,9 +1039,22 @@ function quitShift(){
   G.over=true;cancelAnimationFrame(raf);G=null;
   persist();gameEl.hidden=true;hub.hidden=false;renderHub();
 }
+function computeMetrics(stars){
+  const S=G.stat,clock=Math.max(G.clock,1),mins=clock/60;
+  const t=S.chopT.slice().sort((a,b)=>a-b);let peak=0;
+  for(let i=0,j=0;i<t.length;i++){while(t[i]-t[j]>1)j++;peak=Math.max(peak,i-j+1)}
+  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  return{n:save.shifts,when:Date.now(),secs:Math.round(G.clock),stars,
+    served:G.served,failed:G.failed,burns:G.burns,cold:S.cold,
+    opm:G.served/mins,avgOrder:avg(S.serveT),fastest:S.serveT.length?Math.min(...S.serveT):null,
+    cps:avg(S.chopJobs),peakCps:peak,chops:t.length,
+    wpm:S.cmdTime>0?(S.cmdChars/5)/(S.cmdTime/60):null,acc:S.keys?S.good/S.keys*100:null,react:avg(S.reacts),cmds:S.cmds,
+    peakOrd:S.peakOrd,peakSt:S.peakSt,util:S.busyW/clock*100,idle:S.idle/clock*100,
+    perfectTakes:S.perfectTakes,takeAvg:avg(S.takeReacts),
+    apm:S.actions/mins,combo:G.best,tips:Math.round(S.tips),cash:G.revenue-G.penalties};
+}
 function endShift(){
   G.over=true;cancelAnimationFrame(raf);
-  const total=G.served+G.failed;
   let stars=1;
   if(G.served>0&&G.failed===0&&G.burns===0)stars=3;
   else if(G.served>0&&G.failed<=1&&G.burns<=2)stars=2;
@@ -812,30 +1064,35 @@ function endShift(){
   save.shifts++;
   if(stars===3)save.stats.perfect++;
   if(G.burns===0&&G.served>=4)save.stats.clean++;
+  const m=computeMetrics(stars);
+  save.hist.push(m);if(save.hist.length>40)save.hist.shift();
   const fresh=checkAch();
   const rankUp=rankIdx()>G.startRank;
   persist();
-  const s=G;
+  const s=G,f1=v=>v==null?'—':v.toFixed(1);
+  const goHub=t=>()=>{G=null;gameEl.hidden=true;hub.hidden=false;tab=t;statSel=-1;renderHub()};
   modal(`<h2>Shift complete!</h2><div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
     <div class="row"><span>Dishes served</span><b>${s.served}</b></div>
     <div class="row"><span>Orders lost</span><b class="${s.failed?'neg':''}">${s.failed}</b></div>
     <div class="row"><span>Burnt dishes</span><b class="${s.burns?'neg':''}">${s.burns}</b></div>
-    <div class="row"><span>Best combo</span><b>x${s.best}</b></div>
     <div class="row"><span>Sales</span><b class="pos">${money(s.revenue)}</b></div>
-    <div class="row"><span>Penalties</span><b class="${s.penalties?'neg':''}">-${money(s.penalties).replace('$','$')}</b></div>
+    <div class="row"><span>Penalties</span><b class="${s.penalties?'neg':''}">-${money(s.penalties).replace('-','')}</b></div>
     ${bonus?`<div class="row"><span>Star bonus</span><b class="pos">+${money(bonus)}</b></div>`:''}
     <div class="row"><span><b>Cash on hand</b></span><b>${money(save.money)}</b></div>
+    <div class="row"><span>Orders / min</span><b>${f1(m.opm)}</b></div>
+    <div class="row"><span>Typing</span><b>${m.wpm==null?'—':Math.round(m.wpm)+' WPM'} · ${m.acc==null?'—':Math.round(m.acc)+'%'}</b></div>
+    <div class="row"><span>Chop speed</span><b>${m.cps==null?'—':m.cps.toFixed(1)+'/s'}</b></div>
+    <div class="row"><span>Most orders at once</span><b>${m.peakOrd}</b></div>
     ${rankUp?`<p><b>🎉 Promoted to ${RANKS[rankIdx()].n}!</b> New stars on your hat.</p>`:''}
-    ${fresh.length?`<p><b>🏅 New patch${fresh.length>1?'es':''}:</b> ${fresh.map(a=>a.e+' '+a.n).join(', ')}</p>`:''}
-    <p class="mut" style="font-size:13px">Visit the shop to upgrade your kitchen, unlock dishes and restyle your chef.</p>`,
-    [{t:'To the shop',fn:()=>{G=null;gameEl.hidden=true;hub.hidden=false;tab='kitchen';renderHub()}}]);
+    ${fresh.length?`<p><b>🏅 New patch${fresh.length>1?'es':''}:</b> ${fresh.map(a=>a.e+' '+a.n).join(', ')}</p>`:''}`,
+    [{t:'Full stats',cls:'sec2',fn:goHub('stats')},{t:'To the shop',fn:goHub('kitchen')}]);
 }
 
 /* ----- boot ----- */
 checkAch();persist();
 renderHub();
 if(!save.seenHelp)showHelp();
-window.__KR={get G(){return G},save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift};
+window.__KR={get G(){return G},save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef};
 })();
 </script>
 </body>
