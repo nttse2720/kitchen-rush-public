@@ -55,6 +55,12 @@ curl -X POST https://kitchen-rush-public.nttse2720.workers.dev/api/admin/ban \
 
 Until the Google values exist, the game still works and the boards are browsable; the Sign in button is simply hidden.
 
+## Sharing
+
+The share button (bottom bar of the hub, and the end-of-shift screen) opens a sheet with Copy link, the device's own share menu where available, Email, Gmail, Telegram, Facebook, WhatsApp, X, Reddit, LinkedIn and Text. The message is personalised: signed-in chefs share their Chef Rating and position, guests share their rank, and after a shift the round's speed and WPM.
+
+Link previews (Facebook, Telegram, WhatsApp, etc.) come from the Open Graph tags in `public/index.html` and the card image `public/og.png`. The image URL there is absolute and currently points at `https://kitchen-rush-public.nttse2720.workers.dev/og.png`; if you add a custom domain, update the `og:image` and `twitter:image` tags.
+
 ## Tests
 
 ```sh
