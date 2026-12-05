@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Kitchen Rush</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -11,8 +11,15 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:#fff4e6;font-family:'Fredoka',system-ui,-apple-system,sans-serif;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 input{-webkit-user-select:text;user-select:text}
+button,.st,.tk,#stations,#rail,#stage,.hud{touch-action:manipulation;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+/* on-screen keyboard open: give the kitchen the room */
+.kb #stage,.kb .hint{display:none}
+.kb .hud{padding-top:2px;padding-bottom:2px}
+.kb #stations{padding:6px 8px}
+.kb .st{min-height:118px}
+.kb .tool{font-size:38px}
 button{font-family:inherit;cursor:pointer}
-#app{height:100dvh;max-width:980px;margin:0 auto;position:relative;overflow:hidden}
+#app{height:var(--vvh,100dvh);max-width:980px;margin:0 auto;position:relative;overflow:hidden}
 .screen{position:absolute;inset:0;display:flex;flex-direction:column}
 [hidden]{display:none!important}
 .mut{color:var(--mut)}
@@ -1291,6 +1298,29 @@ async function showChef(name){
     <div class="row"><span>Best combo</span><b>${f(b.combo,v=>'x'+v)}</b></div>
     <div class="row"><span>Patches</span><b>${patches}</b></div>`,[{t:'Close'}]);
 }
+
+/* ----- mobile: stop zoom, handle keyboard ----- */
+(function(){
+  const d=e=>e.preventDefault();
+  ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,d));
+  let last=0;
+  document.addEventListener('touchend',e=>{
+    const n=Date.now();
+    if(n-last<350&&!(e.target.closest&&e.target.closest('input,textarea')))e.preventDefault();
+    last=n;
+  },{passive:false});
+  document.addEventListener('dblclick',e=>{if(!(e.target.closest&&e.target.closest('input,textarea')))e.preventDefault()});
+  document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+  const vv=window.visualViewport,app=document.getElementById('app');
+  if(vv){
+    const fit=()=>{
+      app.style.setProperty('--vvh',Math.round(vv.height)+'px');
+      app.classList.toggle('kb',window.innerHeight-vv.height>120);
+      if(window.scrollY||vv.offsetTop)window.scrollTo(0,0);
+    };
+    vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit();
+  }
+})();
 
 /* ----- boot ----- */
 checkAch();persist();
