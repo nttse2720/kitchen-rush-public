@@ -247,6 +247,24 @@ details li{margin:3px 0}
 .bdesc{font-size:12px;color:var(--mut);margin:0 2px 8px}
 
 
+/* touch controls: drag actions onto stations */
+.touch #cmd{display:none}
+.touch .cmdbar{padding:6px 8px calc(8px + env(safe-area-inset-bottom));gap:2px}
+#tray{display:none}
+.touch #tray{display:flex;gap:8px;overflow-x:auto;min-height:62px;align-items:center;-webkit-overflow-scrolling:touch;padding:2px 0}
+.touch #tray:empty::before{content:"Nothing to do yet: drag ingredients onto stations";color:var(--mut);font-size:13px;margin:auto}
+.tok{flex:none;display:flex;align-items:center;gap:6px;background:#ffd86b;color:#2b1c12;border:3px solid #b8892a;border-radius:16px;padding:6px 12px;font:700 18px 'Fredoka',system-ui,sans-serif;box-shadow:0 4px 0 #7a5a17;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;animation:pop .2s ease-out}
+.tok .te{font-size:26px;line-height:1}
+.tok .ti{font-size:15px;opacity:.75;background:#fff6;border-radius:10px;padding:0 5px}
+.tok.u{background:#ff9d7a;border-color:#c0502b;box-shadow:0 4px 0 #7d2f14}
+.tok.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;transform:translate(-50%,-135%) scale(1.12);box-shadow:0 10px 18px rgba(0,0,0,.45);animation:none}
+.chip.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;width:170px;transform:translate(-50%,-135%) scale(1.08);box-shadow:0 10px 18px rgba(0,0,0,.45)}
+.touch .chip{touch-action:pan-x}
+[data-want]{outline:3px dashed #ffd86b;outline-offset:-3px}
+[data-hover]{outline:4px solid #6fe39a;outline-offset:-4px;filter:brightness(1.18)}
+body.dragging{overscroll-behavior:none}
+@keyframes nopeK{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.nope{animation:nopeK .25s}
 /* share */
 .shgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 6px;margin:12px 0 4px}
 .shb{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:0;color:var(--ink);font-size:11px;font-weight:600;text-decoration:none;cursor:pointer}
@@ -300,7 +318,8 @@ details li{margin:3px 0}
     <div id="stage"></div>
     <div id="stations"></div>
     <div class="cmdbar">
-      <div class="hint">Type the glowing command · tap 🔪 to chop · tap ✅ to take food out</div>
+      <div class="hint" id="hint">Type the glowing command · tap 🔪 to chop · tap ✅ to take food out</div>
+      <div id="tray"></div>
       <input id="cmd" type="text" inputmode="text" enterkeyhint="go" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="type a command…">
     </div>
     <div id="fx"></div>
@@ -546,8 +565,8 @@ const stCount=t=>ST[t].base+(save.lv[t]||0);
 const canAfford=c=>save.money>=c;
 function stepText(steps){
   return steps.map(s=>s.k==='chop'?`chop ×${s.n} (tap)`:
-    s.k==='cmd'?`type “${s.cmd}”${s.n>1?' ×'+s.n:''}`:
-    `${ST[s.st].name}: type “${s.cmd}”${s.tend?`, then “${s.tend.cmd}”`:''}, take it out before it burns`).join(' → ');
+    s.k==='cmd'?`${vb()} “${s.cmd}”${s.n>1?' ×'+s.n:''}`:
+    `${ST[s.st].name}: ${vb()} “${s.cmd}”${s.tend?`, then “${s.tend.cmd}”`:''}, take it out before it burns`).join(' → ');
 }
 function renderHub(keepScroll){
   const sc=keepScroll&&$('#tabbody')?$('#tabbody').scrollTop:0;
@@ -706,19 +725,25 @@ function checkAch(){
 function showHelp(){
   modal(`<h2>How to cook 🍳</h2>
   <ul>
-  <li><b>Orders</b> arrive on the rail. Tap an ingredient on an order to send it to a free station.</li>
+  <li><b>Orders</b> arrive on the rail. ${TOUCH?'Drag an ingredient onto a free station (or just tap it to send it to one).':'Tap an ingredient on an order to send it to a free station.'}</li>
   <li><b>🔪 Chopping:</b> tap the board over and over.</li>
-  <li><b>Prep &amp; cooking:</b> <i>type</i> the glowing command, like <b>whisk</b> or <b>sear</b>. Typing auto-sends when the word is right.</li>
+  ${TOUCH?'<li><b>Prep &amp; cooking:</b> glowing action tiles appear at the bottom, like <b>whisk</b> or <b>sear</b>. <i>Drag</i> each one onto the station that is asking for it.</li>':'<li><b>Prep &amp; cooking:</b> <i>type</i> the glowing command, like <b>whisk</b> or <b>sear</b>. Typing auto-sends when the word is right.</li>'}
   <li><b>Tend:</b> some pans need a second command (<b>flip</b>, <b>stir</b>…) halfway or they scorch.</li>
-  <li><b>✅ Ready:</b> tap the station (or type <b>take</b>) before it burns. Burnt food must be binned (tap or type <b>bin</b>) and that ingredient starts over.</li>
-  <li><b>Plate:</b> when every part is ready, type the plating word on the order. Food left sitting goes cold and must be redone.</li>
+  <li><b>✅ Ready:</b> tap the station ${TOUCH?'':'(or type <b>take</b>) '}before it burns. Burnt food must be binned (tap the station) and that ingredient starts over.</li>
+  <li><b>Plate:</b> when every part is ready, ${TOUCH?'drag the plating tile onto the order':'type the plating word on the order'}. Food left sitting goes cold and must be redone.</li>
   <li>Quicker orders pay bigger tips. Late orders cost you money.</li></ul>`,[{t:'Got it!',fn:()=>{save.seenHelp=true;persist()}}]);
 }
 
 /* =========================================================
    Shift engine
    ========================================================= */
-const gameEl=$('#game'),rail=$('#rail'),stationsEl=$('#stations'),inp=$('#cmd');
+const gameEl=$('#game'),rail=$('#rail'),stationsEl=$('#stations'),inp=$('#cmd'),tray=$('#tray');
+/* phones and tablets: drag actions onto stations instead of typing (override with ?input=type or ?input=touch) */
+const TOUCH=(()=>{const q=new URLSearchParams(location.search).get('input');if(q==='touch')return true;if(q==='type')return false;
+  try{return matchMedia('(pointer:coarse)').matches&&navigator.maxTouchPoints>0}catch(e){return false}})();
+document.documentElement.classList.toggle('touch',TOUCH);
+if(TOUCH){const h=$('#hint');if(h)h.textContent='Drag the glowing actions onto their stations · tap 🔪 to chop · tap ✅ to take food out';inp.readOnly=true;inp.tabIndex=-1;inp.setAttribute('inputmode','none')}
+const vb=()=>TOUCH?'drag':'type';
 let G=null,raf=0,lastT=0;
 const lv=id=>save.lv[id]||0;
 
@@ -803,16 +828,16 @@ function startShift(){
     }
   });
   $('#hav').innerHTML=avatar(save.cfg);
-  fx.innerHTML='';renderStage();prevVal='';typeStart=0;
+  fx.innerHTML='';renderStage();prevVal='';typeStart=0;traySig='\u0000';tray.innerHTML='';
   inp.value='';inp.className='';
   closeModal();
-  if(!save.seenHelp){G.paused=true;modal(`<h2>Quick tips</h2><ul><li>Tap an ingredient on an order to start it.</li><li>🔪 Tap the board to chop.</li><li><b>Type</b> the glowing commands.</li><li>Take food out before it burns!</li></ul>`,[{t:"Let's cook!",fn:()=>{save.seenHelp=true;persist();G.paused=false;focusInput()}}])}
+  if(!save.seenHelp){G.paused=true;modal(`<h2>Quick tips</h2><ul><li>${TOUCH?'Drag an ingredient from an order onto a station.':'Tap an ingredient on an order to start it.'}</li><li>🔪 Tap the board to chop.</li><li>${TOUCH?'<b>Drag</b> the glowing action tiles onto stations.':'<b>Type</b> the glowing commands.'}</li><li>Take food out before it burns!</li></ul>`,[{t:"Let's cook!",fn:()=>{save.seenHelp=true;persist();G.paused=false;focusInput()}}])}
   banner('Shift '+(n+1));
   lastT=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
   setTimeout(focusInput,50);
   renderAll();
 }
-const focusInput=()=>{try{inp.focus({preventScroll:true})}catch(e){}};
+const focusInput=()=>{if(TOUCH)return;try{inp.focus({preventScroll:true})}catch(e){}};
 function banner(t){const b=document.createElement('div');b.className='banner';b.textContent=t;gameEl.appendChild(b);setTimeout(()=>b.remove(),1900)}
 
 function loop(now){
@@ -831,7 +856,7 @@ function spawnOrder(){
   const d=DISHES[id],pat=d.patience*1.2*(1+.12*lv('rail'));
   const o={id:G.oid++,d,total:pat,left:pat,comps:d.comps.map(c=>({c,step:0,state:'raw',age:0})),ready:false,sig:''};
   const el=document.createElement('div');el.className='tk';
-  el.innerHTML=`<div class="tkh"><span class="tke">${d.e}</span><div><b>${d.name}</b><small>${money(d.price)}</small></div></div><div class="tbar"><i class="g"></i></div><div class="chips"></div><div class="asm">Type <b>${d.asm}</b>!</div>`;
+  el.innerHTML=`<div class="tkh"><span class="tke">${d.e}</span><div><b>${d.name}</b><small>${money(d.price)}</small></div></div><div class="tbar"><i class="g"></i></div><div class="chips"></div><div class="asm">${TOUCH?'Drop':'Type'} <b>${d.asm}</b>${TOUCH?' here':''}!</div>`;
   o.el=el;o.bar=$('.tbar i',el);o.chips=$('.chips',el);
   rail.appendChild(el);G.orders.push(o);G.spawned++;
   sfx.order();
@@ -889,10 +914,10 @@ function burn(st){
   sfx.burn();chef('oops',1400,'💨','');toast(`🔥 ${j.comp.c.label} burnt! Bin it and start over (-$3)`,'bad');
 }
 
-function startStep(o,comp,silent){
+function startStep(o,comp,silent,forced){
   if(comp.state!=='raw'&&comp.state!=='wait')return false;
   const step=comp.c.steps[comp.step];
-  const st=G.stations.find(s=>s.type===step.st&&!s.job);
+  const st=forced||G.stations.find(s=>s.type===step.st&&!s.job);
   if(!st){if(!silent){toast(`No free ${ST[step.st].name} — wait or bin something`,'bad');sfx.bad()}return false}
   comp.state='work';
   const base={order:o,comp,step,since:G.clock};
@@ -907,7 +932,7 @@ function advance(st){
   st.job=null;comp.step++;
   if(comp.step>=comp.c.steps.length){
     comp.state='done';comp.age=0;sfx.ding();
-    if(o.comps.every(c=>c.state==='done')){o.ready=true;o.readyAt=G.clock;toast(`${o.d.e} ${o.d.name} is ready — type “${o.d.asm}”`,'good')}
+    if(o.comps.every(c=>c.state==='done')){o.ready=true;o.readyAt=G.clock;toast(`${o.d.e} ${o.d.name} is ready — ${TOUCH?'drag':'type'} “${o.d.asm}”${TOUCH?' onto it':''}`,'good')}
   }else comp.state='wait';
 }
 function takeOut(st){
@@ -931,8 +956,8 @@ function tapStation(st){
     if(j.phase==='ready')takeOut(st);
     else if(j.phase==='burnt')binIt(st);
     else if(j.phase==='cook')toast('Still cooking…');
-    else toast('Type the command shown!');
-  }else toast('Type the command shown!');
+    else toast(TOUCH?'Drag the glowing action here!':'Type the command shown!');
+  }else toast(TOUCH?'Drag the glowing action here!':'Type the command shown!');
 }
 function failOrder(o){
   G.stations.forEach(st=>{if(st.job&&st.job.order===o)st.job=null});
@@ -969,15 +994,15 @@ function awaiting(){
   const a=[];
   G.stations.forEach(st=>{
     const j=st.job;if(!j)return;
-    if(j.kind==='cmd')a.push({cmd:j.cmd,kind:'type',since:j.since,urg:j.order.left,run:()=>{j.done++;j.since=G.clock;sfx.type();if(j.done>=j.need)advance(st)}});
+    if(j.kind==='cmd')a.push({id:'s'+G.stations.indexOf(st),el:st.el,ing:j.comp.c.e,cmd:j.cmd,kind:'type',since:j.since,urg:j.order.left,run:()=>{j.done++;j.since=G.clock;sfx.type();if(j.done>=j.need)advance(st)}});
     else if(j.kind==='cook'){
-      if(j.phase==='start')a.push({cmd:j.step.cmd,kind:'type',since:j.since,urg:j.order.left,run:()=>{j.phase='cook';sfx.type()}});
-      else if(j.phase==='tend')a.push({cmd:j.step.tend.cmd,kind:'type',since:j.since,urg:j.tendT,run:()=>{j.tended=true;j.phase='cook';sfx.type()}});
+      if(j.phase==='start')a.push({id:'s'+G.stations.indexOf(st),el:st.el,ing:j.comp.c.e,cmd:j.step.cmd,kind:'type',since:j.since,urg:j.order.left,run:()=>{j.phase='cook';sfx.type()}});
+      else if(j.phase==='tend')a.push({id:'s'+G.stations.indexOf(st),el:st.el,ing:j.comp.c.e,cmd:j.step.tend.cmd,kind:'type',since:j.since,urg:j.tendT,run:()=>{j.tended=true;j.phase='cook';sfx.type()}});
       else if(j.phase==='ready')a.push({cmd:'take',kind:'take',since:j.readyAt,urg:j.win,run:()=>takeOut(st)});
       else if(j.phase==='burnt')a.push({cmd:'bin',kind:'bin',since:j.since,urg:0,run:()=>binIt(st)});
     }
   });
-  G.orders.forEach(o=>{if(o.ready)a.push({cmd:o.d.asm,kind:'type',since:o.readyAt,urg:o.left,run:()=>serve(o)})});
+  G.orders.forEach(o=>{if(o.ready)a.push({id:'o'+o.id,el:o.el,ing:o.d.e,plate:1,cmd:o.d.asm,kind:'type',since:o.readyAt,urg:o.left,run:()=>serve(o)})});
   return a;
 }
 const KNOWN=new Set(['take','bin']);
@@ -1024,6 +1049,82 @@ inp.addEventListener('input',()=>{
 });
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();handleTyped(true);prevVal=inp.value}});
 
+
+/* ----- touch: drag & drop ----- */
+let dragging=false;
+function fireAction(hit){
+  const S=G.stat,react=G.clock-hit.since;
+  S.actions++;S.cmds++;S.reacts.push(react);
+  hit.run();
+  if(ACT[hit.cmd]){const m=ACT[hit.cmd];chef(m[0],750,m[1],m[2])}
+}
+function beginDrag(e,o){
+  /* o: {ghost:Element, targets:[els], onDrop(el), onTap?} */
+  if(dragging)return;
+  dragging=true;document.body.classList.add('dragging');
+  const sx=e.clientX,sy=e.clientY;let moved=false,x=sx,y=sy,hover=null,timer=0;
+  const ghost=o.ghost;
+  const place=()=>{ghost.style.left=x+'px';ghost.style.top=y+'px'};
+  const setHover=el=>{if(hover===el)return;if(hover)hover.removeAttribute('data-hover');hover=el;if(el)el.setAttribute('data-hover','')};
+  const under=()=>{ghost.style.display='none';const t=document.elementFromPoint(x,y);ghost.style.display='';return t&&t.closest('.st,.tk')};
+  const begin=()=>{moved=true;document.body.appendChild(ghost);o.targets.forEach(t=>t.setAttribute('data-want',''));place()};
+  const scrollEdges=()=>{
+    const sr=stationsEl.getBoundingClientRect(),rr=rail.getBoundingClientRect();
+    if(x>sr.left&&x<sr.right){if(y>sr.top&&y<sr.top+55)stationsEl.scrollTop-=11;else if(y<sr.bottom&&y>sr.bottom-55)stationsEl.scrollTop+=11}
+    if(y>rr.top-10&&y<rr.bottom+10){if(x<rr.left+45)rail.scrollLeft-=13;else if(x>rr.right-45)rail.scrollLeft+=13}
+  };
+  const move=ev=>{
+    x=ev.clientX;y=ev.clientY;
+    if(!moved){if(Math.hypot(x-sx,y-sy)<8)return;begin();timer=setInterval(()=>{scrollEdges();if(moved){const t=under();setHover(t&&o.targets.includes(t)?t:null)}},50)}
+    ev.preventDefault();place();
+    const t=under();setHover(t&&o.targets.includes(t)?t:null);
+  };
+  const end=(ev,ok)=>{
+    window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',cancel);
+    clearInterval(timer);
+    const t=moved&&ok?under():null;
+    setHover(null);o.targets.forEach(t=>t.removeAttribute('data-want'));
+    ghost.remove();dragging=false;document.body.classList.remove('dragging');
+    if(!G||G.paused||G.over){renderAll();return}
+    if(!moved){if(ok&&o.onTap)o.onTap();renderAll();return}
+    if(ok){
+      if(t&&o.targets.includes(t))o.onDrop(t);
+      else if(t){sfx.bad();t.classList.add('nope');setTimeout(()=>t.classList.remove('nope'),300)}
+    }
+    renderAll();
+  };
+  const up=ev=>end(ev,true),cancel=ev=>end(ev,false);
+  window.addEventListener('pointermove',move,{passive:false});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',cancel);
+}
+/* action tray: tiles for everything waiting on a command */
+let traySig='';
+function renderTray(){
+  if(!TOUCH||dragging)return;
+  const aw=G.paused||G.over?[]:awaiting().filter(a=>a.kind==='type').sort((a,b)=>a.urg-b.urg);
+  const sig=aw.map(a=>a.id+a.cmd).join('|');
+  if(sig===traySig)return;
+  traySig=sig;
+  tray.innerHTML=aw.map(a=>`<div class="tok${a.plate?'':''}" data-id="${a.id}" data-cmd="${a.cmd}"><span class="te">${a.plate?'🍽️':(ACT[a.cmd]?ACT[a.cmd][1]:'✋')}</span><span>${a.cmd}</span><span class="ti">${a.ing}</span></div>`).join('');
+}
+tray.addEventListener('pointerdown',e=>{
+  const tk=e.target.closest('.tok');if(!tk||!G||G.paused||G.over)return;
+  e.preventDefault();
+  const id=tk.dataset.id,cmd=tk.dataset.cmd;
+  const mine=awaiting().filter(a=>a.kind==='type'&&a.cmd===cmd);
+  if(!mine.length)return;
+  const ghost=tk.cloneNode(true);ghost.classList.add('ghost');ghost.removeAttribute('data-id');
+  tk.style.opacity='.35';
+  const restore=()=>{tk.style.opacity=''};
+  beginDrag(e,{ghost,targets:mine.map(a=>a.el),
+    onDrop:el=>{
+      restore();
+      const hit=awaiting().filter(a=>a.kind==='type'&&a.cmd===cmd&&a.el===el).sort((a,b)=>(a.id===id?-1:0)-(b.id===id?-1:0))[0];
+      if(hit)fireAction(hit);
+    }});
+  /* restore opacity when finished (covers cancelled drags too) */
+  const w=setInterval(()=>{if(!dragging){clearInterval(w);restore()}},60);
+});
+
 /* ----- tap handling (pointerdown for instant response) ----- */
 stationsEl.addEventListener('pointerdown',e=>{
   const el=e.target.closest('[data-i]');if(!el||!G||G.paused||G.over)return;
@@ -1033,9 +1134,28 @@ rail.addEventListener('pointerdown',e=>{
   const ch=e.target.closest('.chip');if(!ch||!G||G.paused||G.over)return;
   const o=G.orders.find(x=>x.el===ch.closest('.tk'));if(!o)return;
   const comp=o.comps[+ch.dataset.ci];
+  if(TOUCH){
+    const tapIt=()=>{
+      if(comp.state==='raw'||comp.state==='wait'){if(startStep(o,comp))G.stat.actions++}
+      else if(comp.state==='work')toast('Already being worked on');
+      else if(comp.state==='done'&&o.ready)toast(`Drag “${o.d.asm}” onto the order to plate it!`);
+      renderAll();
+    };
+    if(!(comp.state==='raw'||comp.state==='wait')){tapIt();return}
+    const stp=comp.c.steps[comp.step];
+    const targets=G.stations.filter(s=>s.type===stp.st&&!s.job).map(s=>s.el);
+    if(!targets.length){tapIt();return}
+    const ghost=ch.cloneNode(true);ghost.classList.add('ghost');
+    beginDrag(e,{ghost,targets,onTap:tapIt,onDrop:el=>{
+      const st=G.stations[+el.dataset.i];
+      if(comp.state!=='raw'&&comp.state!=='wait')return;
+      if(startStep(o,comp,false,st))G.stat.actions++;
+    }});
+    return;
+  }
   if(comp.state==='raw'||comp.state==='wait'){if(startStep(o,comp))G.stat.actions++}
   else if(comp.state==='work')toast('Already being worked on');
-  else if(comp.state==='done'&&o.ready)toast(`Type “${o.d.asm}” to plate it!`);
+  else if(comp.state==='done'&&o.ready)toast(TOUCH?`Drag “${o.d.asm}” onto the order to plate it!`:`Type “${o.d.asm}” to plate it!`);
   e.preventDefault();renderAll();focusInput();
 });
 
@@ -1046,10 +1166,10 @@ function stationView(st){
   if(!j)return{cls:'st idle',html:`${tool('')}<div class="mut">Empty</div>`,bar:null};
   const lab=j.comp.c.label,ing=j.comp.c.e;
   if(j.kind==='chop')return{cls:'st work chopj',html:`${tool('tchop',ing)}<div class="big">TAP! <small>${j.done}/${j.need}</small></div><div class="jn">${lab}</div>`,bar:{p:j.done/j.need,c:'y'}};
-  if(j.kind==='cmd')return{cls:'st work need',html:`${tool('tneed',ing)}<div class="prompt">Type <b>${j.cmd}</b></div><div class="jn">${lab} · ${j.done}/${j.need}</div>`,bar:{p:j.done/j.need,c:'y'}};
-  if(j.phase==='start')return{cls:'st work need',html:`${tool('tneed',ing)}<div class="prompt">Type <b>${j.step.cmd}</b></div><div class="jn">${lab} · to start cooking</div>`,bar:{p:0,c:'g'}};
+  if(j.kind==='cmd')return{cls:'st work need',html:`${tool('tneed',ing)}<div class="prompt">${TOUCH?'Drop':'Type'} <b>${j.cmd}</b>${TOUCH?' here':''}</div><div class="jn">${lab} · ${j.done}/${j.need}</div>`,bar:{p:j.done/j.need,c:'y'}};
+  if(j.phase==='start')return{cls:'st work need',html:`${tool('tneed',ing)}<div class="prompt">${TOUCH?'Drop':'Type'} <b>${j.step.cmd}</b>${TOUCH?' here':''}</div><div class="jn">${lab} · to start cooking</div>`,bar:{p:0,c:'g'}};
   if(j.phase==='cook')return{cls:'st work',html:`${tool('tcook',ing)}<div class="big">cooking…</div><div class="jn">${lab}</div>`,bar:{p:j.p,c:'g'}};
-  if(j.phase==='tend')return{cls:'st work need',html:`${tool('tneed',ing)}<div class="prompt">Type <b>${j.step.tend.cmd}</b>!</div><div class="jn">${lab} · before it scorches</div>`,bar:{p:j.tendT/j.tendMax,c:'r'}};
+  if(j.phase==='tend')return{cls:'st work need',html:`${tool('tneed',ing)}<div class="prompt">${TOUCH?'Drop':'Type'} <b>${j.step.tend.cmd}</b>${TOUCH?' here':''}!</div><div class="jn">${lab} · before it scorches</div>`,bar:{p:j.tendT/j.tendMax,c:'r'}};
   if(j.phase==='ready'){const f=j.win/j.winMax;return{cls:'st ready'+(f<.4?' warn':''),html:`${tool('tready',ing)}<div class="big">✅ READY</div><div class="jn">${lab} · tap to take out</div>`,bar:{p:f,c:f<.4?'r':'y'}}}
   return{cls:'st burnt',html:`${tool('tburnt',ing)}<div class="big">🔥 BURNT</div><div class="jn">${lab} · tap to bin</div>`,bar:null};
 }
@@ -1066,6 +1186,7 @@ function renderAll(){
     if(sig!==st.sig){st.sig=sig;st.el.className=v.cls;st.body.innerHTML=v.html}
     if(v.bar){st.bar.style.width=clamp(v.bar.p,0,1)*100+'%';st.bar.className=v.bar.c}else st.bar.style.width='0';
   });
+  renderTray();
   // orders
   G.orders.forEach(o=>{
     const f=clamp(o.left/o.total,0,1);
@@ -1073,7 +1194,7 @@ function renderAll(){
     o.el.classList.toggle('late',f<.25);o.el.classList.toggle('ready',o.ready);
     const warn=coldWarn();
     const sig=o.comps.map(c=>c.state+c.step+(c.state==='done'&&c.age>warn?'c':'')).join('|');
-    if(sig!==o.sig){
+    if(sig!==o.sig&&!dragging){
       o.sig=sig;
       o.chips.innerHTML=o.comps.map((c,i)=>{
         const icons=c.c.steps.map((s,k)=>`<i class="${c.state==='done'||k<c.step?'d':k===c.step?'c':''}">${ST[s.st].e}</i>`).join('');
