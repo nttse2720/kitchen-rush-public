@@ -122,6 +122,8 @@ details li{margin:3px 0}
 .chip.raw:active,.chip.wait:active{background:#ffe9c2}
 .chip.wait{border-color:var(--acc)}
 .chip.work{background:#e9eefc;border-color:#9db2ee;color:#3a4f8f}
+.chip.locked{opacity:.55;border-style:dashed}
+.chip.used{background:#eef6ee;border-color:#b5d9bd;color:#5c8a68}
 .chip.done{background:#dff6e5;border-color:var(--good);color:#1d6a3a}
 .chip.done.cool{background:#fff2cf;border-color:var(--warn);color:#8a5a00;animation:wob .6s infinite}
 .asm{margin-top:6px;text-align:center;font-weight:700;color:#1d6a3a;font-size:15px;display:none}
@@ -369,7 +371,8 @@ const DISHES={
   pasta:{name:'Pasta Marinara',e:'🍝',price:32,patience:88,asm:'swirl',tier:2,unlock:90,
     comps:[C('Pasta','🍝',[cook('pot','boil',9,6)]),C('Sauce','🍅',[chop(3),cook('stove','simmer',7,6,'stir')]),C('Cheese','🧀',[chop(2)])]},
   pizza:{name:'Margherita Pizza',e:'🍕',price:46,patience:95,asm:'slice',tier:3,unlock:200,
-    comps:[C('Dough','🫓',[prep('knead',3),prep('roll'),cook('oven','bake',10,6)]),C('Cheese','🧀',[chop(3)]),C('Mushroom','🍄',[chop(3)])]},
+    comps:[C('Dough','🫓',[prep('knead',3),prep('roll')]),C('Cheese','🧀',[chop(3)]),C('Mushroom','🍄',[chop(3)])],
+    fin:C('Build pizza','🍕',[prep('assemble'),cook('oven','bake',10,6)])},
   roast:{name:'Roast Chicken',e:'🍗',price:58,patience:105,asm:'plate',tier:3,unlock:240,
     comps:[C('Chicken','🍗',[prep('marinate'),prep('season'),cook('oven','roast',12,7,'rotate')]),C('Potatoes','🥔',[chop(4),cook('pot','boil',8,6),prep('mash',2)])]},
   fish:{name:'Fish & Chips',e:'🐟',price:54,patience:95,asm:'plate',tier:3,unlock:300,
@@ -610,7 +613,7 @@ function tabMenu(){
     else btn=`<button class="buy ${canAfford(d.unlock)?'':'poor'}" data-act="buyD" data-id="${id}">${money(d.unlock)}</button>`;
     return`<div class="item ${own?'':'locked'}"><div class="ie">${d.e}</div><div class="im"><b>${d.name}</b> <span class="lvl">${'★'.repeat(d.tier)}</span>
       <small>Pays ${money(d.price)} · plate with “${d.asm}”</small>
-      <details><summary>Recipe</summary><ul>${d.comps.map(c=>`<li>${c.e} <b>${c.label}</b>: ${stepText(c.steps)}</li>`).join('')}</ul></details></div>${btn}</div>`;
+      <details><summary>Recipe</summary><ul>${d.comps.map(c=>`<li>${c.e} <b>${c.label}</b>: ${stepText(c.steps)}</li>`).join('')}${d.fin?`<li>${d.fin.e} <b>${d.fin.label}</b> (after all of the above): ${stepText(d.fin.steps)}</li>`:''}</ul></details></div>${btn}</div>`;
   }).join('');
 }
 function swatch(cat,it){
@@ -755,7 +758,7 @@ const fx=$('#fx');
 /* ----- animated chef ----- */
 const ACT={
   whisk:['whisk','🥣','🥄'],season:['whisk','🧂',''],marinate:['whisk','🫙','🥄'],
-  knead:['knead','🫓',''],roll:['knead','🫓',''],mash:['knead','🥔',''],mince:['chop','🧄','🔪'],
+  knead:['knead','🫓',''],assemble:['knead','🍕',''],roll:['knead','🫓',''],mash:['knead','🥔',''],mince:['chop','🧄','🔪'],
   scramble:['stir','🍳','🥄'],boil:['stir','🍲','🥄'],simmer:['stir','🍲','🥄'],stir:['stir','🍲','🥄'],
   saute:['flip','🍳',''],sear:['flip','🥩',''],fry:['flip','🍟',''],grill:['flip','🥩',''],flip:['flip','🍳',''],shake:['flip','🍟',''],
   bake:['lift','♨️',''],roast:['lift','🍗',''],rotate:['lift','🔄','']
@@ -854,7 +857,7 @@ function spawnOrder(){
   let id=pick(pool);if(pool.length>1&&id===G.lastDish)id=pick(pool);
   G.lastDish=id;
   const d=DISHES[id],pat=d.patience*1.2*(1+.12*lv('rail'));
-  const o={id:G.oid++,d,total:pat,left:pat,comps:d.comps.map(c=>({c,step:0,state:'raw',age:0})),ready:false,sig:''};
+  const o={id:G.oid++,d,total:pat,left:pat,comps:d.comps.map(c=>({c,step:0,state:'raw',age:0})).concat(d.fin?[{c:d.fin,step:0,state:'raw',age:0,fin:true}]:[]),ready:false,sig:''};
   const el=document.createElement('div');el.className='tk';
   el.innerHTML=`<div class="tkh"><span class="tke">${d.e}</span><div><b>${d.name}</b><small>${money(d.price)}</small></div></div><div class="tbar"><i class="g"></i></div><div class="chips"></div><div class="asm">${TOUCH?'Drop':'Type'} <b>${d.asm}</b>${TOUCH?' here':''}!</div>`;
   o.el=el;o.bar=$('.tbar i',el);o.chips=$('.chips',el);
@@ -914,12 +917,15 @@ function burn(st){
   sfx.burn();chef('oops',1400,'💨','');toast(`🔥 ${j.comp.c.label} burnt! Bin it and start over (-$3)`,'bad');
 }
 
+const finReady=o=>o.comps.every(c=>c.fin||c.state==='done'||c.state==='used');
 function startStep(o,comp,silent,forced){
   if(comp.state!=='raw'&&comp.state!=='wait')return false;
+  if(comp.fin&&!finReady(o)){if(!silent){toast('Prep every ingredient first, then assemble','bad');sfx.bad()}return false}
   const step=comp.c.steps[comp.step];
   const st=forced||G.stations.find(s=>s.type===step.st&&!s.job);
   if(!st){if(!silent){toast(`No free ${ST[step.st].name} — wait or bin something`,'bad');sfx.bad()}return false}
   comp.state='work';
+  if(comp.fin&&comp.step===0)o.comps.forEach(c=>{if(!c.fin&&c.state==='done'){c.state='used';c.age=0}});
   const base={order:o,comp,step,since:G.clock};
   if(step.k==='chop')st.job={...base,kind:'chop',need:Math.max(2,step.n-lv('knife')),done:0};
   else if(step.k==='cmd')st.job={...base,kind:'cmd',cmd:step.cmd,need:step.n>1?Math.max(1,step.n-lv('proc')):1,done:0};
@@ -932,7 +938,7 @@ function advance(st){
   st.job=null;comp.step++;
   if(comp.step>=comp.c.steps.length){
     comp.state='done';comp.age=0;sfx.ding();
-    if(o.comps.every(c=>c.state==='done')){o.ready=true;o.readyAt=G.clock;toast(`${o.d.e} ${o.d.name} is ready — ${TOUCH?'drag':'type'} “${o.d.asm}”${TOUCH?' onto it':''}`,'good')}
+    if(o.comps.every(c=>c.fin?c.state==='done':(o.d.fin?c.state==='used':c.state==='done'))){o.ready=true;o.readyAt=G.clock;toast(`${o.d.e} ${o.d.name} is ready — ${TOUCH?'drag':'type'} “${o.d.asm}”${TOUCH?' onto it':''}`,'good')}
   }else comp.state='wait';
 }
 function takeOut(st){
@@ -1006,7 +1012,7 @@ function awaiting(){
   return a;
 }
 const KNOWN=new Set(['take','bin']);
-DISH_ORDER.forEach(id=>{const d=DISHES[id];KNOWN.add(d.asm);d.comps.forEach(c=>c.steps.forEach(s=>{if(s.cmd)KNOWN.add(s.cmd);if(s.tend)KNOWN.add(s.tend.cmd)}))});
+DISH_ORDER.forEach(id=>{const d=DISHES[id];KNOWN.add(d.asm);d.comps.concat(d.fin?[d.fin]:[]).forEach(c=>c.steps.forEach(s=>{if(s.cmd)KNOWN.add(s.cmd);if(s.tend)KNOWN.add(s.tend.cmd)}))});
 function handleTyped(enter){
   if(!G||G.paused||G.over)return;
   const v=inp.value.trim().toLowerCase();
@@ -1193,14 +1199,15 @@ function renderAll(){
     o.bar.style.width=f*100+'%';o.bar.className=f<.25?'r':f<.5?'y':'g';
     o.el.classList.toggle('late',f<.25);o.el.classList.toggle('ready',o.ready);
     const warn=coldWarn();
-    const sig=o.comps.map(c=>c.state+c.step+(c.state==='done'&&c.age>warn?'c':'')).join('|');
+    const sig=o.comps.map(c=>c.state+c.step+(c.state==='done'&&c.age>warn?'c':'')+(c.fin&&c.state==='raw'&&!finReady(o)?'L':'')).join('|');
     if(sig!==o.sig&&!dragging){
       o.sig=sig;
       o.chips.innerHTML=o.comps.map((c,i)=>{
         const icons=c.c.steps.map((s,k)=>`<i class="${c.state==='done'||k<c.step?'d':k===c.step?'c':''}">${ST[s.st].e}</i>`).join('');
         const cool=c.state==='done'&&c.age>warn?' cool':'';
-        const mark=c.state==='done'?(cool?'⚠ ':'✓ '):c.state==='work'?'⏳ ':'';
-        return`<button class="chip ${c.state}${cool}" data-ci="${i}"><span class="ce">${c.c.e}</span><span class="cl">${mark}${c.c.label}</span><span class="cs">${icons}</span></button>`;
+        const lock=c.fin&&c.state==='raw'&&!finReady(o);
+        const mark=lock?'🔒 ':c.state==='done'||c.state==='used'?(cool?'⚠ ':'✓ '):c.state==='work'?'⏳ ':'';
+        return`<button class="chip ${c.state}${cool}${lock?' locked':''}" data-ci="${i}"><span class="ce">${c.c.e}</span><span class="cl">${mark}${c.c.label}</span><span class="cs">${icons}</span></button>`;
       }).join('');
     }
   });
