@@ -267,6 +267,21 @@ details li{margin:3px 0}
 body.dragging{overscroll-behavior:none}
 @keyframes nopeK{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .nope{animation:nopeK .25s}
+/* daily challenge */
+.dnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px}
+.dnav .rc{width:44px;font-size:20px;padding:4px 0}.dnav .rc:disabled{opacity:.3}
+.dcard{background:var(--panel);border-radius:16px;padding:12px;margin-bottom:10px}
+.dhead{display:flex;align-items:center;gap:12px}.dhead small{color:var(--gold);letter-spacing:1px;font-size:11px;font-weight:700}
+.dhead h2{margin:0;font-size:22px}.dhead .de{font-size:48px;line-height:1}
+.dcard details{margin:6px 0}.dcard summary{font-weight:700;color:var(--gold);font-size:14px}
+.dcard ul{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.5}
+.dgo{width:100%;margin:6px 0;padding:14px;font-size:18px}
+.finput{flex:1;min-width:0;font:600 16px 'Fredoka',system-ui,sans-serif;padding:9px 12px;border-radius:12px;border:2px solid #5b4637;background:#2c211a;color:#fff4e6;outline:none}
+.cmp{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:center;padding:5px 0;border-bottom:1px dashed #d9c299;font-size:15px}
+.cmp em{font-style:normal;font-size:12px;color:#7a5a3b}.cmp .win{color:#1d6a3a;font-weight:700}.cmp.head{font-size:14px}
+.tk.daily{width:100%}.tk.daily .tbar{display:none}
+.tk.daily .chips{display:grid;grid-template-columns:1fr 1fr;gap:4px}.tk.daily .chip.fin{grid-column:1/-1}
+@media (max-height:760px){.daily #stage{display:none}}
 /* share */
 .shgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 6px;margin:12px 0 4px}
 .shb{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:0;color:var(--ink);font-size:11px;font-weight:600;text-decoration:none;cursor:pointer}
@@ -312,8 +327,8 @@ body.dragging{overscroll-behavior:none}
     <div class="hud">
       <div class="hav" id="hav"></div>
       <div class="hs" id="hsT"><small>TIME</small><b id="hTime">2:00</b></div>
-      <div class="hs"><small>CASH</small><b id="hCash">$0</b></div>
-      <div class="hs"><small>COMBO</small><b id="hCombo">x0</b></div>
+      <div class="hs"><small id="hCashL">CASH</small><b id="hCash">$0</b></div>
+      <div class="hs"><small id="hComboL">COMBO</small><b id="hCombo">x0</b></div>
       <button class="ib" id="btnPause" aria-label="Pause">II</button>
     </div>
     <div id="rail"></div>
@@ -390,6 +405,108 @@ const DISHES={
 };
 const DISH_ORDER=Object.keys(DISHES);
 DISH_ORDER.forEach(id=>{const d=DISHES[id];d.id=id;d.req=[...new Set(d.comps.flatMap(c=>c.steps.map(s=>s.st)).filter(t=>ST[t].base===0))]});
+/* ----- daily challenge recipes: classic home recipes boiled down to kitchen steps ----- */
+const D=(id,name,e,blurb,asm,comps,fin)=>({id,name,e,blurb,asm,comps,fin:fin||null,price:0,patience:99999,tier:0,daily:true});
+const DAILY=[
+  D('lasagna','Classic Lasagna','🍝','Meat sauce, noodles and three cheeses, layered and baked until bubbling.','serve',[
+    C('Sauce','🍅',[chop(4),prep('mince',2),cook('stove','simmer',10,7,'stir')]),C('Beef','🥩',[prep('season'),cook('stove','saute',8,5,'stir')]),
+    C('Noodles','🍝',[cook('pot','boil',9,6)]),C('Cheese','🧀',[chop(3),prep('mince')])],
+    C('Layer & bake','🥘',[prep('layer',3),cook('oven','bake',14,6,'rotate'),prep('rest')])),
+  D('potpie','Chicken Pot Pie','🥧','Creamy chicken and vegetable filling under a flaky golden crust.','serve',[
+    C('Chicken','🍗',[chop(3),prep('season'),cook('stove','saute',8,5,'stir')]),C('Veggies','🥕',[chop(5),cook('pot','boil',7,6)]),
+    C('Gravy','🥣',[prep('whisk',2),cook('stove','simmer',8,6,'stir')]),C('Crust','🥐',[prep('knead',3),prep('roll',2)])],
+    C('Fill & bake','🥧',[prep('assemble',2),cook('oven','bake',13,5,'rotate')])),
+  D('stew','Hearty Beef Stew','🍲','Seared beef and root vegetables slow simmered, with fresh bread on the side.','ladle',[
+    C('Beef','🥩',[chop(3),prep('season'),cook('stove','sear',8,5,'flip')]),C('Vegetables','🥔',[chop(5),prep('mince')]),
+    C('Broth','🍲',[cook('pot','simmer',12,7,'stir')]),C('Bread','🍞',[prep('knead',2),cook('oven','bake',10,6)])],
+    C('Combine & simmer','🍲',[prep('assemble'),cook('pot','simmer',11,7,'stir')])),
+  D('chickenparm','Chicken Parmesan','🍗','Crisp breaded cutlets under marinara and melted cheese, served over pasta.','plate',[
+    C('Chicken','🍗',[prep('season'),prep('whisk'),cook('fryer','fry',9,5,'shake')]),C('Marinara','🍅',[chop(4),cook('stove','simmer',8,6,'stir')]),
+    C('Pasta','🍝',[cook('pot','boil',9,6)]),C('Cheese','🧀',[chop(3)])],
+    C('Top & broil','🧀',[prep('assemble'),cook('oven','bake',9,5)])),
+  D('chili','Chili & Cornbread','🌶️','A big pot of beef and bean chili with a skillet of golden cornbread.','ladle',[
+    C('Beef','🥩',[prep('season'),cook('stove','saute',8,5,'stir')]),C('Beans','🫘',[cook('pot','boil',9,6)]),
+    C('Peppers & onion','🌶️',[chop(5),prep('mince',2)]),C('Tomatoes','🍅',[chop(3)]),C('Cornbread','🌽',[prep('whisk',2),cook('oven','bake',10,6)])],
+    C('Simmer together','🍲',[prep('assemble'),cook('pot','simmer',12,7,'stir')])),
+  D('friedchicken','Fried Chicken Dinner','🍗','Buttermilk fried chicken with mashed potatoes, gravy, slaw and biscuits.','plate',[
+    C('Chicken','🍗',[prep('marinate'),prep('season'),cook('fryer','fry',11,5,'shake')]),C('Mashed potatoes','🥔',[chop(4),cook('pot','boil',8,6),prep('mash',2)]),
+    C('Gravy','🥣',[prep('whisk'),cook('stove','simmer',7,6,'stir')]),C('Slaw','🥬',[chop(4),prep('toss')]),C('Biscuits','🍞',[prep('knead',2),cook('oven','bake',9,5)])]),
+  D('shepherds','Shepherd\'s Pie','🥧','Savory lamb and vegetables under a blanket of mashed potato.','serve',[
+    C('Lamb','🥩',[chop(2),prep('season'),cook('stove','saute',8,5,'stir')]),C('Vegetables','🥕',[chop(4),cook('pot','boil',7,6)]),
+    C('Mash','🥔',[chop(4),cook('pot','boil',8,6),prep('mash',2)])],
+    C('Layer & bake','🥧',[prep('layer',2),cook('oven','bake',12,6,'rotate')])),
+  D('macncheese','Baked Mac & Cheese','🧀','Macaroni in a silky cheese sauce with a crunchy bacon breadcrumb top.','serve',[
+    C('Macaroni','🍝',[cook('pot','boil',8,6)]),C('Cheese sauce','🧀',[chop(3),prep('whisk',2),cook('stove','simmer',7,6,'stir')]),
+    C('Crumbs','🍞',[chop(2),prep('season')]),C('Bacon','🥓',[chop(2),cook('stove','fry',6,5,'flip')])],
+    C('Mix & bake','🧀',[prep('assemble'),cook('oven','bake',11,6,'rotate')])),
+  D('friedrice','Chicken Fried Rice','🍚','Day-old rice wok-tossed with egg, chicken and crisp vegetables.','plate',[
+    C('Rice','🍚',[cook('pot','boil',9,6)]),C('Egg','🥚',[prep('whisk'),cook('stove','scramble',6,5)]),
+    C('Vegetables','🥦',[chop(5),prep('mince')]),C('Chicken','🍗',[chop(3),prep('marinate'),cook('stove','saute',8,5,'flip')])],
+    C('Wok it up','🥘',[prep('assemble'),cook('stove','saute',8,4,'stir')])),
+  D('padthai','Shrimp Pad Thai','🍜','Rice noodles and shrimp in a tangy tamarind sauce, topped with peanuts.','serve',[
+    C('Noodles','🍜',[cook('pot','boil',8,6)]),C('Shrimp','🍤',[prep('season'),cook('stove','saute',7,5,'flip')]),
+    C('Sauce','🥣',[prep('whisk',2),prep('season')]),C('Vegetables','🥕',[chop(4),prep('mince')]),C('Peanuts','🥜',[chop(2)])],
+    C('Toss in the wok','🥘',[prep('toss',2),cook('stove','saute',7,4,'stir')])),
+  D('tacos','Street Tacos','🌮','Seasoned beef in warm homemade tortillas with fresh salsa and cheese.','serve',[
+    C('Beef','🥩',[prep('season'),cook('stove','saute',8,5,'stir')]),C('Tortillas','🫓',[prep('knead',2),prep('roll',2),cook('stove','toast',5,4,'flip')]),
+    C('Salsa','🍅',[chop(4),prep('mince')]),C('Lettuce','🥬',[chop(3)]),C('Cheese','🧀',[chop(3)])],
+    C('Build tacos','🌮',[prep('assemble',2)])),
+  D('pancakes','Blueberry Pancakes','🥞','Fluffy griddle pancakes with berries, crispy bacon and warm syrup.','serve',[
+    C('Batter','🥣',[prep('sift'),prep('whisk',3)]),C('Blueberries','🫐',[chop(3)]),C('Bacon','🥓',[chop(2),cook('stove','fry',6,5,'flip')]),
+    C('Syrup','🍯',[cook('pot','simmer',6,6)])],
+    C('Griddle & stack','🥞',[cook('stove','fry',7,4,'flip'),prep('stack',2)])),
+  D('benedict','Eggs Benedict','🍳','Poached eggs and ham on toasted muffins under silky hollandaise.','plate',[
+    C('Muffins','🍞',[prep('knead',2),cook('oven','bake',8,5)]),C('Ham','🥓',[chop(2),cook('stove','sear',6,5,'flip')]),
+    C('Eggs','🥚',[cook('pot','poach',6,4)]),C('Hollandaise','🧈',[prep('whisk',3),cook('stove','simmer',6,5,'stir')])],
+    C('Stack it','🍳',[prep('assemble',2)])),
+  D('onionsoup','French Onion Soup','🧅','Slowly caramelized onions in rich broth, topped with a broiled cheesy crouton.','serve',[
+    C('Onions','🧅',[chop(6),cook('stove','saute',12,7,'stir')]),C('Broth','🍲',[cook('pot','simmer',10,7,'stir')]),
+    C('Croutons','🍞',[chop(2),cook('oven','bake',7,5)]),C('Cheese','🧀',[chop(3)])],
+    C('Combine & broil','🍲',[prep('assemble'),cook('oven','bake',8,4)])),
+  D('meatloaf','Glazed Meatloaf','🍖','Tender meatloaf with a sweet tomato glaze, mashed potatoes and green beans.','plate',[
+    C('Meat mix','🥩',[prep('season'),prep('knead',3)]),C('Glaze','🍅',[prep('whisk',2)]),C('Onion','🧅',[chop(4),prep('mince')]),
+    C('Mashed potatoes','🥔',[chop(4),cook('pot','boil',8,6),prep('mash',2)]),C('Green beans','🫛',[chop(3),cook('pot','boil',6,6)])],
+    C('Shape & bake','🍖',[prep('assemble'),cook('oven','roast',14,7,'rotate'),prep('glaze')])),
+  D('salmon','Teriyaki Salmon Bowl','🍣','Glazed grilled salmon over rice with sautéed broccoli.','serve',[
+    C('Salmon','🐟',[prep('marinate'),cook('grill','grill',10,4,'flip')]),C('Rice','🍚',[cook('pot','boil',9,6)]),
+    C('Broccoli','🥦',[chop(4),cook('stove','saute',7,5,'stir')]),C('Teriyaki sauce','🥣',[prep('whisk'),cook('stove','simmer',6,5,'stir')])],
+    C('Build the bowl','🍣',[prep('assemble')])),
+  D('ratatouille','Ratatouille Bake','🍆','Sliced summer vegetables layered over tomato sauce and baked tender.','serve',[
+    C('Eggplant','🍆',[chop(4),cook('stove','saute',8,5,'flip')]),C('Zucchini','🥒',[chop(4),cook('stove','saute',8,5,'flip')]),
+    C('Peppers','🫑',[chop(4)]),C('Tomato sauce','🍅',[chop(4),cook('stove','simmer',9,6,'stir')])],
+    C('Layer & bake','🥘',[prep('layer',3),cook('oven','bake',13,6,'rotate')])),
+  D('supremepizza','Supreme Pizza','🍕','Homemade dough, tomato sauce, sausage, peppers and plenty of cheese.','slice',[
+    C('Dough','🫓',[prep('knead',3),prep('roll',2)]),C('Sauce','🍅',[chop(3),cook('pot','simmer',7,6,'stir')]),
+    C('Sausage','🌭',[chop(2),cook('stove','fry',7,5,'flip')]),C('Peppers','🫑',[chop(4)]),C('Cheese','🧀',[chop(4)])],
+    C('Build pizza','🍕',[prep('assemble',2),cook('oven','bake',11,5,'rotate')])),
+  D('alfredo','Chicken Alfredo','🍝','Fettuccine in a garlicky parmesan cream sauce with seared chicken and broccoli.','swirl',[
+    C('Fettuccine','🍝',[cook('pot','boil',9,6)]),C('Chicken','🍗',[prep('season'),cook('stove','sear',8,5,'flip')]),
+    C('Cream sauce','🧈',[chop(2),prep('whisk',3),cook('stove','simmer',8,6,'stir')]),C('Broccoli','🥦',[chop(4),cook('pot','boil',6,6)]),
+    C('Garlic bread','🍞',[chop(2),cook('oven','bake',7,5)])],
+    C('Toss together','🍝',[prep('toss',2)])),
+  D('ribs','Smoky BBQ Ribs','🍖','Rub-seasoned ribs roasted low, then finished on the grill with sticky sauce.','plate',[
+    C('Ribs','🍖',[prep('season'),cook('oven','roast',14,7,'rotate'),cook('grill','grill',8,4,'flip')]),C('BBQ sauce','🍅',[prep('whisk',2),cook('stove','simmer',7,6,'stir')]),
+    C('Corn','🌽',[cook('grill','grill',8,5,'flip')]),C('Slaw','🥬',[chop(5),prep('toss')]),C('Baked beans','🫘',[cook('pot','simmer',9,6,'stir')])],
+    C('Glaze & plate','🍖',[prep('glaze')])),
+  D('fishtacos','Crispy Fish Tacos','🐟','Fried white fish in warm tortillas with slaw, mango salsa and lime crema.','serve',[
+    C('Fish','🐟',[prep('season'),cook('fryer','fry',8,5,'shake')]),C('Slaw','🥬',[chop(4),prep('toss')]),C('Mango salsa','🥭',[chop(4)]),
+    C('Tortillas','🫓',[prep('knead',2),prep('roll',2),cook('stove','toast',5,4,'flip')]),C('Crema','🥛',[prep('whisk')])],
+    C('Build tacos','🌮',[prep('assemble',2)])),
+  D('applepie','Classic Apple Pie','🥧','Cinnamon apples in a buttery double crust with a shiny egg wash.','slice',[
+    C('Crust','🥐',[prep('knead',3),prep('roll',2)]),C('Apples','🍎',[chop(6),prep('season'),cook('stove','simmer',8,6,'stir')]),C('Egg wash','🥚',[prep('whisk')])],
+    C('Fill, top & bake','🥧',[prep('assemble',2),cook('oven','bake',15,6,'rotate')])),
+  D('tikka','Chicken Tikka Masala','🍛','Grilled spiced chicken in a creamy tomato sauce with rice and naan.','serve',[
+    C('Chicken','🍗',[chop(3),prep('marinate'),cook('grill','grill',9,4,'flip')]),C('Masala sauce','🍅',[chop(4),prep('mince',2),cook('stove','simmer',10,7,'stir')]),
+    C('Rice','🍚',[cook('pot','boil',9,6)]),C('Naan','🫓',[prep('knead',3),prep('roll'),cook('oven','bake',6,4)])],
+    C('Simmer together','🍛',[prep('assemble'),cook('stove','simmer',8,6,'stir')])),
+  D('burritobowl','Steak Burrito Bowl','🌯','Grilled steak over rice with beans, salsa, guacamole and lettuce.','serve',[
+    C('Rice','🍚',[cook('pot','boil',9,6)]),C('Black beans','🫘',[cook('pot','simmer',8,6)]),C('Steak','🥩',[prep('marinate'),cook('grill','grill',9,4,'flip')]),
+    C('Salsa','🍅',[chop(4)]),C('Guacamole','🥑',[chop(2),prep('mash',2)]),C('Lettuce','🥬',[chop(3)])],
+    C('Build the bowl','🌯',[prep('assemble',2)])),
+];
+const utcDay=(t=Date.now())=>new Date(t).toISOString().slice(0,10);
+const dailyFor=day=>{const n=Math.floor(Date.parse(day+'T00:00:00Z')/864e5);return DAILY[((n*7+3)%DAILY.length+DAILY.length)%DAILY.length]};
+
 
 const UPG=[
   {id:'board',name:'Extra Cutting Board',e:'🔪',desc:'More prep space: chop and prep two things at once',max:2,cost:[70,140]},
@@ -564,7 +681,8 @@ modalEl.addEventListener('click',e=>{const b=e.target.closest('[data-mb]');if(!b
    ========================================================= */
 const hub=$('#hub');
 let tab='kitchen';
-const stCount=t=>ST[t].base+(save.lv[t]||0);
+const UPGMAX=id=>{const u=UPG.find(x=>x.id===id);return u?u.max:0};
+const stCount=t=>ST[t].base+(G&&G.daily?UPGMAX(t):(save.lv[t]||0));
 const canAfford=c=>save.money>=c;
 function stepText(steps){
   return steps.map(s=>s.k==='chop'?`chop ×${s.n} (tap)`:
@@ -575,7 +693,7 @@ function renderHub(keepScroll){
   const sc=keepScroll&&$('#tabbody')?$('#tabbody').scrollTop:0;
   const ri=rankIdx(),r=RANKS[ri],nx=RANKS[ri+1];
   const pct=nx?clamp((save.stats.served-r.d)/(nx.d-r.d)*100,0,100):100;
-  const tabs=[['kitchen','🛠️','Shop'],['menu','📖','Menu'],['style','👕','Style'],['badges','🏅','Badges'],['stats','📊','Stats'],['ranks','🏆','Ranks']];
+  const tabs=[['kitchen','🛠️','Shop'],['daily','📅','Daily'],['menu','📖','Menu'],['style','👕','Style'],['badges','🏅','Badges'],['stats','📊','Stats'],['ranks','🏆','Ranks']];
   hub.innerHTML=`
   <header class="hh">
     <div class="avwrap">${avatar(save.cfg)}</div>
@@ -585,7 +703,7 @@ function renderHub(keepScroll){
     <div class="col"><div class="cash">${money(save.money)}</div>${acct.in&&acct.name?`<button class="link" data-act="acct">☁️ ${esc(acct.name)}</button>`:acct.google?`<button class="link" data-act="acct">Sign in to rank</button>`:''}</div>
   </header>
   <nav class="tabs">${tabs.map(t=>`<button class="tab ${tab===t[0]?'on':''}" data-act="tab" data-id="${t[0]}"><span>${t[1]}</span>${t[2]}</button>`).join('')}</nav>
-  <main id="tabbody">${tab==='kitchen'?tabKitchen():tab==='menu'?tabMenu():tab==='style'?tabStyle():tab==='stats'?tabStats():tab==='ranks'?tabRanks():tabBadges()}</main>
+  <main id="tabbody">${tab==='kitchen'?tabKitchen():tab==='daily'?tabDaily():tab==='menu'?tabMenu():tab==='style'?tabStyle():tab==='stats'?tabStats():tab==='ranks'?tabRanks():tabBadges()}</main>
   <footer class="startbar">
     <button class="ib" data-act="help" aria-label="How to play">?</button>
     <button class="ib" data-act="mute" aria-label="Sound">${save.mute?'🔇':'🔊'}</button>
@@ -639,7 +757,8 @@ function tabBadges(){
 hub.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const act=b.dataset.act,id=b.dataset.id;
-  if(act==='tab'){tab=id;renderHub();if(id==='ranks')loadBoard();return}
+  if(act==='tab'){tab=id;renderHub();if(id==='ranks')loadBoard();if(id==='daily'){dDay=utcDay();loadDaily()}return}
+  if(act==='dstart'||act==='dday'||act==='dscope'||act==='dcmp'||act==='dfadd'||act==='dfdel'){dailyAct(act,id,b);return}
   if(act==='acct'){tab='ranks';renderHub();loadBoard();return}
   if(act==='share'){openShare();return}
   if(act==='login'){location.href='/auth/google';return}
@@ -748,7 +867,7 @@ document.documentElement.classList.toggle('touch',TOUCH);
 if(TOUCH){const h=$('#hint');if(h)h.textContent='Drag the glowing actions onto their stations · tap 🔪 to chop · tap ✅ to take food out';inp.readOnly=true;inp.tabIndex=-1;inp.setAttribute('inputmode','none')}
 const vb=()=>TOUCH?'drag':'type';
 let G=null,raf=0,lastT=0;
-const lv=id=>save.lv[id]||0;
+const lv=id=>G&&G.daily?UPGMAX(id):(save.lv[id]||0);
 
 const pnow=()=>performance.now()/1000;
 const newStat=()=>({chopT:[],chopJobs:[],keys:0,good:0,bad:0,cmdChars:0,cmdTime:0,cmds:0,reacts:[],takeReacts:[],perfectTakes:0,busyW:0,idle:0,peakSt:0,peakOrd:0,serveT:[],tips:0,bestTip:0,actions:0,cold:0,bins:0});
@@ -758,7 +877,7 @@ const fx=$('#fx');
 /* ----- animated chef ----- */
 const ACT={
   whisk:['whisk','🥣','🥄'],season:['whisk','🧂',''],marinate:['whisk','🫙','🥄'],
-  knead:['knead','🫓',''],assemble:['knead','🍕',''],roll:['knead','🫓',''],mash:['knead','🥔',''],mince:['chop','🧄','🔪'],
+  knead:['knead','🫓',''],assemble:['knead','🍕',''],layer:['knead','🥘',''],glaze:['whisk','🍯',''],toss:['whisk','🥗',''],sift:['whisk','🌾',''],poach:['stir','🥚',''],toast:['flip','🫓',''],stack:['knead','🥞',''],rest:['lift','⏲️',''],roll:['knead','🫓',''],mash:['knead','🥔',''],mince:['chop','🧄','🔪'],
   scramble:['stir','🍳','🥄'],boil:['stir','🍲','🥄'],simmer:['stir','🍲','🥄'],stir:['stir','🍲','🥄'],
   saute:['flip','🍳',''],sear:['flip','🥩',''],fry:['flip','🍟',''],grill:['flip','🥩',''],flip:['flip','🍳',''],shake:['flip','🍟',''],
   bake:['lift','♨️',''],roast:['lift','🍗',''],rotate:['lift','🔄','']
@@ -799,7 +918,7 @@ function celebrate(level,tip){
     e.style.cssText=`left:${cx}px;top:${cy}px;font-size:${rnd(18,34).toFixed(0)}px;--dx:${rnd(-170,170).toFixed(0)}px;--dy:${rnd(-150,40).toFixed(0)}px;--r:${rnd(-360,360).toFixed(0)}deg;animation-delay:${rnd(0,.25).toFixed(2)}s`;
     fx.appendChild(e);setTimeout(()=>e.remove(),1900);
   }
-  const t=document.createElement('div');t.className='tiptxt l'+level;t.textContent='+'+money(tip)+' TIP!';
+  const t=document.createElement('div');t.className='tiptxt l'+level;t.textContent=tip==null?'DINNER IS SERVED!':'+'+money(tip)+' TIP!';
   t.style.left=cx+'px';t.style.top=cy+'px';fx.appendChild(t);setTimeout(()=>t.remove(),1600);
   if(level>=2){stationsEl.classList.add('gleam');setTimeout(()=>stationsEl.classList.remove('gleam'),1000)}
   if(level>=3){
@@ -814,10 +933,11 @@ function celebrate(level,tip){
 }
 
 
-function startShift(){
+function startShift(rec){
   const n=save.shifts;
-  const len=90+Math.min(60,n*5);
-  G={t:len,len,clock:0,stat:newStat(),spawn:0.4,spawned:0,orders:[],stations:[],oid:1,served:0,failed:0,burns:0,earned:0,combo:0,best:0,fast:0,paused:false,over:false,last:false,lastDish:'',porterT:0,startRank:rankIdx(),revenue:0,penalties:0,gourmet:0};
+  const len=rec?0:90+Math.min(60,n*5);
+  G={t:len,len,clock:0,stat:newStat(),spawn:0.4,spawned:0,orders:[],stations:[],oid:1,served:0,failed:0,burns:0,earned:0,combo:0,best:0,fast:0,paused:false,over:false,last:false,lastDish:'',porterT:0,startRank:rankIdx(),revenue:0,penalties:0,gourmet:0,daily:rec?{rec,day:utcDay(),pen:0}:null};
+  gameEl.classList.toggle('daily',!!rec);
   hub.hidden=true;gameEl.hidden=false;
   rail.innerHTML='';stationsEl.innerHTML='';
   Object.keys(ST).forEach(type=>{
@@ -835,7 +955,8 @@ function startShift(){
   inp.value='';inp.className='';
   closeModal();
   if(!save.seenHelp){G.paused=true;modal(`<h2>Quick tips</h2><ul><li>${TOUCH?'Drag an ingredient from an order onto a station.':'Tap an ingredient on an order to start it.'}</li><li>🔪 Tap the board to chop.</li><li>${TOUCH?'<b>Drag</b> the glowing action tiles onto stations.':'<b>Type</b> the glowing commands.'}</li><li>Take food out before it burns!</li></ul>`,[{t:"Let's cook!",fn:()=>{save.seenHelp=true;persist();G.paused=false;focusInput()}}])}
-  banner('Shift '+(n+1));
+  banner(rec?'Daily Challenge':'Shift '+(n+1));
+  if(rec)spawnOrder(rec);
   lastT=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
   setTimeout(focusInput,50);
   renderAll();
@@ -852,14 +973,14 @@ const orderCap=()=>4+Math.min(3,Math.floor(save.shifts/2));
 const spawnGap=()=>Math.max(6,11-save.shifts*.5)*rnd(.7,1.2);
 const coldWarn=()=>20*(1+.4*lv('lamps')),coldAt=()=>34*(1+.4*lv('lamps'));
 
-function spawnOrder(){
+function spawnOrder(dish){
   const pool=DISH_ORDER.filter(id=>save.dishes[id]);
   let id=pick(pool);if(pool.length>1&&id===G.lastDish)id=pick(pool);
   G.lastDish=id;
-  const d=DISHES[id],pat=d.patience*1.2*(1+.12*lv('rail'));
+  const d=dish||DISHES[id],pat=dish?99999:d.patience*1.2*(1+.12*lv('rail'));
   const o={id:G.oid++,d,total:pat,left:pat,comps:d.comps.map(c=>({c,step:0,state:'raw',age:0})).concat(d.fin?[{c:d.fin,step:0,state:'raw',age:0,fin:true}]:[]),ready:false,sig:''};
-  const el=document.createElement('div');el.className='tk';
-  el.innerHTML=`<div class="tkh"><span class="tke">${d.e}</span><div><b>${d.name}</b><small>${money(d.price)}</small></div></div><div class="tbar"><i class="g"></i></div><div class="chips"></div><div class="asm">${TOUCH?'Drop':'Type'} <b>${d.asm}</b>${TOUCH?' here':''}!</div>`;
+  const el=document.createElement('div');el.className='tk'+(d.daily?' daily':'');
+  el.innerHTML=`<div class="tkh"><span class="tke">${d.e}</span><div><b>${d.name}</b><small>${d.daily?'Daily Challenge':money(d.price)}</small></div></div><div class="tbar"><i class="g"></i></div><div class="chips"></div><div class="asm">${TOUCH?'Drop':'Type'} <b>${d.asm}</b>${TOUCH?' here':''}!</div>`;
   o.el=el;o.bar=$('.tbar i',el);o.chips=$('.chips',el);
   rail.appendChild(el);G.orders.push(o);G.spawned++;
   sfx.order();
@@ -887,14 +1008,14 @@ function tick(dt){
     for(const c of o.comps){
       if(c.state==='done'){
         c.age+=dt;
-        if(c.age>coldAt()){c.state='raw';c.step=0;c.age=0;o.ready=false;G.stat.cold++;sfx.bad();toast(`${c.c.label} went cold — redo it!`,'bad');G.combo=0}
+        if(c.age>coldAt()){c.state='raw';c.step=0;c.age=0;o.ready=false;G.stat.cold++;sfx.bad();if(G.daily)G.daily.pen+=COLD_PEN;toast(`${c.c.label} went cold — redo it!${G.daily?` (+${COLD_PEN}s)`:''}`,'bad');G.combo=0}
       }
     }
     if(o.left<=0)failOrder(o);
   }
   G.stations.forEach(st=>tickStation(st,dt));
   if(lv('porter')){G.porterT-=dt;if(G.porterT<=0){G.porterT=.6;G.orders.forEach(o=>o.comps.forEach(c=>{if(c.state==='wait')startStep(o,c,true)}))}}
-  if(G.t<=0&&!G.orders.length&&!G.over)endShift();
+  if(G.t<=0&&!G.orders.length&&!G.over&&!G.daily)endShift();
 }
 
 function tickStation(st,dt){
@@ -912,7 +1033,9 @@ function tickStation(st,dt){
 function burn(st){
   const j=st.job;j.phase='burnt';j.since=G.clock;
   j.comp.step=0;j.comp.state='raw';
-  G.burns++;save.stats.burns++;G.combo=0;
+  G.burns++;G.combo=0;
+  if(G.daily){G.daily.pen+=BURN_PEN;sfx.burn();chef('oops',1400,'💨','');toast(`🔥 ${j.comp.c.label} burnt! Bin it and start over (+${BURN_PEN}s)`,'bad');return}
+  save.stats.burns++;
   const fee=Math.min(3,save.money);save.money-=fee;G.penalties+=fee;
   sfx.burn();chef('oops',1400,'💨','');toast(`🔥 ${j.comp.c.label} burnt! Bin it and start over (-$3)`,'bad');
 }
@@ -972,6 +1095,7 @@ function failOrder(o){
   G.failed++;G.combo=0;sfx.bad();toast(`${o.d.e} order expired! -${money(pen)}`,'bad');persist();
 }
 function serve(o){
+  if(G.daily){finishDaily(o);return}
   const f=o.left/o.total,S=G.stat;
   const tip=o.d.price*.5*clamp((f-.2)/.8,0,1);
   const comboBonus=o.d.price*.04*Math.min(G.combo,10);
@@ -1012,6 +1136,7 @@ function awaiting(){
   return a;
 }
 const KNOWN=new Set(['take','bin']);
+DAILY.forEach(d=>{KNOWN.add(d.asm);d.comps.concat(d.fin?[d.fin]:[]).forEach(c=>c.steps.forEach(s=>{if(s.cmd)KNOWN.add(s.cmd);if(s.tend)KNOWN.add(s.tend.cmd)}))});
 DISH_ORDER.forEach(id=>{const d=DISHES[id];KNOWN.add(d.asm);d.comps.concat(d.fin?[d.fin]:[]).forEach(c=>c.steps.forEach(s=>{if(s.cmd)KNOWN.add(s.cmd);if(s.tend)KNOWN.add(s.tend.cmd)}))});
 function handleTyped(enter){
   if(!G||G.paused||G.over)return;
@@ -1182,10 +1307,18 @@ function stationView(st){
 function renderAll(){
   if(!G)return;
   // HUD
-  $('#hTime').textContent=G.last?'LAST CALL':mmss(G.t);
-  $('#hsT').classList.toggle('low',G.t>0&&G.t<15);
-  $('#hCash').textContent=money(save.money);
-  $('#hCombo').textContent='x'+G.combo;
+  if(G.daily){
+    let tot=0,dn=0;G.orders.forEach(o=>o.comps.forEach(c=>{tot+=c.c.steps.length;dn+=c.state==='done'||c.state==='used'?c.c.steps.length:c.step}));
+    $('#hTime').textContent=fmtT(G.clock+G.daily.pen);
+    $('#hCashL').textContent='PENALTY';$('#hCash').textContent='+'+G.daily.pen+'s';
+    $('#hComboL').textContent='STEPS';$('#hCombo').textContent=dn+'/'+tot;
+    $('#hsT').classList.remove('low');
+  }else{
+    $('#hTime').textContent=G.last?'LAST CALL':mmss(G.t);
+    $('#hsT').classList.toggle('low',G.t>0&&G.t<15);
+    $('#hCashL').textContent='CASH';$('#hCash').textContent=money(save.money);
+    $('#hComboL').textContent='COMBO';$('#hCombo').textContent='x'+G.combo;
+  }
   // stations
   G.stations.forEach(st=>{
     const v=stationView(st),sig=v.cls+v.html;
@@ -1207,7 +1340,7 @@ function renderAll(){
         const cool=c.state==='done'&&c.age>warn?' cool':'';
         const lock=c.fin&&c.state==='raw'&&!finReady(o);
         const mark=lock?'🔒 ':c.state==='done'||c.state==='used'?(cool?'⚠ ':'✓ '):c.state==='work'?'⏳ ':'';
-        return`<button class="chip ${c.state}${cool}${lock?' locked':''}" data-ci="${i}"><span class="ce">${c.c.e}</span><span class="cl">${mark}${c.c.label}</span><span class="cs">${icons}</span></button>`;
+        return`<button class="chip ${c.state}${cool}${lock?' locked':''}${c.fin?' fin':''}" data-ci="${i}"><span class="ce">${c.c.e}</span><span class="cl">${mark}${c.c.label}</span><span class="cs">${icons}</span></button>`;
       }).join('');
     }
   });
@@ -1454,6 +1587,136 @@ async function showChef(name){
     <div class="row"><span>Patches</span><b>${patches}</b></div>`,[{t:'Close'}]);
 }
 
+
+/* =========================================================
+   Daily challenge
+   ========================================================= */
+const BURN_PEN=10,COLD_PEN=8;
+const fmtT=s=>{s=Math.max(0,+s||0);const m=Math.floor(s/60),r=s-m*60;return m+':'+(r<10?'0':'')+r.toFixed(1)};
+const DL_KEY='kitchen-rush-daily-v1';
+let dailyLocal={};try{dailyLocal=JSON.parse(localStorage.getItem(DL_KEY)||'{}')||{}}catch(e){}
+function saveDailyLocal(){
+  const o={};Object.keys(dailyLocal).sort().slice(-30).forEach(k=>o[k]=dailyLocal[k]);dailyLocal=o;
+  try{localStorage.setItem(DL_KEY,JSON.stringify(o))}catch(e){}
+}
+let dDay=utcDay(),dScope='all',dData=null,dLoading=false,dErr=false,dReq=0;
+const dayShift=(day,n)=>utcDay(Date.parse(day+'T12:00:00Z')+n*864e5);
+const dayLabel=day=>new Date(day+'T12:00:00Z').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'});
+function untilReset(){
+  const ms=Date.parse(utcDay(Date.now()+864e5)+'T00:00:00Z')-Date.now(),h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);
+  return h+'h '+m+'m';
+}
+async function loadDaily(){
+  const my=++dReq;dLoading=true;dErr=false;
+  if(tab==='daily'&&!hub.hidden)renderHub(true);
+  try{
+    let r=await api(`/api/daily?day=${dDay}&scope=${dScope}`);
+    if(my!==dReq)return;
+    if(!r.ok)throw 0;
+    /* a time played while signed out is sent as soon as the player is signed in */
+    const loc=dailyLocal[dDay];
+    if(r.j.signedIn&&loc&&loc.secs>=25&&!(r.j.me&&r.j.me.score<=loc.score)&&dDay===utcDay()){
+      const s=await api('/api/daily',{method:'POST',body:JSON.stringify({day:dDay,recipe:loc.rec,m:loc})});
+      if(s.ok){r=await api(`/api/daily?day=${dDay}&scope=${dScope}`);if(my!==dReq)return;if(!r.ok)throw 0}
+    }
+    dData=r.j;
+  }catch(e){if(my!==dReq)return;dErr=true;dData=null}
+  dLoading=false;
+  if(tab==='daily'&&!hub.hidden)renderHub(true);
+}
+function tabDaily(){
+  const rec=dailyFor(dDay),isToday=dDay===utcDay(),mine=dailyLocal[dDay]||null;
+  const signed=acct.in&&acct.name;
+  const parts=rec.comps.map(c=>`<li>${c.e} <b>${c.label}</b>: ${stepText(c.steps)}</li>`).join('')+(rec.fin?`<li>${rec.fin.e} <b>${rec.fin.label}</b> <i>(after all of the above)</i>: ${stepText(rec.fin.steps)}</li>`:'');
+  const best=mine?`<div class="row"><span>Your best${isToday?' today':''}</span><b>${fmtT(mine.score)}${mine.burns||mine.cold?` <small style="color:var(--mut)">(${fmtT(mine.secs)} + ${mine.burns*BURN_PEN+mine.cold*COLD_PEN}s)</small>`:''}</b></div>`:'';
+  const nav=`<div class="dnav"><button class="rc" data-act="dday" data-id="-1" ${dayShift(dDay,-1)<dayShift(utcDay(),-13)?'disabled':''}>‹</button><b>${isToday?'Today · ':''}${dayLabel(dDay)}</b><button class="rc" data-act="dday" data-id="1" ${isToday?'disabled':''}>›</button></div>`;
+  const card=`<div class="dcard"><div class="dhead"><div class="de">${rec.e}</div><div><small>DAILY CHALLENGE</small><h2>${rec.name}</h2></div></div>
+    <p class="bdesc" style="margin:6px 0">${rec.blurb}</p>
+    <details open><summary>Recipe (${rec.comps.length+(rec.fin?1:0)} parts)</summary><ul>${parts}</ul></details>
+    <p class="bdesc">Every tool in the kitchen is unlocked for this run. One order, no timer: your clock stops when the dish is served. Each burn adds ${BURN_PEN}s and each cold dish adds ${COLD_PEN}s. Everyone gets the same recipe.</p>
+    ${best}
+    ${isToday?`<button class="buy dgo" data-act="dstart">${mine?'Try again for a better time':'Start the challenge'}</button><p class="bdesc" style="text-align:center">New recipe in ${untilReset()}</p>`:`<p class="bdesc" style="text-align:center">This challenge has ended. You can still compare times.</p>`}</div>`;
+  let acctBox='';
+  if(!signed)acctBox=`<div class="item"><div class="ie">🔐</div><div class="im"><b>Save your time and compare with friends</b><small>${acct.in?'Pick a chef name on the Ranks tab first.':acct.google?'Sign in with Google (Ranks tab) to put your time on the board.':'Sign-in is not set up on this site yet.'}</small></div>${acct.google&&!acct.in?'<button class="buy" data-act="login">Sign in</button>':''}</div>`;
+  const friends=(dData&&dData.friends)||[];
+  const fr=signed?`<div class="sec">Friends</div>
+    <div style="display:flex;gap:8px;margin-bottom:8px"><input id="friendIn" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Friend's exact chef name" class="finput"><button class="buy" data-act="dfadd" style="min-width:64px">Add</button></div>
+    <div class="chips2">${friends.length?friends.map(f=>`<button class="rc" data-act="dfdel" data-id="${esc(f.name)}" aria-label="Remove ${esc(f.name)}">${esc(f.name)} ✕</button>`).join(''):'<span class="mut" style="font-size:13px">No friends added yet. Type a chef name above to follow them.</span>'}</div>`:'';
+  const tabs=`<div class="chips2"><button class="rc ${dScope==='all'?'on':''}" data-act="dscope" data-id="all">🌍 Everyone</button><button class="rc ${dScope==='friends'?'on':''}" data-act="dscope" data-id="friends">👥 Friends</button></div>`;
+  let list;
+  if(dLoading&&!dData)list=`<p class="bdesc" style="text-align:center">Loading…</p>`;
+  else if(dErr)list=`<p class="bdesc" style="text-align:center">The board is not reachable right now.</p>`;
+  else if(dScope==='friends'&&!signed)list=`<p class="bdesc" style="text-align:center">Sign in and pick a chef name to follow friends.</p>`;
+  else if(!dData||!dData.rows.length)list=`<p class="bdesc" style="text-align:center">${dScope==='friends'?'None of you have a time for this day yet.':'No times yet. Be the first!'}</p>`;
+  else list=`<p class="bdesc">Tap a chef to compare your run with theirs.</p>`+dData.rows.map(r=>{
+    const ri=clamp(r.ri|0,0,RANKS.length-1),isMe=acct.name&&r.name.toLowerCase()===acct.name.toLowerCase();
+    const medal=r.pos<=3?['🥇','🥈','🥉'][r.pos-1]:'#'+r.pos,pen=r.burns*BURN_PEN+r.cold*COLD_PEN;
+    return`<button class="lrow ${isMe?'me':''}" data-act="dcmp" data-id="${esc(r.name)}"><span class="lpos">${medal}</span><span class="lav">${avatar(r.cfg||{},{ri,patchOk:true})}</span><span class="lnm"><b>${esc(r.name)}</b><small>${r.burns?'🔥'+r.burns+' ':''}${r.cold?'🧊'+r.cold+' ':''}${r.tries>1?r.tries+' tries':''}</small></span><span class="lv">${fmtT(r.score)}<small>${pen?fmtT(r.secs)+' +'+pen+'s':'no penalties'}</small></span></button>`;
+  }).join('');
+  return nav+card+acctBox+fr+`<div class="sec">Leaderboard</div>`+tabs+list;
+}
+function showDailyCompare(name){
+  const r=dData&&dData.rows.find(x=>x.name===name);if(!r)return;
+  let me=dData.me,mineName=acct.name||'You';
+  if(!me&&dailyLocal[dDay]){me={...dailyLocal[dDay]};mineName=(acct.name||'You')+' (this device)'}
+  if(!me){modal(`<h2>${esc(name)}</h2><p>Play this challenge to compare your run with theirs.</p>`,[{t:'Close'}]);return}
+  const rows=[['Final time',x=>x.score,fmtT,1],['Cooking time',x=>x.secs,fmtT,1],['Burns',x=>x.burns,v=>v,1],['Cold dishes',x=>x.cold,v=>v,1],
+    ['Chop speed',x=>x.cps,v=>v.toFixed(1)+'/s',-1],['Typing speed',x=>x.wpm,v=>Math.round(v)+' WPM',-1],['Typing accuracy',x=>x.acc,v=>Math.round(v)+'%',-1],['Actions / min',x=>x.apm,v=>Math.round(v),-1]];
+  const line=rows.map(([l,g,f,dir])=>{
+    const a=g(me),b=g(r),has=a!=null&&b!=null;
+    const aw=has&&(dir>0?a<b:a>b),bw=has&&(dir>0?b<a:b>a);
+    return`<div class="cmp"><span class="${aw?'win':''}">${a==null?'—':f(a)}</span><em>${l}</em><span class="${bw?'win':''}">${b==null?'—':f(b)}</span></div>`;
+  }).join('');
+  const rec=dailyFor(dDay);
+  modal(`<h2>${rec.e} ${rec.name}</h2><p style="margin:0 0 6px;color:#7a5a3b">${dayLabel(dDay)}</p>
+    <div class="cmp head"><b>${esc(mineName)}</b><em></em><b>${esc(r.name)}</b></div>${line}
+    <p style="font-size:12px;color:#7a5a3b;margin:8px 0 0">Green means better. Typing stats only exist for runs played with a keyboard.</p>`,[{t:'Close'}]);
+}
+async function dailyAct(act,id,b){
+  if(act==='dstart'){startShift(dailyFor(utcDay()));return}
+  if(act==='dday'){const n=dayShift(dDay,+id);if(n>utcDay()||n<dayShift(utcDay(),-13))return;dDay=n;dData=null;loadDaily();return}
+  if(act==='dscope'){dScope=id;dData=null;loadDaily();return}
+  if(act==='dcmp'){showDailyCompare(id);return}
+  if(act==='dfadd'||act==='dfdel'){
+    const name=act==='dfadd'?(($('#friendIn')||{}).value||'').trim():id;if(!name)return;
+    const r=await api(act==='dfadd'?'/api/friends':'/api/friends/remove',{method:'POST',body:JSON.stringify({name})});
+    if(!r.ok){toast(r.j.msg||'Could not update friends','bad');return}
+    toast(act==='dfadd'?`Following ${name}`:`Removed ${name}`,'good');loadDaily();
+  }
+}
+async function finishDaily(o){
+  const D0=G.daily,S=G.stat;
+  G.over=true;cancelAnimationFrame(raf);
+  const m=computeMetrics(0),secs=Math.round(G.clock*10)/10,burns=G.burns,cold=S.cold;
+  const score=Math.round((secs+burns*BURN_PEN+cold*COLD_PEN)*10)/10;
+  const res={rec:D0.rec.id,secs,burns,cold,score,cps:m.cps==null?null:+m.cps.toFixed(2),wpm:m.wpm==null?null:+m.wpm.toFixed(1),acc:m.acc==null?null:+m.acc.toFixed(1),apm:+m.apm.toFixed(1),actions:S.actions};
+  const prev=dailyLocal[D0.day],better=!prev||score<prev.score;
+  if(better){dailyLocal[D0.day]=res;saveDailyLocal()}
+  sfx.cash();celebrate(3,null);
+  let srv=null,rejected='';
+  if(acct.in&&acct.name){
+    try{const r=await Promise.race([api('/api/daily',{method:'POST',body:JSON.stringify({day:D0.day,recipe:res.rec,m:res})}),new Promise(rs=>setTimeout(()=>rs(null),3500))]);if(r&&r.ok)srv=r.j;else if(r&&r.j&&r.j.msg)rejected=r.j.msg}catch(e){}
+  }
+  const rec=D0.rec,pen=burns*BURN_PEN+cold*COLD_PEN;
+  const goHub=t=>()=>{G=null;gameEl.hidden=true;hub.hidden=false;tab=t;statSel=-1;dDay=utcDay();dData=null;renderHub();if(t==='daily')loadDaily()};
+  const f1=v=>v==null?'—':v.toFixed(1);
+  let note;
+  if(srv)note=srv.best?`<p style="margin:8px 0 0;font-weight:700;color:#1d6a3a">Ranked #${srv.pos} of ${srv.total} today${prev&&better?' · new personal best!':''}</p>`:`<p style="margin:8px 0 0;color:#7a5a3b">Your board time is still ${fmtT(srv.bestScore)} (#${srv.pos}). Try again to beat it.</p>`;
+  else if(rejected)note=`<p style="margin:8px 0 0;color:#a82d2d">The board did not accept this run: ${esc(rejected)}</p>`;
+  else if(acct.in&&acct.name)note=`<p style="margin:8px 0 0;color:#a82d2d">Could not reach the board. Your time is saved here and will be sent next time you open the Daily tab.</p>`;
+  else note=`<p style="margin:8px 0 0;color:#7a5a3b">Sign in (Ranks tab) to put this time on the board. It is saved on this device meanwhile.</p>`;
+  const msg=`I cooked today's Kitchen Rush Daily Challenge, ${rec.name}, in ${fmtT(score)}. Can you beat my time?`;
+  modal(`<h2>${rec.e} ${rec.name} served!</h2>
+    <div class="row"><span>Final time</span><b>${fmtT(score)}</b></div>
+    <div class="row"><span>Cooking time</span><b>${fmtT(secs)}</b></div>
+    <div class="row"><span>Burns (+${BURN_PEN}s each)</span><b class="${burns?'neg':''}">${burns}</b></div>
+    <div class="row"><span>Cold dishes (+${COLD_PEN}s each)</span><b class="${cold?'neg':''}">${cold}</b></div>
+    <div class="row"><span>Chop speed</span><b>${m.cps==null?'—':f1(m.cps)+'/s'}</b></div>
+    ${m.wpm!=null?`<div class="row"><span>Typing</span><b>${Math.round(m.wpm)} WPM · ${Math.round(m.acc)}%</b></div>`:''}
+    <div class="row"><span>Actions / min</span><b>${Math.round(m.apm)}</b></div>${note}`,
+    [{t:'Share',cls:'sec2',fn:()=>{goHub('daily')();openShare(msg)}},{t:'Leaderboard',fn:goHub('daily')}]);
+}
+
 /* ----- mobile: stop zoom, handle keyboard ----- */
 (function(){
   const d=e=>e.preventDefault();
@@ -1554,7 +1817,7 @@ checkAch();persist();
 renderHub();
 if(!save.seenHelp)showHelp();
 initAccount();
-window.__KR={get G(){return G},save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef,acct:()=>acct,syncNow,shareInfo};
+window.__KR={get G(){return G},save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef,acct:()=>acct,syncNow,shareInfo,DAILY,dailyFor,fmtT,utcDay};
 })();
 </script>
 </body>
