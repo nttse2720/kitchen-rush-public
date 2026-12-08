@@ -61,6 +61,12 @@ The share button (bottom bar of the hub, and the end-of-shift screen) opens a sh
 
 Link previews (Facebook, Telegram, WhatsApp, etc.) come from the Open Graph tags in `public/index.html` and the card image `public/og.png`. The image URL there is absolute and currently points at `https://kitchen-rush-public.nttse2720.workers.dev/og.png`; if you add a custom domain, update the `og:image` and `twitter:image` tags.
 
+## Daily challenge
+
+The **Daily** tab serves one long recipe per UTC day (a lasagna, pot pie, pad thai and so on, 24 in rotation) and every chef gets the same one. For the run every tool in the kitchen is unlocked, there is a single order and no timer: the clock stops when the dish is served. Each burn adds 10 seconds and each cold dish adds 8, and the lowest final time wins. Recipes are written by hand in `DAILY` in `public/index.html` using the same step builders as the normal dishes (`chop`, `prep`, `cook`, plus a final "build" stage that unlocks once every ingredient is prepped).
+
+Signed-in chefs submit their best time per day to the `daily` table. The board can be switched between everyone and friends. Friends are one-way follows added by exact chef name (`friends` table), and tapping a row compares your run with theirs (time, penalties, chop speed, typing, actions per minute). Guests can play; their time stays on the device and is sent once they sign in. Times are plausibility-checked on the server (minimum time, speed limits, penalties computed server-side) but come from the browser, so like the other boards it is friendly competition.
+
 ## Tests
 
 ```sh

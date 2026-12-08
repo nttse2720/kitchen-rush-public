@@ -150,3 +150,52 @@ test('full account lifecycle, boards and protections', async () => {
   assert.equal((await a.json('/api/me')).j.signedIn, false);
   globalThis.fetch = realFetch;
 });
+
+test('daily challenge: times, penalties, friends board', async () => {
+  mockGoogle();
+  const e = env();
+  const day = new Date().toISOString().slice(0, 10);
+  const mk = async (code, name) => {
+    const c = new Client(e); await c.login(code);
+    assert.equal((await c.json('/api/name', { method: 'POST', body: { name } })).status, 200);
+    return c;
+  };
+  const a = await mk('da', 'Alice Cook'), b = await mk('db', 'Bob Baker'), c = await mk('dc', 'Cara Chef');
+  const m = (o = {}) => ({ secs: 120, burns: 0, cold: 0, cps: 5, wpm: 50, acc: 95, apm: 80, actions: 160, ...o });
+
+  // guests can read but not submit
+  const guest = new Client(e);
+  assert.equal((await guest.json('/api/daily?day=' + day)).status, 200);
+  assert.equal((await guest.json('/api/daily', { method: 'POST', body: { day, recipe: 'lasagna', m: m() } })).status, 401);
+
+  // validation
+  assert.equal((await a.json('/api/daily', { method: 'POST', body: { day, recipe: 'lasagna', m: m({ secs: 3 }) } })).status, 400);
+  assert.equal((await a.json('/api/daily', { method: 'POST', body: { day: '2020-01-01', recipe: 'x', m: m() } })).status, 400);
+  assert.equal((await a.json('/api/daily', { method: 'POST', body: { day, recipe: 'x', m: m({ wpm: 400 }) } })).status, 400);
+
+  // penalties are computed on the server: 120 + 2*10 + 1*8 = 148
+  const r1 = await a.json('/api/daily', { method: 'POST', body: { day, recipe: 'lasagna', m: m({ burns: 2, cold: 1 }) } });
+  assert.equal(r1.status, 200); assert.equal(r1.j.score, 148); assert.equal(r1.j.pos, 1);
+  assert.equal((await b.json('/api/daily', { method: 'POST', body: { day, recipe: 'lasagna', m: m({ secs: 100 }) } })).j.pos, 1);
+  assert.equal((await c.json('/api/daily', { method: 'POST', body: { day, recipe: 'lasagna', m: m({ secs: 200 }) } })).j.pos, 3);
+
+  // only a faster time replaces the stored best, and resubmitting too fast is refused
+  const slow = await a.json('/api/daily', { method: 'POST', body: { day, recipe: 'lasagna', m: m({ secs: 400 }) } });
+  assert.equal(slow.status, 429);
+
+  const all = await a.json('/api/daily?day=' + day);
+  assert.deepEqual(all.j.rows.map((r) => r.name), ['Bob Baker', 'Alice Cook', 'Cara Chef']);
+  assert.equal(all.j.me.score, 148); assert.equal(all.j.rows[0].wpm, 50);
+
+  // friends: exact names, not self, board filters to me + friends
+  assert.equal((await a.json('/api/friends', { method: 'POST', body: { name: 'Alice Cook' } })).status, 400);
+  assert.equal((await a.json('/api/friends', { method: 'POST', body: { name: 'Nobody' } })).status, 404);
+  const add = await a.json('/api/friends', { method: 'POST', body: { name: 'Cara Chef' } });
+  assert.deepEqual(add.j.friends.map((f) => f.name), ['Cara Chef']);
+  const fr = await a.json('/api/daily?day=' + day + '&scope=friends');
+  assert.deepEqual(fr.j.rows.map((r) => r.name), ['Alice Cook', 'Cara Chef']);
+  assert.equal((await b.json('/api/daily?day=' + day + '&scope=friends')).j.rows.length, 1); // Bob follows nobody
+  const rm = await a.json('/api/friends/remove', { method: 'POST', body: { name: 'Cara Chef' } });
+  assert.equal(rm.j.friends.length, 0);
+  globalThis.fetch = realFetch;
+});

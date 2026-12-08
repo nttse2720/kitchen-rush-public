@@ -12,6 +12,9 @@
  *   POST /api/sync               save chef snapshot (+ optionally submit a round)
  *   GET  /api/leaderboard        public boards
  *   GET  /api/player?name=       public chef card
+ *   GET  /api/daily?day=&scope=  daily challenge board (all or friends)
+ *   POST /api/daily              submit a daily challenge time
+ *   POST /api/friends[/remove]   follow / unfollow a chef by exact name
  *   POST /api/admin/ban          moderation (needs ADMIN_TOKEN secret)
  *
  * The chef's state (outfit, rank, stats, upgrades, history) lives in the
@@ -76,13 +79,18 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS rounds(id INTEGER PRIMARY KEY AUTOINCREMENT, player_id INTEGER NOT NULL, ts INTEGER NOT NULL, n INTEGER, secs INTEGER, served INTEGER, score REAL, opm REAL, wpm REAL, acc REAL, cps REAL, chops INTEGER, peak_ord INTEGER, util REAL, combo INTEGER, stars INTEGER, metrics_json TEXT)`,
   `CREATE INDEX IF NOT EXISTS rounds_player ON rounds(player_id, ts)`,
   `CREATE INDEX IF NOT EXISTS rounds_ts ON rounds(ts)`,
+  `CREATE TABLE IF NOT EXISTS daily(player_id INTEGER NOT NULL, day TEXT NOT NULL, recipe TEXT, secs REAL, burns INTEGER, cold INTEGER, score REAL NOT NULL, tries INTEGER NOT NULL DEFAULT 1, ts INTEGER NOT NULL, metrics_json TEXT, PRIMARY KEY(player_id, day))`,
+  `CREATE INDEX IF NOT EXISTS daily_day ON daily(day, score)`,
+  `CREATE TABLE IF NOT EXISTS friends(player_id INTEGER NOT NULL, friend_id INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(player_id, friend_id))`,
 ];
-let schemaReady = null;
+const schemaReady = new WeakMap(); // one migration per database binding
 function ensureSchema(env) {
-  if (!schemaReady) {
-    schemaReady = env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s))).catch((e) => { schemaReady = null; throw e; });
+  let p = schemaReady.get(env.DB);
+  if (!p) {
+    p = env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s))).catch((e) => { schemaReady.delete(env.DB); throw e; });
+    schemaReady.set(env.DB, p);
   }
-  return schemaReady;
+  return p;
 }
 
 /* ---------------- names ---------------- */
@@ -368,6 +376,107 @@ async function handleLeaderboard(env, url, me) {
   return json({ board, period: week ? 'week' : 'all', rows, me: myPos ? { pos: myPos, v: myVal } : null });
 }
 
+
+/* ---------------- daily challenge ---------------- */
+async function smallBody(req) { const raw = await req.text(); if (raw.length > 4096) throw new Error('too big'); return raw; }
+const BURN_PENALTY = 10, COLD_PENALTY = 8; // seconds added to the final time
+const MAX_FRIENDS = 50;
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const utcDay = (t = nowMs()) => new Date(t).toISOString().slice(0, 10);
+const MIN_DAILY_SECS = 25, MAX_DAILY_SECS = 3600;
+
+function dailyMetrics(m) {
+  if (!m || typeof m !== 'object') return 'Missing result.';
+  const secs = num(m.secs, 0, 1e5);
+  if (secs == null || secs < MIN_DAILY_SECS || secs > MAX_DAILY_SECS) return 'That time is not possible.';
+  const burns = int(m.burns, 0, 60), cold = int(m.cold, 0, 60);
+  if (burns == null || cold == null) return 'Bad penalty counts.';
+  const g = (k, lo, hi) => (m[k] == null ? null : num(m[k], lo, hi));
+  const o = { secs: Math.round(secs * 10) / 10, burns, cold, cps: g('cps', 0, 30), wpm: g('wpm', 0, 250), acc: g('acc', 0, 100), apm: g('apm', 0, 600), actions: int(m.actions, 0, 5000) ?? 0 };
+  if (o.wpm != null && (o.wpm > 200 || o.acc == null)) return 'Typing speed out of range.';
+  if (o.cps != null && o.cps > 14) return 'Chop speed out of range.';
+  o.score = Math.round((o.secs + burns * BURN_PENALTY + cold * COLD_PENALTY) * 10) / 10;
+  return o;
+}
+
+async function dailyRows(env, day, ids) {
+  const where = ids ? `AND d.player_id IN (${ids.map(() => '?').join(',') || 'NULL'})` : '';
+  const q = await env.DB.prepare(
+    `SELECT d.player_id AS pid, d.score, d.secs, d.burns, d.cold, d.tries, d.recipe, d.metrics_json, p.name, p.rank_idx, p.chef_json
+     FROM daily d JOIN players p ON p.id = d.player_id
+     WHERE d.day = ? AND p.banned = 0 AND p.name IS NOT NULL ${where}
+     ORDER BY d.score ASC, d.ts ASC LIMIT 200`
+  ).bind(day, ...(ids || [])).all();
+  return q.results.map((r, i) => {
+    let chef = {}, m = {}; try { chef = JSON.parse(r.chef_json || '{}'); } catch {} try { m = JSON.parse(r.metrics_json || '{}'); } catch {}
+    return { pos: i + 1, pid: r.pid, name: r.name, ri: r.rank_idx, cfg: chef.cfg || {}, score: r.score, secs: r.secs, burns: r.burns, cold: r.cold, tries: r.tries, recipe: r.recipe,
+      cps: m.cps ?? null, wpm: m.wpm ?? null, acc: m.acc ?? null, apm: m.apm ?? null, actions: m.actions ?? null };
+  });
+}
+async function friendList(env, me) {
+  const q = await env.DB.prepare(
+    'SELECT p.id, p.name, p.rank_idx, p.chef_json FROM friends f JOIN players p ON p.id = f.friend_id WHERE f.player_id = ? AND p.banned = 0 AND p.name IS NOT NULL ORDER BY p.name COLLATE NOCASE'
+  ).bind(me.id).all();
+  return q.results.map((r) => { let chef = {}; try { chef = JSON.parse(r.chef_json || '{}'); } catch {} return { id: r.id, name: r.name, ri: r.rank_idx, cfg: chef.cfg || {} }; });
+}
+async function handleDailyGet(env, url, me) {
+  const day = url.searchParams.get('day') || utcDay();
+  if (!DAY_RE.test(day) || day > utcDay() || day < utcDay(nowMs() - 60 * 24 * 3600 * 1000)) return fail(400, 'bad_day');
+  const scope = url.searchParams.get('scope') === 'friends' ? 'friends' : 'all';
+  let friends = [], ids = null;
+  if (me && me.name) {
+    friends = await friendList(env, me);
+    if (scope === 'friends') ids = [me.id, ...friends.map((f) => f.id)];
+  }
+  if (scope === 'friends' && !ids) return json({ day, scope, rows: [], me: null, friends, signedIn: !!me });
+  const all = await dailyRows(env, day, ids);
+  const mine = me ? all.find((r) => r.pid === me.id) : null;
+  const strip = ({ pid, ...r }) => r;
+  return json({ day, scope, rows: all.slice(0, 50).map(strip), me: mine ? strip(mine) : null, friends: friends.map(({ id, ...f }) => f), signedIn: !!(me && me.name) });
+}
+async function handleDailyPost(req, env, p) {
+  if (!p.name) return fail(409, 'name', 'Pick a chef name first.');
+  let body; try { body = JSON.parse(await smallBody(req)); } catch { return fail(400, 'bad_json'); }
+  const day = String(body.day || '');
+  const t = nowMs();
+  if (!DAY_RE.test(day) || (day !== utcDay(t) && day !== utcDay(t - 20 * 60 * 1000))) return fail(400, 'stale_day', 'That daily challenge has ended.');
+  const m = dailyMetrics(body.m);
+  if (typeof m === 'string') return fail(400, 'implausible', m);
+  const recipe = /^[a-z0-9_]{1,30}$/.test(String(body.recipe || '')) ? body.recipe : '';
+  const prev = await env.DB.prepare('SELECT score, tries, ts FROM daily WHERE player_id = ? AND day = ?').bind(p.id, day).first();
+  if (prev && t - prev.ts < MIN_DAILY_SECS * 1000) return fail(429, 'slow_down', 'Submitted too quickly.');
+  let best = true;
+  const mj = JSON.stringify({ cps: m.cps, wpm: m.wpm, acc: m.acc, apm: m.apm, actions: m.actions });
+  if (!prev) {
+    await env.DB.prepare('INSERT INTO daily(player_id, day, recipe, secs, burns, cold, score, tries, ts, metrics_json) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(p.id, day, recipe, m.secs, m.burns, m.cold, m.score, 1, t, mj).run();
+  } else if (m.score < prev.score) {
+    await env.DB.prepare('UPDATE daily SET recipe=?, secs=?, burns=?, cold=?, score=?, tries=tries+1, ts=?, metrics_json=? WHERE player_id=? AND day=?').bind(recipe, m.secs, m.burns, m.cold, m.score, t, mj, p.id, day).run();
+  } else {
+    best = false;
+    await env.DB.prepare('UPDATE daily SET tries=tries+1, ts=? WHERE player_id=? AND day=?').bind(t, p.id, day).run();
+  }
+  const bestScore = best ? m.score : prev.score;
+  const pos = (await env.DB.prepare('SELECT COUNT(*)+1 AS c FROM daily d JOIN players q ON q.id = d.player_id WHERE d.day = ? AND q.banned = 0 AND q.name IS NOT NULL AND d.score < ?').bind(day, bestScore).first()).c;
+  const total = (await env.DB.prepare('SELECT COUNT(*) AS c FROM daily d JOIN players q ON q.id = d.player_id WHERE d.day = ? AND q.banned = 0 AND q.name IS NOT NULL').bind(day).first()).c;
+  return json({ ok: true, best, score: m.score, bestScore, pos, total });
+}
+async function handleFriends(req, env, p, remove) {
+  if (!p.name) return fail(409, 'name', 'Pick a chef name first.');
+  let body; try { body = JSON.parse(await smallBody(req)); } catch { return fail(400, 'bad_json'); }
+  const name = String(body.name || '').trim();
+  const f = await env.DB.prepare('SELECT id, name FROM players WHERE name = ? AND banned = 0').bind(name).first();
+  if (!f) return fail(404, 'not_found', 'No chef with that exact name.');
+  if (f.id === p.id) return fail(400, 'self', 'That is you!');
+  if (remove) {
+    await env.DB.prepare('DELETE FROM friends WHERE player_id = ? AND friend_id = ?').bind(p.id, f.id).run();
+  } else {
+    const n = (await env.DB.prepare('SELECT COUNT(*) AS c FROM friends WHERE player_id = ?').bind(p.id).first()).c;
+    if (n >= MAX_FRIENDS) return fail(400, 'limit', 'Friend list is full.');
+    await env.DB.prepare('INSERT OR IGNORE INTO friends(player_id, friend_id, created_at) VALUES(?,?,?)').bind(p.id, f.id, nowMs()).run();
+  }
+  return json({ ok: true, friends: (await friendList(env, p)).map(({ id, ...x }) => x) });
+}
+
 async function handlePlayer(env, url) {
   const name = String(url.searchParams.get('name') || '').trim();
   const p = await env.DB.prepare('SELECT * FROM players WHERE name = ? AND banned = 0').bind(name).first();
@@ -421,6 +530,7 @@ export default {
       }
       if (path === '/api/leaderboard' && req.method === 'GET') return handleLeaderboard(env, url, player);
       if (path === '/api/player' && req.method === 'GET') return handlePlayer(env, url);
+      if (path === '/api/daily' && req.method === 'GET') return handleDailyGet(env, url, player);
       if (path === '/api/admin/ban' && req.method === 'POST') return handleBan(req, env);
       if (path === '/api/name-check' && req.method === 'GET') {
         const c = checkName(url.searchParams.get('name'));
@@ -434,6 +544,9 @@ export default {
       if (!player) return fail(401, 'auth', 'Please sign in.');
       if (path === '/api/name' && req.method === 'POST') return handleName(req, env, player);
       if (path === '/api/sync' && req.method === 'POST') return handleSync(req, env, player);
+      if (path === '/api/daily' && req.method === 'POST') return handleDailyPost(req, env, player);
+      if (path === '/api/friends' && req.method === 'POST') return handleFriends(req, env, player, false);
+      if (path === '/api/friends/remove' && req.method === 'POST') return handleFriends(req, env, player, true);
       return fail(404, 'not_found');
     } catch (e) {
       return fail(500, 'server', 'Something went wrong.');
@@ -441,4 +554,4 @@ export default {
   },
 };
 
-export { cleanRound, cleanSave, checkName, roundScore, ratingFor, rankOf };
+export { cleanRound, cleanSave, checkName, roundScore, ratingFor, rankOf, dailyMetrics, utcDay };
