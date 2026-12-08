@@ -959,8 +959,8 @@ function tabBadges(){
 hub.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const act=b.dataset.act,id=b.dataset.id;
-  if(act==='tab'){tab=id;renderHub();if(id==='ranks')loadBoard();if(id==='daily'){dDay=utcDay();loadDaily()}return}
-  if(act==='dstart'||act==='dday'||act==='dscope'||act==='dcmp'||act==='dfadd'||act==='dfdel'){dailyAct(act,id,b);return}
+  if(act==='tab'){tab=id;renderHub();if(id==='ranks')loadBoard();if(id==='daily'){dDay=utcDay();dBoard='ontime';loadDaily()}return}
+  if(act==='dstart'||act==='dday'||act==='dscope'||act==='dboard'||act==='dcmp'||act==='dfadd'||act==='dfdel'){dailyAct(act,id,b);return}
   if(act==='acct'){tab='ranks';renderHub();loadBoard();return}
   if(act==='share'){openShare();return}
   if(act==='login'){location.href='/auth/google';return}
@@ -1209,10 +1209,10 @@ function celebrate(level,tip){
 }
 
 
-function startShift(rec){
+function startShift(rec,day){
   const n=save.shifts;
   const len=rec?0:90+Math.min(60,n*5);
-  G={t:len,len,clock:0,stat:newStat(),spawn:0.4,spawned:0,orders:[],stations:[],oid:1,served:0,failed:0,burns:0,earned:0,combo:0,best:0,fast:0,paused:false,over:false,last:false,lastDish:'',porterT:0,startRank:rankIdx(),revenue:0,penalties:0,gourmet:0,daily:rec?{rec,day:utcDay(),pen:0}:null};
+  G={t:len,len,clock:0,stat:newStat(),spawn:0.4,spawned:0,orders:[],stations:[],oid:1,served:0,failed:0,burns:0,earned:0,combo:0,best:0,fast:0,paused:false,over:false,last:false,lastDish:'',porterT:0,startRank:rankIdx(),revenue:0,penalties:0,gourmet:0,daily:rec?{rec,day:day||utcDay(),pen:0}:null};
   gameEl.classList.toggle('daily',!!rec);
   hub.hidden=true;gameEl.hidden=false;
   rail.innerHTML='';stationsEl.innerHTML='';
@@ -1872,9 +1872,13 @@ const fmtT=s=>{s=Math.max(0,+s||0);const m=Math.floor(s/60),r=s-m*60;return m+':
 const DL_KEY='kitchen-rush-daily-v1';
 let dailyLocal={};try{dailyLocal=JSON.parse(localStorage.getItem(DL_KEY)||'{}')||{}}catch(e){}
 function saveDailyLocal(){
-  const o={};Object.keys(dailyLocal).sort().slice(-30).forEach(k=>o[k]=dailyLocal[k]);dailyLocal=o;
+  const o={};Object.keys(dailyLocal).sort().slice(-60).forEach(k=>o[k]=dailyLocal[k]);dailyLocal=o;
   try{localStorage.setItem(DL_KEY,JSON.stringify(o))}catch(e){}
 }
+const isLateDay=d=>d<utcDay(Date.now()-20*60*1000);
+const dKey=(d,late)=>late?d+'~L':d;
+const MAXBACK=30;
+let dBoard='ontime';
 let dDay=utcDay(),dScope='all',dData=null,dLoading=false,dErr=false,dReq=0;
 const dayShift=(day,n)=>utcDay(Date.parse(day+'T12:00:00Z')+n*864e5);
 const dayLabel=day=>new Date(day+'T12:00:00Z').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'});
@@ -1886,14 +1890,15 @@ async function loadDaily(){
   const my=++dReq;dLoading=true;dErr=false;
   if(tab==='daily'&&!hub.hidden)renderHub(true);
   try{
-    let r=await api(`/api/daily?day=${dDay}&scope=${dScope}`);
+    const late=dBoard==='late'&&isLateDay(dDay);
+    let r=await api(`/api/daily?day=${dDay}&scope=${dScope}${late?'&board=late':''}`);
     if(my!==dReq)return;
     if(!r.ok)throw 0;
     /* a time played while signed out is sent as soon as the player is signed in */
-    const loc=dailyLocal[dDay];
-    if(r.j.signedIn&&loc&&loc.secs>=25&&!(r.j.me&&r.j.me.score<=loc.score)&&dDay===utcDay()){
+    const loc=dailyLocal[dKey(dDay,late)];
+    if(r.j.signedIn&&loc&&loc.secs>=25&&!(r.j.me&&r.j.me.score<=loc.score)&&(late||dDay===utcDay())){
       const s=await api('/api/daily',{method:'POST',body:JSON.stringify({day:dDay,recipe:loc.rec,m:loc})});
-      if(s.ok){r=await api(`/api/daily?day=${dDay}&scope=${dScope}`);if(my!==dReq)return;if(!r.ok)throw 0}
+      if(s.ok){r=await api(`/api/daily?day=${dDay}&scope=${dScope}${late?'&board=late':''}`);if(my!==dReq)return;if(!r.ok)throw 0}
     }
     dData=r.j;
   }catch(e){if(my!==dReq)return;dErr=true;dData=null}
@@ -1901,29 +1906,30 @@ async function loadDaily(){
   if(tab==='daily'&&!hub.hidden)renderHub(true);
 }
 function tabDaily(){
-  const rec=dailyFor(dDay),isToday=dDay===utcDay(),mine=dailyLocal[dDay]||null;
+  const rec=dailyFor(dDay),isToday=dDay===utcDay(),past=isLateDay(dDay),late=dBoard==='late'&&past,mine=dailyLocal[dKey(dDay,late)]||null;
   const signed=acct.in&&acct.name;
   const parts=rec.comps.map(c=>`<li>${c.e} <b>${c.label}</b>: ${stepText(c.steps)}</li>`).join('')+(rec.fin?`<li>${rec.fin.e} <b>${rec.fin.label}</b> <i>(after all of the above)</i>: ${stepText(rec.fin.steps)}</li>`:'');
-  const best=mine?`<div class="row"><span>Your best${isToday?' today':''}</span><b>${fmtT(mine.score)}${mine.burns||mine.cold?` <small style="color:var(--mut)">(${fmtT(mine.secs)} + ${mine.burns*BURN_PEN+mine.cold*COLD_PEN}s)</small>`:''}</b></div>`:'';
-  const nav=`<div class="dnav"><button class="rc" data-act="dday" data-id="-1" ${dayShift(dDay,-1)<dayShift(utcDay(),-13)?'disabled':''}>‹</button><b>${isToday?'Today · ':''}${dayLabel(dDay)}</b><button class="rc" data-act="dday" data-id="1" ${isToday?'disabled':''}>›</button></div>`;
+  const best=mine?`<div class="row"><span>Your best${isToday?' today':late?' (late)':''}</span><b>${fmtT(mine.score)}${mine.burns||mine.cold?` <small style="color:var(--mut)">(${fmtT(mine.secs)} + ${mine.burns*BURN_PEN+mine.cold*COLD_PEN}s)</small>`:''}</b></div>`:'';
+  const nav=`<div class="dnav"><button class="rc" data-act="dday" data-id="-1" ${dayShift(dDay,-1)<dayShift(utcDay(),-MAXBACK)?'disabled':''}>‹</button><b>${isToday?'Today · ':''}${dayLabel(dDay)}</b><button class="rc" data-act="dday" data-id="1" ${isToday?'disabled':''}>›</button></div>`;
   const card=`<div class="dcard"><div class="dhead"><div class="de">${rec.e}</div><div><small>DAILY CHALLENGE</small><h2>${rec.name}</h2></div></div>
     <p class="bdesc" style="margin:6px 0">${rec.blurb}</p>
     <details open><summary>Recipe (${rec.comps.length+(rec.fin?1:0)} parts)</summary><ul>${parts}</ul></details>
     <p class="bdesc">Every tool in the kitchen is unlocked for this run. One order, no timer: your clock stops when the dish is served. Each burn adds ${BURN_PEN}s and each cold dish adds ${COLD_PEN}s. Everyone gets the same recipe.</p>
     ${best}
-    ${isToday?`<button class="buy dgo" data-act="dstart">${mine?'Try again for a better time':'Start the challenge'}</button><p class="bdesc" style="text-align:center">New recipe in ${untilReset()}</p>`:`<p class="bdesc" style="text-align:center">This challenge has ended. You can still compare times.</p>`}</div>`;
+    ${isToday?`<button class="buy dgo" data-act="dstart">${mine?'Try again for a better time':'Start the challenge'}</button><p class="bdesc" style="text-align:center">New recipe in ${untilReset()}</p>`:`<button class="buy dgo" data-act="dstart">${mine&&late?'Try again for a better late time':'Play this past challenge'}</button><p class="bdesc" style="text-align:center">This day has ended, so your time goes on the ⏰ Late leaderboard and never on the original board.</p>`}</div>`;
   let acctBox='';
   if(!signed)acctBox=`<div class="item"><div class="ie">🔐</div><div class="im"><b>Save your time and compare with friends</b><small>${acct.in?'Pick a chef name on the Ranks tab first.':acct.google?'Sign in with Google (Ranks tab) to put your time on the board.':'Sign-in is not set up on this site yet.'}</small></div>${acct.google&&!acct.in?'<button class="buy" data-act="login">Sign in</button>':''}</div>`;
   const friends=(dData&&dData.friends)||[];
   const fr=signed?`<div class="sec">Friends</div>
     <div style="display:flex;gap:8px;margin-bottom:8px"><input id="friendIn" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Friend's exact chef name" class="finput"><button class="buy" data-act="dfadd" style="min-width:64px">Add</button></div>
     <div class="chips2">${friends.length?friends.map(f=>`<button class="rc" data-act="dfdel" data-id="${esc(f.name)}" aria-label="Remove ${esc(f.name)}">${esc(f.name)} ✕</button>`).join(''):'<span class="mut" style="font-size:13px">No friends added yet. Type a chef name above to follow them.</span>'}</div>`:'';
-  const tabs=`<div class="chips2"><button class="rc ${dScope==='all'?'on':''}" data-act="dscope" data-id="all">🌍 Everyone</button><button class="rc ${dScope==='friends'?'on':''}" data-act="dscope" data-id="friends">👥 Friends</button></div>`;
+  const bt=past?`<div class="chips2"><button class="rc ${!late?'on':''}" data-act="dboard" data-id="ontime">🏁 On the day</button><button class="rc ${late?'on':''}" data-act="dboard" data-id="late">⏰ Late</button></div>`:'';
+  const tabs=bt+`<div class="chips2"><button class="rc ${dScope==='all'?'on':''}" data-act="dscope" data-id="all">🌍 Everyone</button><button class="rc ${dScope==='friends'?'on':''}" data-act="dscope" data-id="friends">👥 Friends</button></div>`;
   let list;
   if(dLoading&&!dData)list=`<p class="bdesc" style="text-align:center">Loading…</p>`;
   else if(dErr)list=`<p class="bdesc" style="text-align:center">The board is not reachable right now.</p>`;
   else if(dScope==='friends'&&!signed)list=`<p class="bdesc" style="text-align:center">Sign in and pick a chef name to follow friends.</p>`;
-  else if(!dData||!dData.rows.length)list=`<p class="bdesc" style="text-align:center">${dScope==='friends'?'None of you have a time for this day yet.':'No times yet. Be the first!'}</p>`;
+  else if(!dData||!dData.rows.length)list=`<p class="bdesc" style="text-align:center">${dScope==='friends'?'None of you have a time for this day yet.':late?'No late times yet. Be the first!':'No times yet. Be the first!'}</p>`;
   else list=`<p class="bdesc">Tap a chef to compare your run with theirs.</p>`+dData.rows.map(r=>{
     const ri=clamp(r.ri|0,0,RANKS.length-1),isMe=acct.name&&r.name.toLowerCase()===acct.name.toLowerCase();
     const medal=r.pos<=3?['🥇','🥈','🥉'][r.pos-1]:'#'+r.pos,pen=r.burns*BURN_PEN+r.cold*COLD_PEN;
@@ -1934,7 +1940,8 @@ function tabDaily(){
 function showDailyCompare(name){
   const r=dData&&dData.rows.find(x=>x.name===name);if(!r)return;
   let me=dData.me,mineName=acct.name||'You';
-  if(!me&&dailyLocal[dDay]){me={...dailyLocal[dDay]};mineName=(acct.name||'You')+' (this device)'}
+  const lk=dKey(dDay,dBoard==='late'&&isLateDay(dDay));
+  if(!me&&dailyLocal[lk]){me={...dailyLocal[lk]};mineName=(acct.name||'You')+' (this device)'}
   if(!me){modal(`<h2>${esc(name)}</h2><p>Play this challenge to compare your run with theirs.</p>`,[{t:'Close'}]);return}
   const rows=[['Final time',x=>x.score,fmtT,1],['Cooking time',x=>x.secs,fmtT,1],['Burns',x=>x.burns,v=>v,1],['Cold dishes',x=>x.cold,v=>v,1],
     ['Chop speed',x=>x.cps,v=>v.toFixed(1)+'/s',-1],['Typing speed',x=>x.wpm,v=>Math.round(v)+' WPM',-1],['Typing accuracy',x=>x.acc,v=>Math.round(v)+'%',-1],['Actions / min',x=>x.apm,v=>Math.round(v),-1]];
@@ -1949,8 +1956,9 @@ function showDailyCompare(name){
     <p style="font-size:12px;color:#7a5a3b;margin:8px 0 0">Green means better. Typing stats only exist for runs played with a keyboard.</p>`,[{t:'Close'}]);
 }
 async function dailyAct(act,id,b){
-  if(act==='dstart'){startShift(dailyFor(utcDay()));return}
-  if(act==='dday'){const n=dayShift(dDay,+id);if(n>utcDay()||n<dayShift(utcDay(),-13))return;dDay=n;dData=null;loadDaily();return}
+  if(act==='dstart'){startShift(dailyFor(dDay),dDay);return}
+  if(act==='dday'){const n=dayShift(dDay,+id);if(n>utcDay()||n<dayShift(utcDay(),-MAXBACK))return;dDay=n;dBoard='ontime';dData=null;loadDaily();return}
+  if(act==='dboard'){dBoard=id;dData=null;loadDaily();return}
   if(act==='dscope'){dScope=id;dData=null;loadDaily();return}
   if(act==='dcmp'){showDailyCompare(id);return}
   if(act==='dfadd'||act==='dfdel'){
@@ -1966,22 +1974,22 @@ async function finishDaily(o){
   const m=computeMetrics(0),secs=Math.round(G.clock*10)/10,burns=G.burns,cold=S.cold;
   const score=Math.round((secs+burns*BURN_PEN+cold*COLD_PEN)*10)/10;
   const res={rec:D0.rec.id,secs,burns,cold,score,cps:m.cps==null?null:+m.cps.toFixed(2),wpm:m.wpm==null?null:+m.wpm.toFixed(1),acc:m.acc==null?null:+m.acc.toFixed(1),apm:+m.apm.toFixed(1),actions:S.actions};
-  const prev=dailyLocal[D0.day],better=!prev||score<prev.score;
-  if(better){dailyLocal[D0.day]=res;saveDailyLocal()}
+  const late=isLateDay(D0.day),lk=dKey(D0.day,late),prev=dailyLocal[lk],better=!prev||score<prev.score;
+  if(better){dailyLocal[lk]=res;saveDailyLocal()}
   sfx.cash();celebrate(3,null);
   let srv=null,rejected='';
   if(acct.in&&acct.name){
     try{const r=await Promise.race([api('/api/daily',{method:'POST',body:JSON.stringify({day:D0.day,recipe:res.rec,m:res})}),new Promise(rs=>setTimeout(()=>rs(null),3500))]);if(r&&r.ok)srv=r.j;else if(r&&r.j&&r.j.msg)rejected=r.j.msg}catch(e){}
   }
   const rec=D0.rec,pen=burns*BURN_PEN+cold*COLD_PEN;
-  const goHub=t=>()=>{G=null;gameEl.hidden=true;hub.hidden=false;tab=t;statSel=-1;dDay=utcDay();dData=null;renderHub();if(t==='daily')loadDaily()};
+  const goHub=t=>()=>{G=null;gameEl.hidden=true;hub.hidden=false;tab=t;statSel=-1;dDay=late?D0.day:utcDay();dBoard=late?'late':'ontime';dData=null;renderHub();if(t==='daily')loadDaily()};
   const f1=v=>v==null?'—':v.toFixed(1);
   let note;
-  if(srv)note=srv.best?`<p style="margin:8px 0 0;font-weight:700;color:#1d6a3a">Ranked #${srv.pos} of ${srv.total} today${prev&&better?' · new personal best!':''}</p>`:`<p style="margin:8px 0 0;color:#7a5a3b">Your board time is still ${fmtT(srv.bestScore)} (#${srv.pos}). Try again to beat it.</p>`;
+  if(srv)note=srv.best?`<p style="margin:8px 0 0;font-weight:700;color:#1d6a3a">Ranked #${srv.pos} of ${srv.total} ${late?'on the late board':'today'}${prev&&better?' · new personal best!':''}</p>`:`<p style="margin:8px 0 0;color:#7a5a3b">Your board time is still ${fmtT(srv.bestScore)} (#${srv.pos}). Try again to beat it.</p>`;
   else if(rejected)note=`<p style="margin:8px 0 0;color:#a82d2d">The board did not accept this run: ${esc(rejected)}</p>`;
   else if(acct.in&&acct.name)note=`<p style="margin:8px 0 0;color:#a82d2d">Could not reach the board. Your time is saved here and will be sent next time you open the Daily tab.</p>`;
   else note=`<p style="margin:8px 0 0;color:#7a5a3b">Sign in (Ranks tab) to put this time on the board. It is saved on this device meanwhile.</p>`;
-  const msg=`I cooked today's Kitchen Rush Daily Challenge, ${rec.name}, in ${fmtT(score)}. Can you beat my time?`;
+  const msg=late?`I cooked the ${dayLabel(D0.day)} Kitchen Rush Daily Challenge, ${rec.name}, in ${fmtT(score)}. Can you beat my time?`:`I cooked today's Kitchen Rush Daily Challenge, ${rec.name}, in ${fmtT(score)}. Can you beat my time?`;
   modal(`<h2>${rec.e} ${rec.name} served!</h2>
     <div class="row"><span>Final time</span><b>${fmtT(score)}</b></div>
     <div class="row"><span>Cooking time</span><b>${fmtT(secs)}</b></div>
