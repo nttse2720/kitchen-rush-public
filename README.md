@@ -72,3 +72,7 @@ Signed-in chefs submit their best time per day to the `daily` table. The board c
 ```sh
 npm test
 ```
+
+## Kitchen colours
+
+The whole UI and the chef's kitchen use a stainless-steel palette by default. Extra kitchen colours (black, navy, mint, rose, violet, yellow, wood, gold) are bought in the Shop tab. The choice is stored in `cfg.kitchen`, owned colours as `own["kitchen:<id>"]`, and both sync with the account. Themes are CSS variables on `:root` / `[data-kitchen="<id>"]`.
