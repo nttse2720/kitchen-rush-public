@@ -922,7 +922,7 @@ function tabKitchen(){
     return`<div class="item"><div class="ie">${TOOL_SVG[u.id]?`<span class="ieS">${toolSVG(u.id)}</span>`:u.e}</div><div class="im"><b>${u.name}</b> <span class="lvl">${pips}</span><small>${u.desc}${owned}</small></div>
     <button class="buy ${!maxed&&!canAfford(cost)?'poor':''}" data-act="buyU" data-id="${u.id}" ${maxed?'disabled':''}>${maxed?'MAX':money(cost)}</button></div>`;
   }).join('')+`<div class="sec">Kitchen colour</div><div class="opts" style="padding-bottom:8px">${KITCHENS.map(it=>swatch('kitchen',it)).join('')}</div><p class="mut" style="font-size:12px;text-align:center">${(KITCHENS.find(k=>k.id===save.cfg.kitchen)||KITCHENS[0]).name} · tap a colour to buy it and repaint your kitchen.</p><p class="mut" style="font-size:12px;text-align:center">Equipment helps with the dishes you already cook, and unlocks stations for pricier recipes.</p>
-  <div style="text-align:center"><button class="link" data-act="reset">Reset all progress</button></div>`;
+  <div style="text-align:center"><button class="link" data-act="reset">Reset all progress</button> · <a class="link" href="/privacy.html" target="_blank" rel="noopener">Privacy &amp; credits</a></div>`;
 }
 function tabMenu(){
   return DISH_ORDER.map(id=>{
