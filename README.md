@@ -76,3 +76,7 @@ npm test
 ## Kitchen colours
 
 The whole UI and the chef's kitchen use a stainless-steel palette by default. Extra kitchen colours (black, navy, mint, rose, violet, yellow, wood, gold) are bought in the Shop tab. The choice is stored in `cfg.kitchen`, owned colours as `own["kitchen:<id>"]`, and both sync with the account. Themes are CSS variables on `:root` / `[data-kitchen="<id>"]`.
+
+## Past daily challenges and the late leaderboard
+
+Any of the last 30 daily challenges can be played from the Daily tab (use the arrows). A run submitted on the day (with a 20 minute grace after UTC midnight) goes on the original board. Anything after that goes on a separate **Late** board for that day (stored in the `daily_late` table, `GET /api/daily?day=&board=late`), so original rankings never change. Each board keeps a player's best time.

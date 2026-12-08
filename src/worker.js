@@ -81,6 +81,8 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS rounds_ts ON rounds(ts)`,
   `CREATE TABLE IF NOT EXISTS daily(player_id INTEGER NOT NULL, day TEXT NOT NULL, recipe TEXT, secs REAL, burns INTEGER, cold INTEGER, score REAL NOT NULL, tries INTEGER NOT NULL DEFAULT 1, ts INTEGER NOT NULL, metrics_json TEXT, PRIMARY KEY(player_id, day))`,
   `CREATE INDEX IF NOT EXISTS daily_day ON daily(day, score)`,
+  `CREATE TABLE IF NOT EXISTS daily_late(player_id INTEGER NOT NULL, day TEXT NOT NULL, recipe TEXT, secs REAL, burns INTEGER, cold INTEGER, score REAL NOT NULL, tries INTEGER NOT NULL DEFAULT 1, ts INTEGER NOT NULL, metrics_json TEXT, PRIMARY KEY(player_id, day))`,
+  `CREATE INDEX IF NOT EXISTS daily_late_day ON daily_late(day, score)`,
   `CREATE TABLE IF NOT EXISTS friends(player_id INTEGER NOT NULL, friend_id INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(player_id, friend_id))`,
 ];
 const schemaReady = new WeakMap(); // one migration per database binding
@@ -399,11 +401,13 @@ function dailyMetrics(m) {
   return o;
 }
 
-async function dailyRows(env, day, ids) {
+const LATE_DAYS = 60, GRACE_MS = 20 * 60 * 1000;
+const tableFor = (late) => (late ? 'daily_late' : 'daily');
+async function dailyRows(env, day, ids, late) {
   const where = ids ? `AND d.player_id IN (${ids.map(() => '?').join(',') || 'NULL'})` : '';
   const q = await env.DB.prepare(
     `SELECT d.player_id AS pid, d.score, d.secs, d.burns, d.cold, d.tries, d.recipe, d.metrics_json, p.name, p.rank_idx, p.chef_json
-     FROM daily d JOIN players p ON p.id = d.player_id
+     FROM ${tableFor(late)} d JOIN players p ON p.id = d.player_id
      WHERE d.day = ? AND p.banned = 0 AND p.name IS NOT NULL ${where}
      ORDER BY d.score ASC, d.ts ASC LIMIT 200`
   ).bind(day, ...(ids || [])).all();
@@ -421,7 +425,7 @@ async function friendList(env, me) {
 }
 async function handleDailyGet(env, url, me) {
   const day = url.searchParams.get('day') || utcDay();
-  if (!DAY_RE.test(day) || day > utcDay() || day < utcDay(nowMs() - 60 * 24 * 3600 * 1000)) return fail(400, 'bad_day');
+  if (!DAY_RE.test(day) || day > utcDay() || day < utcDay(nowMs() - LATE_DAYS * 24 * 3600 * 1000)) return fail(400, 'bad_day');
   const scope = url.searchParams.get('scope') === 'friends' ? 'friends' : 'all';
   let friends = [], ids = null;
   if (me && me.name) {
@@ -429,36 +433,40 @@ async function handleDailyGet(env, url, me) {
     if (scope === 'friends') ids = [me.id, ...friends.map((f) => f.id)];
   }
   if (scope === 'friends' && !ids) return json({ day, scope, rows: [], me: null, friends, signedIn: !!me });
-  const all = await dailyRows(env, day, ids);
+  const late = url.searchParams.get('board') === 'late';
+  if (late && day >= utcDay(nowMs() - GRACE_MS)) return json({ day, scope, board: 'late', rows: [], me: null, friends: friends.map(({ id, ...f }) => f), signedIn: !!(me && me.name) });
+  const all = await dailyRows(env, day, ids, late);
   const mine = me ? all.find((r) => r.pid === me.id) : null;
   const strip = ({ pid, ...r }) => r;
-  return json({ day, scope, rows: all.slice(0, 50).map(strip), me: mine ? strip(mine) : null, friends: friends.map(({ id, ...f }) => f), signedIn: !!(me && me.name) });
+  return json({ day, scope, board: late ? 'late' : 'ontime', rows: all.slice(0, 50).map(strip), me: mine ? strip(mine) : null, friends: friends.map(({ id, ...f }) => f), signedIn: !!(me && me.name) });
 }
 async function handleDailyPost(req, env, p) {
   if (!p.name) return fail(409, 'name', 'Pick a chef name first.');
   let body; try { body = JSON.parse(await smallBody(req)); } catch { return fail(400, 'bad_json'); }
   const day = String(body.day || '');
   const t = nowMs();
-  if (!DAY_RE.test(day) || (day !== utcDay(t) && day !== utcDay(t - 20 * 60 * 1000))) return fail(400, 'stale_day', 'That daily challenge has ended.');
+  if (!DAY_RE.test(day) || day > utcDay(t) || day < utcDay(t - LATE_DAYS * 24 * 3600 * 1000)) return fail(400, 'stale_day', 'That daily challenge is too old.');
+  const late = day !== utcDay(t) && day !== utcDay(t - GRACE_MS);
+  const T = tableFor(late);
   const m = dailyMetrics(body.m);
   if (typeof m === 'string') return fail(400, 'implausible', m);
   const recipe = /^[a-z0-9_]{1,30}$/.test(String(body.recipe || '')) ? body.recipe : '';
-  const prev = await env.DB.prepare('SELECT score, tries, ts FROM daily WHERE player_id = ? AND day = ?').bind(p.id, day).first();
+  const prev = await env.DB.prepare(`SELECT score, tries, ts FROM ${T} WHERE player_id = ? AND day = ?`).bind(p.id, day).first();
   if (prev && t - prev.ts < MIN_DAILY_SECS * 1000) return fail(429, 'slow_down', 'Submitted too quickly.');
   let best = true;
   const mj = JSON.stringify({ cps: m.cps, wpm: m.wpm, acc: m.acc, apm: m.apm, actions: m.actions });
   if (!prev) {
-    await env.DB.prepare('INSERT INTO daily(player_id, day, recipe, secs, burns, cold, score, tries, ts, metrics_json) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(p.id, day, recipe, m.secs, m.burns, m.cold, m.score, 1, t, mj).run();
+    await env.DB.prepare(`INSERT INTO ${T}(player_id, day, recipe, secs, burns, cold, score, tries, ts, metrics_json) VALUES(?,?,?,?,?,?,?,?,?,?)`).bind(p.id, day, recipe, m.secs, m.burns, m.cold, m.score, 1, t, mj).run();
   } else if (m.score < prev.score) {
-    await env.DB.prepare('UPDATE daily SET recipe=?, secs=?, burns=?, cold=?, score=?, tries=tries+1, ts=?, metrics_json=? WHERE player_id=? AND day=?').bind(recipe, m.secs, m.burns, m.cold, m.score, t, mj, p.id, day).run();
+    await env.DB.prepare(`UPDATE ${T} SET recipe=?, secs=?, burns=?, cold=?, score=?, tries=tries+1, ts=?, metrics_json=? WHERE player_id=? AND day=?`).bind(recipe, m.secs, m.burns, m.cold, m.score, t, mj, p.id, day).run();
   } else {
     best = false;
-    await env.DB.prepare('UPDATE daily SET tries=tries+1, ts=? WHERE player_id=? AND day=?').bind(t, p.id, day).run();
+    await env.DB.prepare(`UPDATE ${T} SET tries=tries+1, ts=? WHERE player_id=? AND day=?`).bind(t, p.id, day).run();
   }
   const bestScore = best ? m.score : prev.score;
-  const pos = (await env.DB.prepare('SELECT COUNT(*)+1 AS c FROM daily d JOIN players q ON q.id = d.player_id WHERE d.day = ? AND q.banned = 0 AND q.name IS NOT NULL AND d.score < ?').bind(day, bestScore).first()).c;
-  const total = (await env.DB.prepare('SELECT COUNT(*) AS c FROM daily d JOIN players q ON q.id = d.player_id WHERE d.day = ? AND q.banned = 0 AND q.name IS NOT NULL').bind(day).first()).c;
-  return json({ ok: true, best, score: m.score, bestScore, pos, total });
+  const pos = (await env.DB.prepare(`SELECT COUNT(*)+1 AS c FROM ${T} d JOIN players q ON q.id = d.player_id WHERE d.day = ? AND q.banned = 0 AND q.name IS NOT NULL AND d.score < ?`).bind(day, bestScore).first()).c;
+  const total = (await env.DB.prepare(`SELECT COUNT(*) AS c FROM ${T} d JOIN players q ON q.id = d.player_id WHERE d.day = ? AND q.banned = 0 AND q.name IS NOT NULL`).bind(day).first()).c;
+  return json({ ok: true, late, best, score: m.score, bestScore, pos, total });
 }
 async function handleFriends(req, env, p, remove) {
   if (!p.name) return fail(409, 'name', 'Pick a chef name first.');

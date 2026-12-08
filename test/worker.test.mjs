@@ -199,3 +199,24 @@ test('daily challenge: times, penalties, friends board', async () => {
   assert.equal(rm.j.friends.length, 0);
   globalThis.fetch = realFetch;
 });
+
+test('daily challenge: late submissions go to a separate board', async () => {
+  mockGoogle();
+  const e = env();
+  const mk = async (code, name) => { const c = new Client(e); await c.login(code); await c.json('/api/name', { method: 'POST', body: { name } }); return c; };
+  const a = await mk('la', 'Late Lia'), b = await mk('lb', 'Early Eli');
+  const past = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10);
+  const today = new Date().toISOString().slice(0, 10);
+  const m = (o = {}) => ({ secs: 120, burns: 0, cold: 0, cps: 5, wpm: 50, acc: 95, apm: 80, actions: 160, ...o });
+  const r = await a.json('/api/daily', { method: 'POST', body: { day: past, recipe: 'lasagna', m: m() } });
+  assert.equal(r.status, 200); assert.equal(r.j.late, true); assert.equal(r.j.pos, 1);
+  const r2 = await b.json('/api/daily', { method: 'POST', body: { day: past, recipe: 'lasagna', m: m({ secs: 90 }) } });
+  assert.equal(r2.j.pos, 1); assert.equal(r2.j.total, 2);
+  assert.equal((await a.json('/api/daily?day=' + past + '&board=late')).j.rows.length, 2);
+  assert.equal((await a.json('/api/daily?day=' + past)).j.rows.length, 0);
+  assert.equal((await a.json('/api/daily?day=' + today + '&board=late')).j.rows.length, 0);
+  const t1 = await a.json('/api/daily', { method: 'POST', body: { day: today, recipe: 'lasagna', m: m() } });
+  assert.equal(t1.j.late, false);
+  assert.equal((await a.json('/api/daily?day=' + today)).j.rows.length, 1);
+  assert.equal((await a.json('/api/daily', { method: 'POST', body: { day: '2020-01-01', recipe: 'x', m: m() } })).status, 400);
+});
