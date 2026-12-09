@@ -20,6 +20,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+/* profitability table */
+.pf{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;padding:7px 10px;border-radius:10px;font-size:13px;margin-bottom:4px;background:color-mix(in srgb,var(--k1) 70%,var(--k0))}
+.pf.on{outline:2px solid var(--good)}.pf.hd{background:none;color:var(--mut);font-size:11px;padding-top:2px;padding-bottom:2px}
+.pf .pn{min-width:0}.pf .pe{grid-column:span 2;text-align:left}.pf.hd .pe{text-align:left}.pf b{color:var(--gold);white-space:nowrap}
+.buy.sec3{background:color-mix(in srgb,var(--k2) 80%,var(--k1));color:var(--tx);box-shadow:none}
 /* kitchen colours: stainless steel is the default */
 :root{--k0:#262d37;--k1:#46505e;--k2:#68748a;--k3:#98a4b6;--p0:#8f9bab;--p1:#c4ccd7;--p2:#f3f6fa;--ink:#1d2733;--inkm:#566474;--tx:#ffffff;--tx2:#e6ecf3;--mut:#cdd6e1;--acc:#ff7a3d;--acch:#ff9a5a;--accd:#b8481a;--onacc:#2b1305;--spot0:#f4f9ff;--spot1:#bccfe4;--spot2:#6f869e;--wall1:#b4bfcc;--wall2:#7d8a9b;--ctr1:#dde3eb;--ctr2:#b1bbc8;--ctr3:#7e8999}
 [data-kitchen="black"]{--k0:#060607;--k1:#17171b;--k2:#2e2e35;--k3:#4c4c56;--p0:#8b8b95;--p1:#c2c2cb;--p2:#f1f1f4;--ink:#17171b;--inkm:#5d5d68;--tx:#f4f4f6;--tx2:#dcdce1;--mut:#a4a4ae;--acc:#ff7a3d;--acch:#ff9a5a;--accd:#b8481a;--onacc:#2b1305;--spot0:#eeeef2;--spot1:#b0b0bb;--spot2:#6c6c78;--wall1:#3e3e47;--wall2:#26262c;--ctr1:#52525c;--ctr2:#3a3a42;--ctr3:#202026}
@@ -593,6 +598,41 @@ const DISHES={
 };
 const DISH_ORDER=Object.keys(DISHES);
 DISH_ORDER.forEach(id=>{const d=DISHES[id];d.id=id;d.req=[...new Set(d.comps.flatMap(c=>c.steps.map(s=>s.st)).filter(t=>ST[t].base===0))]});
+/* ----- custom menu (Menu Planner upgrade) and profitability maths ----- */
+const PLANNER_COST=400;
+const menuUnlocked=()=>DISH_ORDER.every(i=>save.dishes[i]);
+const ownedDishes=()=>DISH_ORDER.filter(i=>save.dishes[i]);
+function activeMenu(){
+  const o=ownedDishes();
+  if(!save.lv.planner||!Array.isArray(save.menu))return o;
+  const m=o.filter(i=>save.menu.includes(i));
+  return m.length>=2?m:o;
+}
+/* rough hands-on seconds a dish needs, from its recipe (used until you have cooked it a few times) */
+function estWork(d){
+  let t=0;
+  d.comps.concat(d.fin?[d.fin]:[]).forEach(c=>c.steps.forEach(s=>{t+=s.k==='chop'?s.n*.8:s.k==='cmd'?s.n*1.6:(s.dur||0)}));
+  return t;
+}
+function dishEcon(id){
+  const d=DISHES[id],n=save.dn[id]||0,tipM=1+.1*(save.lv.tips||0);
+  const pay=n>=3?save.de[id]/n:d.price*1.25*tipM,secs=n>=3?save.ds[id]/n:estWork(d);
+  return{id,d,n,pay,secs:Math.max(5,secs),est:n<3,rate:pay/Math.max(5,secs)*60};
+}
+/* best menu of each size: for a fixed size, maximising total pay / total time is solved exactly by Dinkelbach iteration */
+function bestMenus(rows){
+  const out={};
+  for(let k=2;k<=rows.length;k++){
+    let lam=0,pick=null;
+    for(let it=0;it<30;it++){
+      const top=[...rows].sort((a,b)=>(b.pay-lam*b.secs)-(a.pay-lam*a.secs)).slice(0,k);
+      const P=top.reduce((x,r)=>x+r.pay,0),T=top.reduce((x,r)=>x+r.secs,0),nl=P/T;
+      pick=top;if(Math.abs(nl-lam)<1e-9)break;lam=nl;
+    }
+    out[k]={rows:pick,rate:pick.reduce((x,r)=>x+r.pay,0)/pick.reduce((x,r)=>x+r.secs,0)*60};
+  }
+  return out;
+}
 /* ----- daily challenge recipes: classic home recipes boiled down to kitchen steps ----- */
 const D=(id,name,e,blurb,asm,comps,fin)=>({id,name,e,blurb,asm,comps,fin:fin||null,price:0,patience:99999,tier:0,daily:true});
 const DAILY=[
@@ -800,7 +840,7 @@ const ACH=[
 const KEY='kitchen-rush-save-v1';
 const defSave=()=>({money:0,lv:{},dishes:{salad:1,eggs:1,soup:1},own:{},ach:{},
   cfg:{skin:'s2',hair:'h2',hat:'toque',hatColor:'white',jacket:'white',apron:'none',acc:'none',patch:'',kitchen:'steel'},
-  stats:{served:0,earned:0,burns:0,best:0,fast:0,clean:0,gourmet:0,perfect:0},shifts:0,seenHelp:false,mute:false,hist:[]});
+  stats:{served:0,earned:0,burns:0,best:0,fast:0,clean:0,gourmet:0,perfect:0},shifts:0,seenHelp:false,mute:false,hist:[],menu:null,dn:{},de:{},ds:{}});
 let save=defSave();
 try{const raw=localStorage.getItem(KEY);if(raw){const s=JSON.parse(raw);const d=defSave();save={...d,...s,cfg:{...d.cfg,...s.cfg},stats:{...d.stats,...s.stats}}}}catch(e){}
 const localSave=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
@@ -959,14 +999,21 @@ function tabKitchen(){
     const pips='●'.repeat(lv)+'○'.repeat(u.max-lv);
     return`<div class="item"><div class="ie">${TOOL_SVG[u.id]?`<span class="ieS">${toolSVG(u.id)}</span>`:u.e}</div><div class="im"><b>${u.name}</b> <span class="lvl">${pips}</span><small>${u.desc}${owned}</small></div>
     <button class="buy ${!maxed&&!canAfford(cost)?'poor':''}" data-act="buyU" data-id="${u.id}" ${maxed?'disabled':''}>${maxed?'MAX':money(cost)}</button></div>`;
-  }).join('')+`<div class="sec">Kitchen colour</div><div class="opts" style="padding-bottom:8px">${KITCHENS.map(it=>swatch('kitchen',it)).join('')}</div><p class="mut" style="font-size:12px;text-align:center">${(KITCHENS.find(k=>k.id===save.cfg.kitchen)||KITCHENS[0]).name} · tap a colour to buy it and repaint your kitchen.</p><p class="mut" style="font-size:12px;text-align:center">Equipment helps with the dishes you already cook, and unlocks stations for pricier recipes.</p>
+  }).join('')+plannerItem()+`<div class="sec">Kitchen colour</div><div class="opts" style="padding-bottom:8px">${KITCHENS.map(it=>swatch('kitchen',it)).join('')}</div><p class="mut" style="font-size:12px;text-align:center">${(KITCHENS.find(k=>k.id===save.cfg.kitchen)||KITCHENS[0]).name} · tap a colour to buy it and repaint your kitchen.</p><p class="mut" style="font-size:12px;text-align:center">Equipment helps with the dishes you already cook, and unlocks stations for pricier recipes.</p>
   <div style="text-align:center"><button class="link" data-act="reset">Reset all progress</button> · <a class="link" href="/privacy.html" target="_blank" rel="noopener">Privacy &amp; credits</a></div>`;
 }
+function plannerItem(){
+  const have=save.lv.planner,ok=menuUnlocked();
+  const btn=have?`<button class="buy" disabled>✓ Owned</button>`:ok?`<button class="buy ${canAfford(PLANNER_COST)?'':'poor'}" data-act="buyPlan">${money(PLANNER_COST)}</button>`:`<button class="buy" disabled style="font-size:12px">Unlock every dish</button>`;
+  return`<div class="item ${ok||have?'':'locked'}"><div class="ie">📋</div><div class="im"><b>Menu Planner</b><small>Choose which dishes customers can order (2 or more). Use the Stats tab to find the most profitable menu.</small></div>${btn}</div>`;
+}
 function tabMenu(){
-  return DISH_ORDER.map(id=>{
+  const head=save.lv.planner?`<div class="item"><div class="ie">📋</div><div class="im"><b>Your menu: ${activeMenu().length} dish${activeMenu().length===1?'':'es'}</b><small>Tap On/Off to choose what customers order (keep at least 2). Compare profits in Stats.</small></div></div>`:menuUnlocked()?`<div class="item"><div class="ie">📋</div><div class="im"><b>Every dish is unlocked!</b><small>Buy the Menu Planner in the Shop to choose your own menu.</small></div></div>`:'';
+  return head+DISH_ORDER.map(id=>{
     const d=DISHES[id],own=save.dishes[id],missing=d.req.filter(t=>!stCount(t));
     let btn;
-    if(own)btn=`<button class="buy" disabled>✓ Open</button>`;
+    if(own&&save.lv.planner){const on=activeMenu().includes(id);btn=`<button class="buy ${on?'':'sec3'}" data-act="mtog" data-id="${id}" style="min-width:74px">${on?'✓ On':'Off'}</button>`}
+    else if(own)btn=`<button class="buy" disabled>✓ Open</button>`;
     else if(missing.length)btn=`<button class="buy" disabled style="font-size:12px">Needs ${missing.map(t=>ST[t].e).join('')}</button>`;
     else btn=`<button class="buy ${canAfford(d.unlock)?'':'poor'}" data-act="buyD" data-id="${id}">${money(d.unlock)}</button>`;
     return`<div class="item ${own?'':'locked'}"><div class="ie">${d.e}</div><div class="im"><b>${d.name}</b> <span class="lvl">${'★'.repeat(d.tier)}</span>
@@ -1017,6 +1064,17 @@ hub.addEventListener('click',e=>{
     const c=u.cost[lv];if(!canAfford(c)){toast(`Need ${money(c-save.money)} more`,'bad');sfx.bad();return}
     save.money-=c;save.lv[id]=lv+1;sfx.cash();toast(`Bought ${u.name}!`,'good');afterChange();return;
   }
+  if(act==='buyPlan'){
+    if(!menuUnlocked()||save.lv.planner)return;
+    if(!canAfford(PLANNER_COST)){toast(`Need ${money(PLANNER_COST-save.money)} more`,'bad');sfx.bad();return}
+    save.money-=PLANNER_COST;save.lv.planner=1;save.menu=ownedDishes();sfx.cash();toast('Menu Planner bought! Pick your dishes in the Menu tab.','good');afterChange();return;
+  }
+  if(act==='mtog'){
+    if(!save.lv.planner)return;
+    const cur=activeMenu(),on=cur.includes(id);
+    if(on&&cur.length<=2){toast('Keep at least 2 dishes on the menu','bad');sfx.bad();return}
+    save.menu=DISH_ORDER.filter(d=>d===id?!on:cur.includes(d));persist();renderHub(true);return;
+  }
   if(act==='buyD'){
     const d=DISHES[id];if(!canAfford(d.unlock)){toast(`Need ${money(d.unlock-save.money)} more`,'bad');sfx.bad();return}
     save.money-=d.unlock;save.dishes[id]=1;sfx.cash();toast(`${d.name} added to the menu!`,'good');afterChange();return;
@@ -1051,7 +1109,8 @@ function spark(vals,col){
   const last=pts[pts.length-1];
   return`<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none"><polyline points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3.5" fill="${col}"/></svg>`;
 }
-function tabStats(){
+function tabStats(){return tabProfit()+tabRounds()}
+function tabRounds(){
   const H=save.hist;
   if(!H.length)return`<div class="item"><div class="ie">📊</div><div class="im"><b>No rounds yet</b><small>Finish a shift and your speed, accuracy and multitasking stats show up here, round by round, so you can watch yourself improve.</small></div></div>`;
   const i=statSel<0||statSel>=H.length?H.length-1:statSel,r=H[i],p=i>0?H[i-1]:null;
@@ -1077,6 +1136,24 @@ function tabStats(){
   ${MET.map(g=>`<div class="sec">${g.g}</div><div class="mgrid">${g.items.map(card).join('')}</div>`).join('')}
   <div class="sec">📈 Trends (last ${last.length} rounds)</div>
   <div class="mgrid">${TRENDS.map(([k,l,c,f])=>{const vals=last.map(h=>h[k]).filter(x=>x!=null);return`<div class="tcard"><small><span>${l}</span><b>${vals.length?f(vals[vals.length-1]):'—'}</b></small>${spark(vals,c)}</div>`}).join('')}</div>`;
+}
+function tabProfit(){
+  const rows=ownedDishes().map(dishEcon);
+  if(rows.length<2)return'';
+  const mn=activeMenu(),cur=rows.filter(r=>mn.includes(r.id)),best=bestMenus(rows);
+  const rate=a=>a.reduce((x,r)=>x+r.pay,0)/a.reduce((x,r)=>x+r.secs,0)*60;
+  const mine=rate(cur),sorted=[...rows].sort((a,b)=>b.rate-a.rate);
+  const nm=r=>`${r.d.e}`;
+  const ks=[...new Set([2,3,4,5,6,8,10,rows.length].filter(k=>k>=2&&k<=rows.length))];
+  const tbl=sorted.map(r=>`<div class="pf ${mn.includes(r.id)?'on':''}"><span class="pn">${r.d.e} ${r.d.name}</span><span>${money(Math.round(r.pay))}</span><span>${Math.round(r.secs)}s${r.est?'~':''}</span><b>${money(Math.round(r.rate))}/min</b></div>`).join('');
+  const bl=ks.map(k=>`<div class="pf"><span class="pn">Best ${k===rows.length?'all '+k:k}</span><span class="pe">${best[k].rows.map(nm).join(' ')}</span><b>${money(Math.round(best[k].rate))}/min</b></div>`).join('');
+  return`<div class="sec" style="margin-top:2px">💰 Menu profitability</div>
+  <p class="mut" style="font-size:12px;margin:0 0 6px">Profit per minute of kitchen work = what a dish pays (avg incl. tips) divided by the hands-on time it takes. <b>~</b> means estimated from the recipe until you have cooked it 3 times. ${save.lv.planner?'Change your menu in the Menu tab.':menuUnlocked()?'Buy the Menu Planner in the Shop to choose your menu.':'Unlock every dish, then buy the Menu Planner to choose your menu.'}</p>
+  <div class="item"><div class="ie">📋</div><div class="im"><b>Your menu: ${money(Math.round(mine))}/min</b><small>${cur.length} dish${cur.length===1?'':'es'}: ${cur.map(nm).join(' ')} · avg ${money(Math.round(cur.reduce((x,r)=>x+r.pay,0)/cur.length))} per dish, ${Math.round(cur.reduce((x,r)=>x+r.secs,0)/cur.length)}s each</small></div></div>
+  <div class="pf hd"><span class="pn">Dish (on your menu is highlighted)</span><span>Pays</span><span>Time</span><b>Profit</b></div>${tbl}
+  <div class="sec">Best menu for each size</div>
+  <div class="pf hd"><span class="pn">Size</span><span class="pe">Dishes</span><b>Profit</b></div>${bl}
+  <p class="mut" style="font-size:12px;margin:6px 0 0">Bigger menus are more varied, smaller ones are quicker to cook. Try a few menus for a round or two and watch these numbers update.</p>`;
 }
 function afterChange(){const n=checkAch();persist();renderHub(true);n.forEach(a=>toast(`🏅 New patch: ${a.n}`,'gold'))}
 function checkAch(){
@@ -1288,11 +1365,11 @@ const spawnGap=()=>Math.max(6,11-save.shifts*.5)*rnd(.7,1.2);
 const coldWarn=()=>20*(1+.4*lv('lamps')),coldAt=()=>34*(1+.4*lv('lamps'));
 
 function spawnOrder(dish){
-  const pool=DISH_ORDER.filter(id=>save.dishes[id]);
+  const pool=activeMenu();
   let id=pick(pool);if(pool.length>1&&id===G.lastDish)id=pick(pool);
   G.lastDish=id;
   const d=dish||DISHES[id],pat=dish?99999:d.patience*1.2*(1+.12*lv('rail'));
-  const o={id:G.oid++,d,total:pat,left:pat,comps:d.comps.map(c=>({c,step:0,state:'raw',age:0})).concat(d.fin?[{c:d.fin,step:0,state:'raw',age:0,fin:true}]:[]),ready:false,sig:''};
+  const o={id:G.oid++,d,t0:null,total:pat,left:pat,comps:d.comps.map(c=>({c,step:0,state:'raw',age:0})).concat(d.fin?[{c:d.fin,step:0,state:'raw',age:0,fin:true}]:[]),ready:false,sig:''};
   const el=document.createElement('div');el.className='tk'+(d.daily?' daily':'');
   el.innerHTML=`<div class="tkh"><span class="tke">${d.e}</span><div><b>${d.name}</b><small>${d.daily?'Daily Challenge':money(d.price)}</small></div></div><div class="tbar"><i class="g"></i></div><div class="chips"></div><div class="asm">${TOUCH?'Drop':'Type'} <b>${d.asm}</b>!</div>`;
   o.el=el;o.bar=$('.tbar i',el);o.chips=$('.chips',el);
@@ -1361,6 +1438,7 @@ function startStep(o,comp,silent,forced){
   const step=comp.c.steps[comp.step];
   const st=forced||G.stations.find(s=>s.type===step.st&&!s.job);
   if(!st){if(!silent){toast(`No free ${ST[step.st].name} — wait or bin something`,'bad');sfx.bad()}return false}
+  if(o.t0==null)o.t0=G.clock;
   comp.state='work';
   if(comp.fin&&comp.step===0)o.comps.forEach(c=>{if(!c.fin&&c.state==='done'){c.state='used';c.age=0}});
   const base={order:o,comp,step,since:G.clock};
@@ -1420,6 +1498,7 @@ function serve(o){
   G.served++;G.combo++;G.best=Math.max(G.best,G.combo);save.stats.best=Math.max(save.stats.best,G.combo);
   if(f>=.5){save.stats.fast++;G.fast++}
   if(o.d.tier>=4)save.stats.gourmet++;
+  if(!o.d.daily){const k=o.d.id;save.dn[k]=(save.dn[k]||0)+1;save.de[k]=(save.de[k]||0)+pay;save.ds[k]=(save.ds[k]||0)+Math.round(G.clock-(o.t0==null?G.clock:o.t0))}
   S.serveT.push(o.total-o.left);S.tips+=tip;S.bestTip=Math.max(S.bestTip,tip);
   G.orders=G.orders.filter(x=>x!==o);o.el.remove();
   const tf=tip/o.d.price,lvl=tf>=.44?3:tf>=.35?2:tf>=.2?1:0;
@@ -2140,7 +2219,7 @@ checkAch();persist();
 renderHub();
 if(!save.seenHelp)showHelp();
 initAccount();
-window.__KR={get G(){return G},save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef,acct:()=>acct,syncNow,shareInfo,DAILY,dailyFor,fmtT,utcDay,avatar,toolSVG};
+window.__KR={get G(){return G},spawnOrder,activeMenu,dishEcon,bestMenus,save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef,acct:()=>acct,syncNow,shareInfo,DAILY,dailyFor,fmtT,utcDay,avatar,toolSVG};
 })();
 </script>
 </body>

@@ -88,3 +88,7 @@ Code is MIT licensed (see `LICENSE`). Art and sounds are original (SVG and Web A
 ## Daily recipes never repeat
 
 Days before 2026-12-14 use the original 24 recipes. From that day on, each daily challenge is a generated variant (base recipe + flavour + extra part + twist, see `dailyVariant` in `public/index.html`). Days step through every one of the 7,680 combinations exactly once before any repeats (about 21 years), so no day ever reuses an earlier recipe. Recipe ids look like `lasagna_a3e7t2`. To extend the cycle, add flavours/extras/base recipes (any change to the pools reshuffles future days, so only do it before the first generated day, or move `DAILY_CUT`).
+
+## Menu Planner and profitability
+
+Once every dish is unlocked, the Shop sells a Menu Planner ($400). It adds On/Off toggles in the Menu tab so players choose which dishes customers order (minimum 2, no maximum). The Stats tab has a "Menu profitability" section: per dish average pay, hands-on time and profit per minute (measured after 3 cooks, estimated from the recipe before that), the profit of the current menu, and the best menu for every menu size (exact, via Dinkelbach iteration). Saved as `save.menu` plus per-dish `dn`/`de`/`ds` counters, all synced by the worker.
