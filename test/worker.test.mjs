@@ -228,3 +228,9 @@ test('cleanSave keeps the custom menu and per-dish profit stats', () => {
   assert.equal(c.de.salad, 90); assert.equal(c.ds.salad, 30); assert.equal(c.lv.planner, 1);
   assert.equal(cleanSave({ money: 1, cfg: {}, stats: {}, hist: [] }).menu, null);
 });
+
+test('cleanSave keeps daily dishes added to the menu', () => {
+  const c = cleanSave({ money: 1, dx: { d20261209: 1, bad: 1, d2026: 1 }, menu: ['d20261209'], cfg: {}, stats: {}, hist: [] });
+  assert.deepEqual(c.dx, { d20261209: 1 });
+  assert.deepEqual(c.menu, ['d20261209']);
+});

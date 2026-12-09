@@ -92,3 +92,7 @@ Days before 2026-12-14 use the original 24 recipes. From that day on, each daily
 ## Menu Planner and profitability
 
 Once every dish is unlocked, the Shop sells a Menu Planner ($400). It adds On/Off toggles in the Menu tab so players choose which dishes customers order (minimum 2, no maximum). The Stats tab has a "Menu profitability" section: per dish average pay, hands-on time and profit per minute (measured after 3 cooks, estimated from the recipe before that), the profit of the current menu, and the best menu for every menu size (exact, via Dinkelbach iteration). Saved as `save.menu` plus per-dish `dn`/`de`/`ds` counters, all synced by the worker.
+
+## Daily dishes on the menu
+
+After finishing a daily challenge (result screen, or the Daily tab for that day), players can add the dish to their normal menu. The recipe is rebuilt by `menuDish`: chops/repeats are capped, the last optional parts are dropped while the estimated hands-on time is above 38s, and price/patience/stars are derived from the remaining work. Needs the stations the (simplified) recipe uses. Saved as `save.dx` (`d<YYYYMMDD>` ids), included in Menu Planner/profitability, and removable from the Menu tab.
