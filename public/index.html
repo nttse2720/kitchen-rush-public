@@ -640,7 +640,11 @@ DISH_ORDER.forEach(id=>{const d=DISHES[id];d.id=id;d.req=[...new Set(d.comps.fla
 /* ----- custom menu (Menu Planner upgrade) and profitability maths ----- */
 const PLANNER_COST=400;
 const menuUnlocked=()=>DISH_ORDER.every(i=>save.dishes[i]);
-const ownedDishes=()=>DISH_ORDER.filter(i=>save.dishes[i]);
+const dxId=day=>'d'+day.replace(/-/g,'');
+const dxDay=id=>/^d\d{8}$/.test(id)?`${id.slice(1,5)}-${id.slice(5,7)}-${id.slice(7,9)}`:null;
+const dxIds=()=>Object.keys(save.dx||{}).filter(id=>DISHES[id]).sort();
+const ownedDishes=()=>DISH_ORDER.filter(i=>save.dishes[i]).concat(dxIds());
+const allDishIds=()=>DISH_ORDER.concat(dxIds());
 function activeMenu(){
   const o=ownedDishes();
   if(!save.lv.planner||!Array.isArray(save.menu))return o;
@@ -652,6 +656,46 @@ function estWork(d){
   let t=0;
   d.comps.concat(d.fin?[d.fin]:[]).forEach(c=>c.steps.forEach(s=>{t+=s.k==='chop'?s.n*.8:s.k==='cmd'?s.n*1.6:(s.dur||0)}));
   return t;
+}
+/* A finished daily challenge can join the normal menu. Normal shifts are timed and have many orders at once, so
+   the recipe is simplified when it is too long: fewer chops and repeats, and the last (optional) parts dropped. */
+const DX_MAXWORK=38;
+function menuDish(day){
+  const rec=dailyFor(day);
+  const comps=rec.comps.map(c=>({...c,steps:cloneSteps(c.steps)}));
+  const fin=rec.fin?{...rec.fin,steps:cloneSteps(rec.fin.steps)}:null;
+  let changed=false;
+  const cap=c=>c.steps.forEach(st=>{if(st.k==='chop'&&st.n>3){st.n=3;changed=true}if(st.k==='cmd'&&st.n>2){st.n=2;changed=true}});
+  comps.forEach(cap);if(fin)cap(fin);
+  const w=()=>estWork({comps,fin});
+  while(w()>DX_MAXWORK&&comps.length>2){comps.pop();changed=true}
+  const work=w(),id=dxId(day);
+  const d={id,name:rec.name,e:rec.e,blurb:rec.blurb,asm:rec.asm,comps,fin,daily:false,dx:true,simplified:changed,
+    price:Math.round(work*3.4+8),patience:Math.round(50+work*2.5),tier:clamp(Math.ceil(work/12),1,5),unlock:0};
+  d.req=[...new Set(comps.concat(fin?[fin]:[]).flatMap(c=>c.steps.map(x=>x.st)).filter(t=>ST[t].base===0))];
+  return d;
+}
+function registerDx(){
+  Object.keys(save.dx||{}).forEach(id=>{
+    const day=dxDay(id);if(!day){delete save.dx[id];return}
+    if(!DISHES[id]){
+      const d=menuDish(day);DISHES[id]=d;
+      KNOWN.add(d.asm);d.comps.concat(d.fin?[d.fin]:[]).forEach(c=>c.steps.forEach(x=>{if(x.cmd)KNOWN.add(x.cmd);if(x.tend)KNOWN.add(x.tend.cmd)}));
+    }
+  });
+}
+function dxAdd(day){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!(dailyLocal[day]||dailyLocal[day+'~L']))return false;
+  const did=dxId(day);if(save.dx[did])return false;
+  const d=menuDish(day),missing=d.req.filter(t=>!stCount(t));
+  if(missing.length){toast(`You need ${missing.map(t=>ST[t].name).join(' + ')} first`,'bad');sfx.bad();return false}
+  save.dx[did]=1;if(Array.isArray(save.menu))save.menu.push(did);registerDx();
+  sfx.cash();toast(`${d.name} added to your menu!${d.simplified?' (simplified for the kitchen)':''}`,'good');afterChange();return true;
+}
+function dxButton(day){
+  const id=dxId(day);
+  if(save.dx&&save.dx[id])return`<button class="buy" disabled>✓ On your menu</button>`;
+  return`<button class="buy dgo" data-act="dxadd" data-id="${day}">📖 Add to my menu</button>`;
 }
 function dishEcon(id){
   const d=DISHES[id],n=save.dn[id]||0,tipM=1+.1*(save.lv.tips||0);
@@ -879,7 +923,7 @@ const ACH=[
 const KEY='kitchen-rush-save-v1';
 const defSave=()=>({money:0,lv:{},dishes:{salad:1,eggs:1,soup:1},own:{},ach:{},
   cfg:{skin:'s2',hair:'h2',hat:'toque',hatColor:'white',jacket:'white',apron:'none',acc:'none',patch:'',kitchen:'steel'},
-  stats:{served:0,earned:0,burns:0,best:0,fast:0,clean:0,gourmet:0,perfect:0},shifts:0,seenHelp:false,mute:false,hist:[],menu:null,dn:{},de:{},ds:{}});
+  stats:{served:0,earned:0,burns:0,best:0,fast:0,clean:0,gourmet:0,perfect:0},shifts:0,seenHelp:false,mute:false,hist:[],menu:null,dn:{},de:{},ds:{},dx:{}});
 let save=defSave();
 try{const raw=localStorage.getItem(KEY);if(raw){const s=JSON.parse(raw);const d=defSave();save={...d,...s,cfg:{...d.cfg,...s.cfg},stats:{...d.stats,...s.stats}}}}catch(e){}
 const localSave=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
@@ -1048,15 +1092,16 @@ function plannerItem(){
 }
 function tabMenu(){
   const head=save.lv.planner?`<div class="item"><div class="ie">📋</div><div class="im"><b>Your menu: ${activeMenu().length} dish${activeMenu().length===1?'':'es'}</b><small>Tap On/Off to choose what customers order (keep at least 2). Compare profits in Stats.</small></div></div>`:menuUnlocked()?`<div class="item"><div class="ie">📋</div><div class="im"><b>Every dish is unlocked!</b><small>Buy the Menu Planner in the Shop to choose your own menu.</small></div></div>`:'';
-  return head+DISH_ORDER.map(id=>{
-    const d=DISHES[id],own=save.dishes[id],missing=d.req.filter(t=>!stCount(t));
+  return head+allDishIds().map(id=>{
+    const d=DISHES[id],own=d.dx?true:save.dishes[id],missing=d.req.filter(t=>!stCount(t));
     let btn;
-    if(own&&save.lv.planner){const on=activeMenu().includes(id);btn=`<button class="buy ${on?'':'sec3'}" data-act="mtog" data-id="${id}" style="min-width:74px">${on?'✓ On':'Off'}</button>`}
+    if(d.dx&&!save.lv.planner)btn=`<button class="buy sec3" data-act="dxrm" data-id="${id}" style="min-width:74px">Remove</button>`;
+    else if(own&&save.lv.planner){const on=activeMenu().includes(id);btn=`<button class="buy ${on?'':'sec3'}" data-act="mtog" data-id="${id}" style="min-width:74px">${on?'✓ On':'Off'}</button>`}
     else if(own)btn=`<button class="buy" disabled>✓ Open</button>`;
     else if(missing.length)btn=`<button class="buy" disabled style="font-size:12px">Needs ${missing.map(t=>ST[t].e).join('')}</button>`;
     else btn=`<button class="buy ${canAfford(d.unlock)?'':'poor'}" data-act="buyD" data-id="${id}">${money(d.unlock)}</button>`;
     return`<div class="item ${own?'':'locked'}"><div class="ie">${d.e}</div><div class="im"><b>${d.name}</b> <span class="lvl">${'★'.repeat(d.tier)}</span>
-      <small>Pays ${money(d.price)} · plate with “${d.asm}”</small>
+      <small>${d.dx?'📅 Daily dish · ':''}Pays ${money(d.price)} · plate with “${d.asm}”${d.simplified?' · simplified for normal shifts':''}</small>
       <details><summary>Recipe</summary><ul>${d.comps.map(c=>`<li>${c.e} <b>${c.label}</b>: ${stepText(c.steps)}</li>`).join('')}${d.fin?`<li>${d.fin.e} <b>${d.fin.label}</b> (after all of the above): ${stepText(d.fin.steps)}</li>`:''}</ul></details></div>${btn}</div>`;
   }).join('');
 }
@@ -1103,6 +1148,10 @@ hub.addEventListener('click',e=>{
     const c=u.cost[lv];if(!canAfford(c)){toast(`Need ${money(c-save.money)} more`,'bad');sfx.bad();return}
     save.money-=c;save.lv[id]=lv+1;sfx.cash();toast(`Bought ${u.name}!`,'good');afterChange();return;
   }
+  if(act==='dxadd'){dxAdd(id);return}
+  if(act==='dxrm'){
+    delete save.dx[id];if(Array.isArray(save.menu))save.menu=save.menu.filter(x=>x!==id);persist();renderHub(true);return;
+  }
   if(act==='buyPlan'){
     if(!menuUnlocked()||save.lv.planner)return;
     if(!canAfford(PLANNER_COST)){toast(`Need ${money(PLANNER_COST-save.money)} more`,'bad');sfx.bad();return}
@@ -1112,7 +1161,7 @@ hub.addEventListener('click',e=>{
     if(!save.lv.planner)return;
     const cur=activeMenu(),on=cur.includes(id);
     if(on&&cur.length<=2){toast('Keep at least 2 dishes on the menu','bad');sfx.bad();return}
-    save.menu=DISH_ORDER.filter(d=>d===id?!on:cur.includes(d));persist();renderHub(true);return;
+    save.menu=allDishIds().filter(d=>d===id?!on:cur.includes(d));persist();renderHub(true);return;
   }
   if(act==='buyD'){
     const d=DISHES[id];if(!canAfford(d.unlock)){toast(`Need ${money(d.unlock-save.money)} more`,'bad');sfx.bad();return}
@@ -1863,7 +1912,7 @@ function stripSave(){const{mute,seenHelp,...rest}=save;return rest}
 function adopt(srv){
   const d=defSave();
   save={...d,...srv,cfg:{...d.cfg,...srv.cfg},stats:{...d.stats,...srv.stats},hist:srv.hist||[],mute:save.mute,seenHelp:save.seenHelp};
-  checkAch();localSave();
+  registerDx();checkAch();localSave();
   if(!hub.hidden)renderHub(true);
   toast('Loaded your cloud chef','good');
 }
@@ -2072,6 +2121,7 @@ function tabDaily(){
     <details open><summary>Recipe (${rec.comps.length+(rec.fin?1:0)} parts)</summary><ul>${parts}</ul></details>
     <p class="bdesc">Every tool in the kitchen is unlocked for this run. One order, no timer: your clock stops when the dish is served. Each burn adds ${BURN_PEN}s and each cold dish adds ${COLD_PEN}s. Everyone gets the same recipe.</p>
     ${best}
+    ${mine||dailyLocal[dDay]||dailyLocal[dDay+'~L']?`<div style="margin:8px 0">${dxButton(dDay)}</div>`:''}
     ${isToday?`<button class="buy dgo" data-act="dstart">${mine?'Try again for a better time':'Start the challenge'}</button><p class="bdesc" style="text-align:center">New recipe in ${untilReset()}</p>`:`<button class="buy dgo" data-act="dstart">${mine&&late?'Try again for a better late time':'Play this past challenge'}</button><p class="bdesc" style="text-align:center">This day has ended, so your time goes on the ⏰ Late leaderboard and never on the original board.</p>`}</div>`;
   let acctBox='';
   if(!signed)acctBox=`<div class="item"><div class="ie">🔐</div><div class="im"><b>Save your time and compare with friends</b><small>${acct.in?'Pick a chef name on the Ranks tab first.':acct.google?'Sign in with Google (Ranks tab) to put your time on the board.':'Sign-in is not set up on this site yet.'}</small></div>${acct.google&&!acct.in?'<button class="buy" data-act="login">Sign in</button>':''}</div>`;
@@ -2154,7 +2204,7 @@ async function finishDaily(o){
     <div class="row"><span>Chop speed</span><b>${m.cps==null?'—':f1(m.cps)+'/s'}</b></div>
     ${m.wpm!=null?`<div class="row"><span>Typing</span><b>${Math.round(m.wpm)} WPM · ${Math.round(m.acc)}%</b></div>`:''}
     <div class="row"><span>Actions / min</span><b>${Math.round(m.apm)}</b></div>${note}`,
-    [{t:'Share',cls:'sec2',fn:()=>{goHub('daily')();openShare(msg)}},{t:'Leaderboard',fn:goHub('daily')}]);
+    [{t:'Share',cls:'sec2',fn:()=>{goHub('daily')();openShare(msg)}},...(save.dx[dxId(D0.day)]?[]:[{t:'📖 Add to menu',cls:'sec2',fn:()=>{G=null;gameEl.hidden=true;hub.hidden=false;tab='menu';renderHub();dxAdd(D0.day)}}]),{t:'Leaderboard',fn:goHub('daily')}]);
 }
 
 /* ----- mobile: stop zoom, handle keyboard ----- */
@@ -2254,11 +2304,12 @@ modalEl.addEventListener('click',async e=>{
 
 /* ----- boot ----- */
 applyKitchen();
+registerDx();
 checkAch();persist();
 renderHub();
 if(!save.seenHelp)showHelp();
 initAccount();
-window.__KR={get G(){return G},spawnOrder,activeMenu,dishEcon,bestMenus,save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef,acct:()=>acct,syncNow,shareInfo,DAILY,dailyFor,fmtT,utcDay,avatar,toolSVG};
+window.__KR={get G(){return G},menuDish,registerDx,dxAdd,dailyLocal:()=>dailyLocal,spawnOrder,activeMenu,dishEcon,bestMenus,save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef,acct:()=>acct,syncNow,shareInfo,DAILY,dailyFor,fmtT,utcDay,avatar,toolSVG};
 })();
 </script>
 </body>
