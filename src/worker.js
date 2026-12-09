@@ -401,7 +401,7 @@ function dailyMetrics(m) {
   return o;
 }
 
-const LATE_DAYS = 60, GRACE_MS = 20 * 60 * 1000;
+const LATE_DAYS = 14, GRACE_MS = 20 * 60 * 1000;
 const tableFor = (late) => (late ? 'daily_late' : 'daily');
 async function dailyRows(env, day, ids, late) {
   const where = ids ? `AND d.player_id IN (${ids.map(() => '?').join(',') || 'NULL'})` : '';

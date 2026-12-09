@@ -1915,7 +1915,7 @@ function saveDailyLocal(){
 }
 const isLateDay=d=>d<utcDay(Date.now()-20*60*1000);
 const dKey=(d,late)=>late?d+'~L':d;
-const MAXBACK=30;
+const MAXBACK=14; /* the old 24-day rotation never repeats inside this window */
 let dBoard='ontime';
 let dDay=utcDay(),dScope='all',dData=null,dLoading=false,dErr=false,dReq=0;
 const dayShift=(day,n)=>utcDay(Date.parse(day+'T12:00:00Z')+n*864e5);
