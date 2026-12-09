@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { cleanRound, checkName, ratingFor } from '../src/worker.js';
+import worker, { cleanRound, cleanSave, checkName, ratingFor } from '../src/worker.js';
 import { makeD1 } from './d1-shim.mjs';
 
 const ORIGIN = 'https://kr.test';
@@ -219,4 +219,12 @@ test('daily challenge: late submissions go to a separate board', async () => {
   assert.equal(t1.j.late, false);
   assert.equal((await a.json('/api/daily?day=' + today)).j.rows.length, 1);
   assert.equal((await a.json('/api/daily', { method: 'POST', body: { day: '2020-01-01', recipe: 'x', m: m() } })).status, 400);
+});
+
+test('cleanSave keeps the custom menu and per-dish profit stats', () => {
+  const c = cleanSave({ money: 5, lv: { planner: 1 }, menu: ['salad', 'eggs', 'BAD!', 7], dn: { salad: 4, 'x y': 2 }, de: { salad: 90 }, ds: { salad: 30 }, cfg: {}, stats: {}, hist: [] });
+  assert.deepEqual(c.menu, ['salad', 'eggs']);
+  assert.deepEqual(c.dn, { salad: 4 });
+  assert.equal(c.de.salad, 90); assert.equal(c.ds.salad, 30); assert.equal(c.lv.planner, 1);
+  assert.equal(cleanSave({ money: 1, cfg: {}, stats: {}, hist: [] }).menu, null);
 });

@@ -213,6 +213,10 @@ function cleanSave(s) {
     own: cleanMap(s.own, 1, /^[a-z]{2,10}:[a-z0-9]{1,12}$/, 120),
     ach: cleanMap(s.ach, 1, KEY, 40),
     cfg, stats, hist,
+    menu: Array.isArray(s.menu) ? s.menu.filter((x) => typeof x === 'string' && /^[a-z0-9]{1,12}$/.test(x)).slice(0, 40) : null,
+    dn: cleanMap(s.dn, 1e7, /^[a-z0-9]{1,12}$/, 40),
+    de: cleanMap(s.de, 1e9, /^[a-z0-9]{1,12}$/, 40),
+    ds: cleanMap(s.ds, 1e9, /^[a-z0-9]{1,12}$/, 40),
   };
 }
 
