@@ -13,5 +13,11 @@
     // No database_id on purpose: Wrangler creates this database for you on the first deploy.
     { "binding": "DB", "database_name": "kitchen-rush-db" }
   ],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Keep variables and secrets set in the Cloudflare dashboard (e.g. GOOGLE_CLIENT_SECRET) on every deploy.
+  "keep_vars": true,
+  "vars": {
+    // Public OAuth client id (safe to commit). The client SECRET must stay a dashboard secret, never put it here.
+    "GOOGLE_CLIENT_ID": "627388306688-us3k0l20g4rtbp4rqqvqo1gglvcjfams.apps.googleusercontent.com"
+  }
 }
