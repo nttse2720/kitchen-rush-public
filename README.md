@@ -84,3 +84,7 @@ Any of the last 30 daily challenges can be played from the Daily tab (use the ar
 ## Licence, credits and privacy
 
 Code is MIT licensed (see `LICENSE`). Art and sounds are original (SVG and Web Audio generated in code); the Fredoka font is under the SIL OFL 1.1. `public/privacy.html` (linked from the Shop tab) explains what is stored for signed-in players. Before promoting the game, search app stores and trademark databases for existing games named "Kitchen Rush".
+
+## Daily recipes never repeat
+
+Days before 2026-12-14 use the original 24 recipes. From that day on, each daily challenge is a generated variant (base recipe + flavour + extra part + twist, see `dailyVariant` in `public/index.html`). Days step through every one of the 7,680 combinations exactly once before any repeats (about 21 years), so no day ever reuses an earlier recipe. Recipe ids look like `lasagna_a3e7t2`. To extend the cycle, add flavours/extras/base recipes (any change to the pools reshuffles future days, so only do it before the first generated day, or move `DAILY_CUT`).

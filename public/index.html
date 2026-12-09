@@ -693,7 +693,45 @@ const DAILY=[
     C('Build the bowl','🌯',[prep('assemble',2)])),
 ];
 const utcDay=(t=Date.now())=>new Date(t).toISOString().slice(0,10);
-const dailyFor=day=>{const n=Math.floor(Date.parse(day+'T00:00:00Z')/864e5);return DAILY[((n*7+3)%DAILY.length+DAILY.length)%DAILY.length]};
+/* Days before DAILY_CUT keep the original 24-day rotation (their boards already exist). From DAILY_CUT on, every
+   day gets a recipe nobody has cooked before: a base recipe plus a flavour, an extra part and a twist. The
+   (base, flavour, extra, twist) combination is stepped through a full-cycle permutation, so no recipe repeats
+   for 7,680 days (about 21 years) and none matches an earlier one. */
+const DAILY_CUT=Math.floor(Date.parse('2026-12-14T00:00:00Z')/864e5);
+const FLAVOURS=[
+  ['Spicy','🌶️','with a kick of heat',prep('season',2)],['Garlic Butter','🧄','rich with garlic butter',prep('mince')],
+  ['Smoky','🔥','with a smoky edge',prep('marinate')],['Lemon Herb','🍋','bright with lemon and herbs',chop(2)],
+  ['Honey Glazed','🍯','glazed with honey',prep('whisk')],['Cheesy','🧀','extra cheesy',chop(3)],
+  ['Rustic','🌾','country style',prep('mash')],['Midnight','🌙','a late night take',prep('toss')]];
+const EXTRAS=[
+  ['Herb oil','🌿',[chop(2),prep('whisk')]],['Pickled onions','🧅',[chop(3),prep('toss')]],
+  ['Crispy shallots','🧅',[chop(3),cook('fryer','fry',6,4,'shake')]],['Toasted nuts','🥜',[cook('stove','toast',5,4,'flip')]],
+  ['Roasted garlic','🧄',[prep('mince'),cook('oven','roast',8,5,'rotate')]],['Chili crisp','🌶️',[chop(2),cook('stove','saute',5,4,'stir')]],
+  ['Lemon zest','🍋',[chop(2)]],['Parmesan crumble','🧀',[chop(3),prep('mince')]],
+  ['Charred greens','🥬',[chop(3),cook('grill','grill',6,4,'flip')]],['Fresh herbs','🌿',[chop(2)]]];
+const DAILY_N=DAILY.length*FLAVOURS.length*EXTRAS.length*4,DAILY_P=1237; /* 1237 is coprime with N, so the walk visits every combo once */
+const cloneSteps=a=>a.map(x=>({...x,tend:x.tend?{...x.tend}:null}));
+const dailyCache={};
+function dailyVariant(idx){
+  const base=DAILY[idx%DAILY.length],rest=Math.floor(idx/DAILY.length);
+  const a=rest%FLAVOURS.length,e=Math.floor(rest/FLAVOURS.length)%EXTRAS.length,t=Math.floor(rest/(FLAVOURS.length*EXTRAS.length))%4;
+  const fl=FLAVOURS[a],ex=EXTRAS[e];
+  const comps=base.comps.map(c=>({...c,steps:cloneSteps(c.steps)}));
+  const fin=base.fin?{...base.fin,steps:cloneSteps(base.fin.steps)}:null;
+  const first=comps[0],ci=first.steps.findIndex(s=>s.k==='cook');
+  first.steps.splice(ci<0?first.steps.length:ci,0,{...fl[3]});
+  comps.push(C(ex[0],ex[1],cloneSteps(ex[2])));
+  let asm=base.asm;
+  if(t&1)comps.concat(fin?[fin]:[]).forEach(c=>c.steps.forEach(s=>{if(s.k==='chop')s.n=Math.min(8,s.n+1)}));
+  if(t&2)asm=['plate','serve','slice','ladle'].find(x=>x!==base.asm);
+  return D(`${base.id}_a${a}e${e}t${t}`,`${fl[0]} ${base.name} with ${ex[0]}${['',' (Big Batch)',' (Plated)',' (Big Batch, Plated)'][t]}`,base.e,`${base.blurb} Made ${fl[2]}, finished with ${ex[0].toLowerCase()}.`,asm,comps,fin);
+}
+const dailyFor=day=>{
+  const n=Math.floor(Date.parse(day+'T00:00:00Z')/864e5);
+  if(n<DAILY_CUT)return DAILY[((n*7+3)%DAILY.length+DAILY.length)%DAILY.length];
+  const idx=((n-DAILY_CUT)*DAILY_P+5)%DAILY_N;
+  return dailyCache[idx]||(dailyCache[idx]=dailyVariant(idx));
+};
 
 
 const UPG=[
