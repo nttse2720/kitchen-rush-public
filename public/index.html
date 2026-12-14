@@ -548,6 +548,20 @@ html,body{background:radial-gradient(130% 70% at 50% -10%,color-mix(in srgb,var(
 .touch #tray:empty::before{font-size:11px}
 }
 @media (max-width:600px) and (max-height:700px){#stage{display:none}}
+/* guided tour */
+.tour{position:fixed;inset:0;z-index:90;font-family:'Fredoka',system-ui,sans-serif}
+.thole{position:fixed;border-radius:16px;box-shadow:0 0 0 100vmax rgba(8,12,18,.8);outline:3px solid var(--acc);outline-offset:0;transition:all .28s ease;pointer-events:none;animation:tpulse 1.4s ease-in-out infinite}
+@keyframes tpulse{50%{outline-color:var(--acch);outline-offset:3px}}
+.tcard{position:fixed;left:12px;right:12px;max-width:430px;margin:0 auto;background:var(--p2);color:var(--ink);border-radius:20px;padding:14px 16px 12px;box-shadow:0 14px 40px rgba(0,0,0,.5),inset 0 -3px 0 rgba(0,0,0,.08)}
+.tstep{font-size:12px;font-weight:600;color:var(--inkm);text-transform:uppercase;letter-spacing:.06em}
+.tcard h3{margin:2px 0 4px;font-size:21px}
+.tcard b{color:var(--accd);font-weight:700}
+.tcard p{margin:0 0 8px;font-size:15.5px;line-height:1.4}
+.tdots{display:flex;gap:5px;justify-content:center;margin:2px 0 10px}.tdots i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--ink) 20%,transparent)}.tdots i.on{background:var(--acc);width:18px;border-radius:5px}
+.tbtns{display:flex;gap:8px;align-items:center}
+.tb{font:600 16px 'Fredoka',sans-serif;border:0;border-radius:12px;padding:9px 18px;background:var(--acc);color:var(--onacc);box-shadow:0 3px 0 var(--accd);cursor:pointer}
+.tb.sec{background:color-mix(in srgb,var(--ink) 12%,var(--p2));color:var(--ink);box-shadow:0 3px 0 color-mix(in srgb,var(--ink) 22%,var(--p2))}
+.tlink{background:none;border:0;font:500 14px 'Fredoka',sans-serif;color:var(--inkm);text-decoration:underline;padding:8px 4px;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -923,7 +937,7 @@ const ACH=[
 const KEY='kitchen-rush-save-v1';
 const defSave=()=>({money:0,lv:{},dishes:{salad:1,eggs:1,soup:1},own:{},ach:{},
   cfg:{skin:'s2',hair:'h2',hat:'toque',hatColor:'white',jacket:'white',apron:'none',acc:'none',patch:'',kitchen:'steel'},
-  stats:{served:0,earned:0,burns:0,best:0,fast:0,clean:0,gourmet:0,perfect:0},shifts:0,seenHelp:false,mute:false,hist:[],menu:null,dn:{},de:{},ds:{},dx:{}});
+  stats:{served:0,earned:0,burns:0,best:0,fast:0,clean:0,gourmet:0,perfect:0},shifts:0,seenHelp:false,seenGT:false,mute:false,hist:[],menu:null,dn:{},de:{},ds:{},dx:{}});
 let save=defSave();
 try{const raw=localStorage.getItem(KEY);if(raw){const s=JSON.parse(raw);const d=defSave();save={...d,...s,cfg:{...d.cfg,...s.cfg},stats:{...d.stats,...s.stats}}}}catch(e){}
 const localSave=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
@@ -1140,7 +1154,7 @@ hub.addEventListener('click',e=>{
   if(act==='chef'){showChef(id);return}
   if(act==='sel'){statSel=+id;renderHub(true);return}
   if(act==='start'){startShift();return}
-  if(act==='help'){showHelp();return}
+  if(act==='help'){helpMenu();return}
   if(act==='mute'){save.mute=!save.mute;persist();renderHub(true);return}
   if(act==='reset'){modal('<h2>Reset progress?</h2><p>This erases your money, upgrades, outfits and badges.</p>',[{t:'Cancel',cls:'sec2'},{t:'Reset',fn:()=>{save=defSave();persist();tab='kitchen';renderHub()}}]);return}
   if(act==='buyU'){
@@ -1259,6 +1273,94 @@ function showHelp(){
   <li><b>✅ Ready:</b> tap the station ${TOUCH?'':'(or type <b>take</b>) '}before it burns. Burnt food must be binned (tap the station) and that ingredient starts over.</li>
   <li><b>Plate:</b> when every part is ready, ${TOUCH?'drag the plating tile onto the order':'type the plating word on the order'}. Food left sitting goes cold and must be redone.</li>
   <li>Quicker orders pay bigger tips. Late orders cost you money.</li></ul>`,[{t:'Got it!',fn:()=>{save.seenHelp=true;persist()}}]);
+}
+
+/* ----- guided tours (spotlight + step card) ----- */
+let tourEl=null;
+function runTour(steps,onEnd){
+  let i=0;
+  const end=done=>{if(tourEl){tourEl.remove();tourEl=null}window.removeEventListener('resize',place);onEnd&&onEnd(done)};
+  tourEl=document.createElement('div');tourEl.className='tour';
+  tourEl.innerHTML='<div class="thole"></div><div class="tcard"></div>';
+  document.body.appendChild(tourEl);
+  const hole=tourEl.firstChild,card=tourEl.lastChild;
+  let el=null;
+  function show(){
+    const st=steps[i];
+    if(st.before)st.before();
+    el=st.sel?(typeof st.sel==='function'?st.sel():document.querySelector(st.sel)):null;
+    const last=i===steps.length-1;
+    card.innerHTML=`<div class="tstep">${st.icon||'👨‍🍳'} Step ${i+1} of ${steps.length}</div><h3>${st.title}</h3><p>${st.text}</p>
+      <div class="tdots">${steps.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>
+      <div class="tbtns">${last?'':'<button class="tlink" data-t="skip">Skip</button>'}<span style="flex:1"></span>${i?'<button class="tb sec" data-t="back">Back</button>':''}<button class="tb" data-t="next">${last?(st.cta||'Done'):'Next'}</button></div>`;
+    place();
+  }
+  function place(){
+    if(!tourEl)return;
+    const W=innerWidth,H=innerHeight;
+    if(el&&el.getBoundingClientRect){
+      const r=el.getBoundingClientRect(),pad=6;
+      hole.style.cssText=`left:${r.left-pad}px;top:${r.top-pad}px;width:${r.width+pad*2}px;height:${r.height+pad*2}px;opacity:1`;
+      card.style.cssText='';
+      const ch=card.offsetHeight,below=H-(r.bottom+pad),above=r.top-pad;
+      if(below>=ch+16)card.style.top=(r.bottom+pad+12)+'px';
+      else if(above>=ch+16)card.style.top=(r.top-pad-12-ch)+'px';
+      else card.style.top=Math.max(8,H-ch-12)+'px';
+    }else{
+      hole.style.cssText=`left:${W/2}px;top:${H/2}px;width:0;height:0;opacity:1`;
+      card.style.cssText='';card.style.top=Math.max(8,(H-card.offsetHeight)/2)+'px';
+    }
+  }
+  tourEl.addEventListener('click',e=>{
+    const b=e.target.closest('[data-t]');if(!b)return;
+    const t=b.dataset.t;
+    if(t==='next'){if(i>=steps.length-1){end(true)}else{i++;show()}}
+    else if(t==='back'){i=Math.max(0,i-1);show()}
+    else if(t==='skip')end(false);
+  });
+  window.addEventListener('resize',place);
+  show();
+}
+function startHubTour(){
+  const goTab=t=>()=>{if(tab!==t){tab=t;renderHub()}};
+  const tb=id=>()=>document.querySelector(`.tab[data-id=${id}]`);
+  const steps=[
+    {icon:'👋',title:'Welcome to Kitchen Rush!',text:'You run a busy kitchen: customers order, you cook, and you earn money to upgrade. This quick tour shows you around (about a minute).'},
+    {icon:'⭐',sel:'.hh',title:'Your chef',text:'This is you. Your <b>rank</b> grows as you serve dishes, and your <b>cash</b> is on the right. Cash buys upgrades and outfits.'},
+    {icon:'🛠️',sel:tb('kitchen'),before:goTab('kitchen'),title:'Shop',text:'Spend cash on <b>more stations</b> (cutting boards, stoves, ovens…) and <b>helpers</b>. More stations means more dishes cooking at once.'},
+    {icon:'📖',sel:tb('menu'),before:goTab('menu'),title:'Menu',text:'Unlock new <b>dishes</b> here. Harder dishes pay more. Customers only order what you have unlocked.'},
+    {icon:'📅',sel:tb('daily'),before:goTab('daily'),title:'Daily Challenge',text:'A new recipe every day with <b>every tool unlocked</b>. Cook it as fast as you can and compare times with friends.'},
+    {icon:'👕',sel:tb('style'),before:goTab('style'),title:'Style',text:'Change your chef\'s look: hair, hat, jacket and more. Just for fun.'},
+    {icon:'📊',sel:tb('stats'),before:goTab('stats'),title:'Stats',text:'See how every shift went: speed, accuracy, burns, and which dishes make the <b>most money per minute</b>.'},
+    {icon:'🏆',sel:tb('ranks'),before:goTab('ranks'),title:'Ranks',text:'Sign in to save your chef in the cloud and join the leaderboards. Optional.'},
+    {icon:'▶',sel:'.startbar .go',before:goTab('kitchen'),title:'Start a shift',text:'Tap here to begin cooking. The first shift has a short guided tour of the kitchen. The <b>?</b> button replays any tour.',cta:'Got it'},
+  ];
+  runTour(steps,()=>{save.seenHelp=true;persist();tab='kitchen';renderHub()});
+}
+function startGameTour(){
+  if(!G)return;
+  G.paused=true;
+  if(!G.orders.length)spawnOrder();
+  const stOf=t=>()=>{const s=G&&G.stations.find(x=>x.type===t);return s?s.el:$('#stations')};
+  const steps=[
+    {icon:'⏱️',sel:'.hud',title:'Your shift',text:'The <b>timer</b> counts down. <b>Cash</b> is what you have earned this shift. Serve orders quickly in a row to build a <b>combo</b> and earn bigger tips.'},
+    {icon:'🧾',sel:'#rail .tk',title:'Orders',text:'Each order is a ticket. It lists the <b>parts</b> to cook. The bar on top is the customer\'s patience: when it runs out, you lose money.'},
+    {icon:'🥬',sel:'#rail .chip',title:'Start an ingredient',text:TOUCH?'<b>Drag</b> an ingredient onto a free station, or just <b>tap</b> it to send it to one. Icons on the right show what it needs (🔪 chop, 🔥 cook).':'<b>Tap</b> an ingredient to send it to a free station. Icons on the right show what it needs (🔪 chop, 🔥 cook).'},
+    {icon:'🍳',sel:'#stations',title:'Stations',text:'This is your kitchen. <b>Cutting boards</b> chop, <b>stoves, pots, ovens, grills and fryers</b> cook. Each station handles one ingredient at a time.'},
+    {icon:'🔪',sel:stOf('board'),title:'Chopping',text:'Chopped ingredients land on a cutting board. <b>Tap the board</b> again and again until the counter is full.'},
+    {icon:'👆',sel:'.cmdbar',title:'Prep and cooking actions',text:TOUCH?'When a station needs an action like <b>whisk</b> or <b>sear</b>, a glowing tile appears here. <b>Drag the tile onto that station.</b>':'When a station needs an action like <b>whisk</b> or <b>sear</b>, it glows here. <b>Type the word</b> and press Enter.'},
+    {icon:'🔥',sel:'#stations',title:'Do not burn it!',text:'Cooking food shows a progress bar. Some pans also need a <b>tend</b> (flip, stir…) halfway. When the station says <b>READY</b>, tap it'+(TOUCH?'':' (or type <b>take</b>)')+' right away. Burnt food must be thrown out and restarted.'},
+    {icon:'🍽️',sel:'#rail .tk',title:'Plate and serve',text:'When every part of an order is ready, '+(TOUCH?'<b>drag the plating tile onto the order</b>':'<b>type the plating word</b>')+' to serve it. Do it quickly, because food left waiting goes <b>cold</b>.'},
+    {icon:'💰',title:'You are ready!',text:'Quick, clean orders earn the biggest tips. Good luck, chef!',cta:"Let's cook!"},
+  ];
+  runTour(steps,()=>{save.seenGT=true;persist();if(G){G.paused=false;focusInput()}});
+}
+function helpMenu(){
+  modal(`<h2>How to play 🍳</h2><p style="margin:0 0 6px">Pick a guide:</p>`,[
+    {t:'🧭 Tour of the menus',cls:'sec2',fn:()=>startHubTour()},
+    {t:'🍳 Tour of the kitchen (starts a shift)',cls:'sec2',fn:()=>{forceGT=true;startShift()}},
+    {t:'📋 Quick rules',cls:'sec2',fn:showHelp},
+    {t:'Close',fn:()=>{}}]);
 }
 
 /* =========================================================
@@ -1412,6 +1514,7 @@ function celebrate(level,tip){
 }
 
 
+let forceGT=false;
 function startShift(rec,day){
   const n=save.shifts;
   const len=rec?0:90+Math.min(60,n*5);
@@ -1433,7 +1536,7 @@ function startShift(rec,day){
   fx.innerHTML='';renderStage();prevVal='';typeStart=0;traySig='\u0000';tray.innerHTML='';
   inp.value='';inp.className='';
   closeModal();
-  if(!save.seenHelp){G.paused=true;modal(`<h2>Quick tips</h2><ul><li>${TOUCH?'Drag an ingredient from an order onto a station.':'Tap an ingredient on an order to start it.'}</li><li>🔪 Tap the board to chop.</li><li>${TOUCH?'<b>Drag</b> the glowing action tiles onto stations.':'<b>Type</b> the glowing commands.'}</li><li>Take food out before it burns!</li></ul>`,[{t:"Let's cook!",fn:()=>{save.seenHelp=true;persist();G.paused=false;focusInput()}}])}
+  if(!rec&&(forceGT||(!save.seenGT&&save.shifts<3))){forceGT=false;startGameTour()}
   banner(rec?'Daily Challenge':'Shift '+(n+1));
   if(rec)spawnOrder(rec);
   lastT=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
@@ -1908,10 +2011,10 @@ async function api(path,opt){
   let j={};try{j=await r.json()}catch(e){}
   return{ok:r.ok,status:r.status,j};
 }
-function stripSave(){const{mute,seenHelp,...rest}=save;return rest}
+function stripSave(){const{mute,seenHelp,seenGT,...rest}=save;return rest}
 function adopt(srv){
   const d=defSave();
-  save={...d,...srv,cfg:{...d.cfg,...srv.cfg},stats:{...d.stats,...srv.stats},hist:srv.hist||[],mute:save.mute,seenHelp:save.seenHelp};
+  save={...d,...srv,cfg:{...d.cfg,...srv.cfg},stats:{...d.stats,...srv.stats},hist:srv.hist||[],mute:save.mute,seenHelp:save.seenHelp,seenGT:save.seenGT};
   registerDx();checkAch();localSave();
   if(!hub.hidden)renderHub(true);
   toast('Loaded your cloud chef','good');
@@ -2307,9 +2410,9 @@ applyKitchen();
 registerDx();
 checkAch();persist();
 renderHub();
-if(!save.seenHelp)showHelp();
+if(!save.seenHelp)startHubTour();
 initAccount();
-window.__KR={get G(){return G},menuDish,registerDx,dxAdd,dailyLocal:()=>dailyLocal,spawnOrder,activeMenu,dishEcon,bestMenus,save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef,acct:()=>acct,syncNow,shareInfo,DAILY,dailyFor,fmtT,utcDay,avatar,toolSVG};
+window.__KR={get G(){return G},startHubTour,startGameTour,menuDish,registerDx,dxAdd,dailyLocal:()=>dailyLocal,spawnOrder,activeMenu,dishEcon,bestMenus,save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef,acct:()=>acct,syncNow,shareInfo,DAILY,dailyFor,fmtT,utcDay,avatar,toolSVG};
 })();
 </script>
 </body>
