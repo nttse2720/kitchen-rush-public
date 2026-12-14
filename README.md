@@ -100,3 +100,9 @@ After finishing a daily challenge (result screen, or the Daily tab for that day)
 ## Tutorial
 
 `runTour` is a small spotlight engine (dimmed screen, highlighted element, step card). `startHubTour` walks through the header and every tab on first launch; `startGameTour` runs paused on the first shift(s) and explains the HUD, orders, ingredients, stations, chopping, actions, burning and plating (wording differs for touch vs keyboard). The **?** button opens a menu to replay either tour or read the quick rules. Existing players with 3+ shifts do not get the kitchen tour automatically.
+
+## Fitting the kitchen on every phone
+
+`fitKitchen()` (phones, and any window up to 600px wide or 520px tall) measures the real free space under the order rail and picks the column count that gives the biggest cells, so the whole kitchen is always on screen with no scrolling. It then sets `data-d` (1 roomy, 2 compact, 3 tiny) to shrink station content, and adds `.tight` to shrink the HUD, order tickets and action tray when needed. It re-runs on rotation and when the Safari toolbars change the viewport. Checked at the visible sizes (CSS px, with Safari bars) of: SE 1 (320x454), SE 2/3 and 8 (375x553), X/12 mini (375x640), 12/13/14/16e (390x664), 14 Pro/15/16 (393x660), 16 Pro/17 (402x690), XR/11/Plus (414x712), Air (420x720), Pro Max (430-440 wide).
+
+Drag safety: the action tray keeps 20px (plus the safe-area inset) of space below it, side margins are at least 14px, and the drag ghost is clamped away from the screen edges, so a drag does not run into the iOS home-bar, back-swipe and control-centre gestures.

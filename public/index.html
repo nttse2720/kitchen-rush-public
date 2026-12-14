@@ -511,8 +511,7 @@ html,body{background:radial-gradient(130% 70% at 50% -10%,color-mix(in srgb,var(
 
 /* compact kitchen on phones: more stations on screen, smaller chef, clearer READY */
 @media (max-width:600px){
-#stations{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px 7px}
-.st{min-height:80px;padding:4px 5px;border-radius:14px;border-width:2px}
+.st{padding:4px 5px;border-radius:14px;border-width:2px}
 .st::before{height:20px}
 .sth{font-size:11px;gap:3px}
 .sti{width:16px;height:16px}
@@ -528,7 +527,6 @@ html,body{background:radial-gradient(130% 70% at 50% -10%,color-mix(in srgb,var(
 .st.ready.warn .big{background:#b0701a}
 #stage{height:clamp(56px,9dvh,84px)}
 .daily #stage{display:none}
-.st{min-height:96px}
 .st .body{justify-content:flex-start;gap:1px;padding-top:0}
 .tool{width:34px!important;height:34px!important;margin:0 auto}
 .tool svg{width:100%!important;height:100%!important;max-height:none}
@@ -562,6 +560,47 @@ html,body{background:radial-gradient(130% 70% at 50% -10%,color-mix(in srgb,var(
 .tb{font:600 16px 'Fredoka',sans-serif;border:0;border-radius:12px;padding:9px 18px;background:var(--acc);color:var(--onacc);box-shadow:0 3px 0 var(--accd);cursor:pointer}
 .tb.sec{background:color-mix(in srgb,var(--ink) 12%,var(--p2));color:var(--ink);box-shadow:0 3px 0 color-mix(in srgb,var(--ink) 22%,var(--p2))}
 .tlink{background:none;border:0;font:500 14px 'Fredoka',sans-serif;color:var(--inkm);text-decoration:underline;padding:8px 4px;cursor:pointer}
+/* ===== fit-to-screen kitchen (JS picks --cols and data-d from the real free space) ===== */
+html.compact #stations{overflow:hidden;flex:1 1 0;min-height:0;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);align-content:stretch;gap:5px;padding:6px max(14px,env(safe-area-inset-left)) 8px max(14px,env(safe-area-inset-right))}
+html.compact .st{min-height:0;height:100%;padding:3px 4px;border-radius:12px;border-width:2px}
+html.compact .st .body{justify-content:center;min-height:0;overflow:hidden}
+html.compact .tool{width:min(34px,52%)!important;height:auto!important;aspect-ratio:1}
+html.compact #stations[data-d="2"] .sth{font-size:10px}
+html.compact #stations[data-d="2"] .sti{width:13px;height:13px}
+html.compact #stations[data-d="2"] .tool{width:26px!important}
+html.compact #stations[data-d="2"] .tool .ing{width:20px;height:20px;font-size:12px;right:-14px;top:6px}
+html.compact #stations[data-d="2"] .jn{display:none}
+html.compact #stations[data-d="3"] .sth,html.compact #stations[data-d="3"] .jn{display:none}
+html.compact #stations[data-d="3"] .tool{width:22px!important}
+html.compact #stations[data-d="3"] .tool .ing{width:17px;height:17px;font-size:10px;right:-12px;top:4px;border-width:1.5px}
+html.compact #stations[data-d="3"] .big{font-size:11px}
+html.compact #stations[data-d="3"] .big small{display:none}
+html.compact #stations[data-d="3"] .prompt{font-size:0}
+html.compact #stations[data-d="3"] .prompt b{font-size:9px;padding:0 2px;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:block}
+html.compact #stations[data-d="3"] .st.ready .big{font-size:11px;padding:0 3px}
+html.compact #stations[data-d="3"] .mut{font-size:9px}
+html.compact #stations[data-d="2"] .mut{font-size:10px}
+html.compact #stations[data-w="n"] .sth b{display:none}
+html.compact #stations[data-w="n"] .prompt{font-size:10px}
+html.compact #stations[data-w="n"] .prompt b{font-size:11px;padding:0 3px}
+html.compact .bar{height:5px}
+html.compact #game:not(.daily) #rail{flex:none;height:clamp(100px,18dvh,150px);min-height:0;overflow-y:auto}
+html.compact #game.daily #rail{flex:none;min-height:0}
+/* tight: squeeze the chrome around the kitchen when it still would not fit */
+html.compact #game.tight #stage,html.compact #game.tight .hint{display:none}
+html.compact #game.tight .hud{padding-top:calc(3px + env(safe-area-inset-top));padding-bottom:3px}
+html.compact #game.tight .hs{padding:2px 8px}
+html.compact #game.tight .hs b{font-size:17px}
+html.compact #game.tight .hs small{font-size:9px}
+html.compact #game.tight #rail{padding:6px 8px 4px;gap:6px}
+html.compact #game.tight .tk{width:136px;padding:6px 5px 4px}
+html.compact #game.tight .tk .chip{padding:1px 4px;font-size:11px}
+html.compact #game.tight.daily .tk{width:auto;flex:1;min-width:0}
+html.compact #game.tight.daily .tk .chips{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+html.compact #game.tight #tray{min-height:44px}
+html.compact #game.tight .tok{padding:3px 9px;font-size:15px;border-width:2px;border-radius:13px}
+/* keep drags away from the iOS edge gestures (home bar swipe, back swipe, control centre) */
+html.compact .cmdbar{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -1514,6 +1553,30 @@ function celebrate(level,tip){
 }
 
 
+/* Fit the kitchen on any phone without scrolling: choose the number of columns that gives the biggest cells for the
+   real free space, then shrink the content (data-d) and, if still too tight, the chrome around it (.tight). */
+function fitKitchen(){
+  const root=document.documentElement;
+  const compact=innerWidth<=600||innerHeight<=520;
+  root.classList.toggle('compact',compact);
+  if(!G||!compact){stationsEl.style.removeProperty('--cols');stationsEl.removeAttribute('data-d');stationsEl.removeAttribute('data-w');if(gameEl)gameEl.classList.remove('tight');return}
+  const N=G.stations.length||1,GAP=5;
+  const solve=()=>{
+    const cs=getComputedStyle(stationsEl),W=stationsEl.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),H=stationsEl.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+    let best=null;
+    for(let c=2;c<=7;c++){const rows=Math.ceil(N/c),cw=(W-(c-1)*GAP)/c,ch=(H-(rows-1)*GAP)/rows;if(cw<44)continue;const sc=Math.min(cw*1.25,ch);if(!best||sc>best.sc)best={c,cw,ch,sc}}
+    return best||{c:3,cw:W/3,ch:H/Math.ceil(N/3),sc:0};
+  };
+  gameEl.classList.remove('tight');
+  let b=solve();
+  if(b.ch<88){gameEl.classList.add('tight');b=solve()}
+  stationsEl.style.setProperty('--cols',b.c);
+  stationsEl.dataset.d=b.ch>=100?1:b.ch>=78?2:3;
+  stationsEl.dataset.w=b.cw<86?'n':'w';
+}
+let fitRaf=0;const fitSoon=()=>{cancelAnimationFrame(fitRaf);fitRaf=requestAnimationFrame(fitKitchen)};
+window.addEventListener('resize',fitSoon);window.addEventListener('orientationchange',()=>setTimeout(fitSoon,250));
+if(window.visualViewport)window.visualViewport.addEventListener('resize',fitSoon);
 let forceGT=false;
 function startShift(rec,day){
   const n=save.shifts;
@@ -1537,8 +1600,10 @@ function startShift(rec,day){
   inp.value='';inp.className='';
   closeModal();
   if(!rec&&(forceGT||(!save.seenGT&&save.shifts<3))){forceGT=false;startGameTour()}
+  fitKitchen();
   banner(rec?'Daily Challenge':'Shift '+(n+1));
   if(rec)spawnOrder(rec);
+  fitSoon();
   lastT=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
   setTimeout(focusInput,50);
   renderAll();
@@ -1779,7 +1844,7 @@ function beginDrag(e,o){
   dragging=true;document.body.classList.add('dragging');
   const sx=e.clientX,sy=e.clientY;let moved=false,x=sx,y=sy,hover=null,timer=0;
   const ghost=o.ghost;
-  const place=()=>{ghost.style.left=x+'px';ghost.style.top=y+'px'};
+  const place=()=>{ghost.style.left=Math.max(12,Math.min(innerWidth-12,x))+'px';ghost.style.top=Math.min(y,innerHeight-40)+'px'};
   const setHover=el=>{if(hover===el)return;if(hover)hover.removeAttribute('data-hover');hover=el;if(el)el.setAttribute('data-hover','')};
   const under=()=>{ghost.style.display='none';const t=document.elementFromPoint(x,y);ghost.style.display='';return t&&t.closest('.st,.tk')};
   const begin=()=>{moved=true;document.body.appendChild(ghost);o.targets.forEach(t=>t.setAttribute('data-want',''));place()};
@@ -2412,7 +2477,7 @@ checkAch();persist();
 renderHub();
 if(!save.seenHelp)startHubTour();
 initAccount();
-window.__KR={get G(){return G},startHubTour,startGameTour,menuDish,registerDx,dxAdd,dailyLocal:()=>dailyLocal,spawnOrder,activeMenu,dishEcon,bestMenus,save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef,acct:()=>acct,syncNow,shareInfo,DAILY,dailyFor,fmtT,utcDay,avatar,toolSVG};
+window.__KR={get G(){return G},fitKitchen,startHubTour,startGameTour,menuDish,registerDx,dxAdd,dailyLocal:()=>dailyLocal,spawnOrder,activeMenu,dishEcon,bestMenus,save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef,acct:()=>acct,syncNow,shareInfo,DAILY,dailyFor,fmtT,utcDay,avatar,toolSVG};
 })();
 </script>
 </body>
