@@ -96,3 +96,7 @@ Once every dish is unlocked, the Shop sells a Menu Planner ($400). It adds On/Of
 ## Daily dishes on the menu
 
 After finishing a daily challenge (result screen, or the Daily tab for that day), players can add the dish to their normal menu. The recipe is rebuilt by `menuDish`: chops/repeats are capped, the last optional parts are dropped while the estimated hands-on time is above 38s, and price/patience/stars are derived from the remaining work. Needs the stations the (simplified) recipe uses. Saved as `save.dx` (`d<YYYYMMDD>` ids), included in Menu Planner/profitability, and removable from the Menu tab.
+
+## Tutorial
+
+`runTour` is a small spotlight engine (dimmed screen, highlighted element, step card). `startHubTour` walks through the header and every tab on first launch; `startGameTour` runs paused on the first shift(s) and explains the HUD, orders, ingredients, stations, chopping, actions, burning and plating (wording differs for touch vs keyboard). The **?** button opens a menu to replay either tour or read the quick rules. Existing players with 3+ shifts do not get the kitchen tour automatically.
