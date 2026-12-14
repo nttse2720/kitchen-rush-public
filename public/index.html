@@ -584,8 +584,7 @@ html.compact #stations[data-w="n"] .sth b{display:none}
 html.compact #stations[data-w="n"] .prompt{font-size:10px}
 html.compact #stations[data-w="n"] .prompt b{font-size:11px;padding:0 3px}
 html.compact .bar{height:5px}
-html.compact #game:not(.daily) #rail{flex:none;height:clamp(100px,18dvh,150px);min-height:0;overflow-y:auto}
-html.compact #game.daily #rail{flex:none;min-height:0}
+html.compact #rail{flex:none;height:auto;overflow-y:hidden}
 /* tight: squeeze the chrome around the kitchen when it still would not fit */
 html.compact #game.tight #stage,html.compact #game.tight .hint{display:none}
 html.compact #game.tight .hud{padding-top:calc(3px + env(safe-area-inset-top));padding-bottom:3px}
@@ -1567,13 +1566,33 @@ function fitKitchen(){
     for(let c=2;c<=7;c++){const rows=Math.ceil(N/c),cw=(W-(c-1)*GAP)/c,ch=(H-(rows-1)*GAP)/rows;if(cw<44)continue;const sc=Math.min(cw*1.25,ch);if(!best||sc>best.sc)best={c,cw,ch,sc}}
     return best||{c:3,cw:W/3,ch:H/Math.ceil(N/3),sc:0};
   };
+  /* the order rail is sized for the tallest ticket this menu can produce, so tickets always show in full and the
+     kitchen below does not jump around as orders come and go */
+  const railFit=()=>{
+    rail.style.minHeight='0';
+    const tk=rail.querySelector('.tk');
+    const k=gameEl.classList.contains('tight')?'t':'n';
+    G.railSeed=G.railSeed||{};
+    if(tk&&!G.daily){
+      const chips=[...tk.querySelectorAll('.chip')],n=chips.length;
+      if(n){
+        const ch=chips[0].getBoundingClientRect().height,gap=parseFloat(getComputedStyle(tk.querySelector('.chips')).rowGap)||3;
+        const maxN=Math.max(n,...activeMenu().map(id=>{const d=DISHES[id];return d.comps.length+(d.fin?1:0)}));
+        const cs=getComputedStyle(rail);
+        G.railSeed[k]=Math.ceil(tk.getBoundingClientRect().height+(maxN-n)*(ch+gap)+parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom));
+      }
+    }
+    rail.style.minHeight=Math.max(G.railSeed[k]||0,0)+'px';
+  };
   gameEl.classList.remove('tight');
+  railFit();
   let b=solve();
-  if(b.ch<88){gameEl.classList.add('tight');b=solve()}
+  if(b.ch<88){gameEl.classList.add('tight');railFit();b=solve()}
   stationsEl.style.setProperty('--cols',b.c);
   stationsEl.dataset.d=b.ch>=100?1:b.ch>=78?2:3;
   stationsEl.dataset.w=b.cw<86?'n':'w';
 }
+new MutationObserver(()=>fitSoon()).observe(rail,{childList:true});
 let fitRaf=0;const fitSoon=()=>{cancelAnimationFrame(fitRaf);fitRaf=requestAnimationFrame(fitKitchen)};
 window.addEventListener('resize',fitSoon);window.addEventListener('orientationchange',()=>setTimeout(fitSoon,250));
 if(window.visualViewport)window.visualViewport.addEventListener('resize',fitSoon);
