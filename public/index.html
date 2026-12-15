@@ -97,6 +97,10 @@ details li{margin:3px 0}
 .sw.lock{opacity:.85}
 .sw em{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);background:color-mix(in srgb,var(--k1) 30%,var(--k0));color:var(--gold);font-style:normal;font-size:10px;padding:1px 6px;border-radius:8px;white-space:nowrap}
 .sw.col{width:50px;padding:0}
+.goal{display:flex;gap:12px;align-items:center;margin:4px 0 10px;padding:10px 12px;border-radius:16px;background:linear-gradient(180deg,var(--p0),var(--p1));border:2px solid var(--acc);box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.goal .ge{font-size:30px}.goal .gm{flex:1;min-width:0}.goal b{font-size:14px;color:var(--tx)}.goal small{font-size:12px;color:var(--mut)}.goal .prog{margin:5px 0 3px}
+.scenePrev{max-width:340px;margin:6px auto 4px;border-radius:16px;overflow:hidden;border:2px solid rgba(0,0,0,.15)}.scenePrev svg{display:block;width:100%;height:auto}
+.pet{animation:petb 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}@keyframes petb{50%{transform:translateY(-3px)}}
 .preview{display:flex;justify-content:center;margin:2px 0 4px}
 .preview .avbox{width:150px;background:radial-gradient(circle at 50% 70%,color-mix(in srgb,var(--k3) 30%,var(--k2)),color-mix(in srgb,var(--k2) 22%,var(--k1)));border-radius:20px;overflow:hidden}
 .preview svg{width:100%;height:auto;display:block}
@@ -750,7 +754,7 @@ function dxButton(day){
   return`<button class="buy dgo" data-act="dxadd" data-id="${day}">📖 Add to my menu</button>`;
 }
 function dishEcon(id){
-  const d=DISHES[id],n=save.dn[id]||0,tipM=1+.1*(save.lv.tips||0);
+  const d=DISHES[id],n=save.dn[id]||0,tipM=payM();
   const pay=n>=3?save.de[id]/n:d.price*1.25*tipM,secs=n>=3?save.ds[id]/n:estWork(d);
   return{id,d,n,pay,secs:Math.max(5,secs),est:n<3,rate:pay/Math.max(5,secs)*60};
 }
@@ -926,8 +930,17 @@ const UPG=[
   {id:'lamps',name:'Warming Lamps',e:'💡',desc:'Finished food stays fresh 40% longer, each level',max:2,cost:[60,120]},
   {id:'rail',name:'Cozy Dining Room',e:'🛋️',desc:'Customers wait 12% longer, each level',max:3,cost:[80,150,240]},
   {id:'tips',name:'Tip Jar',e:'🫙',desc:'+10% on every payout, each level',max:3,cost:[100,200,350]},
-  {id:'porter',name:'Kitchen Porter',e:'🧑‍🍳',desc:'Automatically sends prepped food to its next free station',max:1,cost:[220]}
+  {id:'porter',name:'Kitchen Porter',e:'🧑‍🍳',desc:'Automatically sends prepped food to its next free station',max:1,cost:[220]},
+  {id:'combo',name:'Combo Coach',e:'🔗',desc:'Streak bonus grows +2% per dish in a row, each level',max:5,cost:[200,400,700,1100,1700]},
+  {id:'ninja',name:'Ninja Knives',e:'🥷',desc:'12% chance each chop counts double, each level',max:4,cost:[350,700,1300,2200]},
+  {id:'hours',name:'Extended Hours',e:'🕘',desc:'+6 seconds on every shift, each level',max:5,cost:[250,450,750,1200,2000]},
+  {id:'prem',name:'Premium Pricing',e:'💎',desc:'+5% on every dish price, each level',max:8,cost:[300,500,800,1200,1800,2600,3800,5500]}
 ];
+/* endless goal: Michelin stars, bought once every upgrade is maxed */
+const STAR_MAX=25,starCost=n=>Math.round(2500*Math.pow(1.4,n)/50)*50;
+const allMaxed=()=>UPG.every(u=>(save.lv[u.id]||0)>=u.max);
+const starLv=()=>save.lv.star||0;
+const payM=()=>1+.1*(save.lv.tips||0)+.05*(save.lv.prem||0)+.03*(save.lv.star||0);
 
 /* ----- cosmetics ----- */
 const SKINS=[{id:'s1',c:'#f8dcc3'},{id:'s2',c:'#f0bf96'},{id:'s3',c:'#d19a6a'},{id:'s4',c:'#a8714a'},{id:'s5',c:'#7a4b2e'},{id:'s6',c:'#4e2f1d'}].map(x=>({...x,cost:0,name:''}));
@@ -935,14 +948,20 @@ const HAIRS=[{id:'h1',c:'#2b1d14'},{id:'h2',c:'#6a4026'},{id:'h3',c:'#d9a84c'},{
 const COLORS=[
   {id:'white',c:'#ffffff',cost:0},{id:'red',c:'#d94a3d',cost:25},{id:'navy',c:'#2f4a8a',cost:25},{id:'green',c:'#3f8f5a',cost:25},
   {id:'yellow',c:'#f2c230',cost:30},{id:'teal',c:'#2aa7a0',cost:40},{id:'purple',c:'#7d4fb3',cost:40},{id:'pink',c:'#ef7fa8',cost:40},
-  {id:'black',c:'#2a2a2e',cost:60},{id:'gold',c:'#d9a528',cost:300}
+  {id:'black',c:'#2a2a2e',cost:60},{id:'gold',c:'#d9a528',cost:300},
+  {id:'rosegold',name:'Rose gold',c:'#d99a8a',cost:500},{id:'jade',name:'Jade',c:'#2fa57a',cost:500},{id:'ruby',name:'Ruby',c:'#b01e3c',cost:700},
+  {id:'sapphire',name:'Sapphire',c:'#1f4fb8',cost:700},{id:'copper',name:'Copper',c:'#b8683a',cost:900},{id:'platinum',name:'Platinum',c:'#dfe4ea',cost:1200},
+  {id:'neon',name:'Neon',c:'#39ff88',cost:1500,star:2},{id:'galaxy',name:'Galaxy',c:'#5b3fd0',cost:2500,star:4}
 ];
-const HATS=[{id:'toque',name:'Toque',cost:0},{id:'cap',name:'Cap',cost:40},{id:'beanie',name:'Beanie',cost:40},{id:'bandana',name:'Bandana',cost:50},{id:'tall',name:'Tall Toque',cost:250},{id:'crown',name:'Crown',cost:600}];
-const ACCS=[{id:'none',name:'None',cost:0},{id:'glasses',name:'Glasses',cost:40},{id:'mustache',name:'Mustache',cost:50},{id:'goatee',name:'Goatee',cost:50},{id:'shades',name:'Shades',cost:60},{id:'eyepatch',name:'Eyepatch',cost:90},{id:'monocle',name:'Monocle',cost:120}];
+const HATS=[{id:'toque',name:'Toque',cost:0},{id:'cap',name:'Cap',cost:40},{id:'beanie',name:'Beanie',cost:40},{id:'bandana',name:'Bandana',cost:50},{id:'tall',name:'Tall Toque',cost:250},{id:'crown',name:'Crown',cost:600},{id:'party',name:'Party Hat',cost:500},{id:'wizard',name:'Wizard Hat',cost:1200},{id:'halo',name:'Halo',cost:2000,star:2}];
+const ACCS=[{id:'none',name:'None',cost:0},{id:'glasses',name:'Glasses',cost:40},{id:'mustache',name:'Mustache',cost:50},{id:'goatee',name:'Goatee',cost:50},{id:'shades',name:'Shades',cost:60},{id:'eyepatch',name:'Eyepatch',cost:90},{id:'monocle',name:'Monocle',cost:120},{id:'bowtie',name:'Bow Tie',cost:300},{id:'headset',name:'Headset',cost:600},{id:'sparkle',name:'Sparkles',cost:800,star:1}];
 const APRONS=[{id:'none',c:'',name:'None',cost:0},...COLORS];
+const WALLS=[{id:'none',name:'None',cost:0},{id:'plant',name:'🪴 Plant',cost:300},{id:'frames',name:'🖼️ Frames',cost:400},{id:'lights',name:'💡 Fairy lights',cost:700},{id:'neon',name:'Neon sign',cost:1500,star:1},{id:'trophy',name:'🏆 Trophy shelf',cost:3000,star:3}];
+const PETS=[{id:'none',name:'None',cost:0},{id:'cat',name:'🐱 Cat',cost:600},{id:'dog',name:'🐶 Dog',cost:600},{id:'parrot',name:'🦜 Parrot',cost:900},{id:'robot',name:'🤖 Robo-pal',cost:2500,star:2}];
 const CATS={
   skin:{label:'Skin tone',items:SKINS},hair:{label:'Hair color',items:HAIRS},hat:{label:'Hat style',items:HATS},
-  hatColor:{label:'Hat color',items:COLORS},jacket:{label:'Jacket color',items:COLORS},apron:{label:'Apron',items:APRONS},acc:{label:'Accessories',items:ACCS}
+  hatColor:{label:'Hat color',items:COLORS},jacket:{label:'Jacket color',items:COLORS},apron:{label:'Apron',items:APRONS},acc:{label:'Accessories',items:ACCS},
+  wall:{label:'Wall décor',items:WALLS},pet:{label:'Kitchen pet',items:PETS}
 };
 const KITCHENS=[{id:'steel',name:'Stainless Steel',cost:0,c:'linear-gradient(135deg,#dde3eb,#b1bbc8 55%,#7e8999)',tc:'#232a33'},{id:'black',name:'Matte Black',cost:80,c:'linear-gradient(135deg,#52525c,#3a3a42 55%,#202026)',tc:'#101013'},{id:'navy',name:'Midnight Navy',cost:100,c:'linear-gradient(135deg,#c3cdf0,#97a6dc 55%,#5f6fae)',tc:'#141b36'},{id:'mint',name:'Mint Fresh',cost:100,c:'linear-gradient(135deg,#d9f3e9,#a9dac7 55%,#6fb19b)',tc:'#12302a'},{id:'rose',name:'Rose Pink',cost:100,c:'linear-gradient(135deg,#fbd8e7,#e6a6c3 55%,#b46d90)',tc:'#341626'},{id:'violet',name:'Royal Violet',cost:120,c:'linear-gradient(135deg,#dacdf6,#b2a0e2 55%,#7f6bb8)',tc:'#1f1238'},{id:'sunny',name:'Sunny Yellow',cost:120,c:'linear-gradient(135deg,#fff1ad,#e9d05f 55%,#b99a2a)',tc:'#3a3008'},{id:'wood',name:'Classic Wood',cost:60,c:'linear-gradient(135deg,#d49a64,#b5764a 55%,#7a4a2c)',tc:'#231a15'},{id:'gold',name:'Golden Luxe',cost:500,c:'linear-gradient(135deg,#f7e590,#dcb94a 55%,#97761c)',tc:'#2b2308'}];
 const KC={label:'Kitchen colour',items:KITCHENS};
@@ -977,7 +996,7 @@ const ACH=[
    ========================================================= */
 const KEY='kitchen-rush-save-v1';
 const defSave=()=>({money:0,lv:{},dishes:{salad:1,eggs:1,soup:1},own:{},ach:{},
-  cfg:{skin:'s2',hair:'h2',hat:'toque',hatColor:'white',jacket:'white',apron:'none',acc:'none',patch:'',kitchen:'steel'},
+  cfg:{skin:'s2',hair:'h2',hat:'toque',hatColor:'white',jacket:'white',apron:'none',acc:'none',patch:'',kitchen:'steel',wall:'none',pet:'none'},
   stats:{served:0,earned:0,burns:0,best:0,fast:0,clean:0,gourmet:0,perfect:0},shifts:0,seenHelp:false,seenGT:false,mute:false,hist:[],menu:null,dn:{},de:{},ds:{},dx:{}});
 let save=defSave();
 try{const raw=localStorage.getItem(KEY);if(raw){const s=JSON.parse(raw);const d=defSave();save={...d,...s,cfg:{...d.cfg,...s.cfg},stats:{...d.stats,...s.stats}}}}catch(e){}
@@ -1051,6 +1070,9 @@ function avatarInner(cfg,opt){opt=opt||{};
     case'mustache':s+=`<path d="M45 81Q52 73 60 79Q68 73 75 81Q68 87 60 82Q52 87 45 81Z" fill="${hair}" stroke="rgba(0,0,0,.4)" stroke-width="1.2" stroke-linejoin="round"/>`;break;
     case'goatee':s+=`<path d="M52 91Q60 106 68 91Q60 95 52 91Z" fill="${hair}" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/>`;break;
     case'eyepatch':s+=`<path d="M28 54L92 76" stroke="#111" stroke-width="2.4"/><ellipse cx="45" cy="69" rx="11" ry="12.5" fill="#15151a" stroke="#000" stroke-width="1.5"/><path d="M39 63Q42 60 46 61" stroke="#fff" stroke-width="2" opacity=".25" fill="none" stroke-linecap="round"/>`;break;
+    case'bowtie':s+=`<path d="M60 99L45 91V107ZM60 99L75 91V107Z" fill="#d94a3d" stroke="${line}" stroke-width="1.8" stroke-linejoin="round"/><circle cx="60" cy="99" r="3.6" fill="#a82e25" stroke="${line}" stroke-width="1.4"/>`;break;
+    case'headset':s+=`<path d="M29 66Q29 28 60 28Q91 28 91 66" fill="none" stroke="#2f2f38" stroke-width="4" stroke-linecap="round"/><rect x="22" y="60" width="10" height="17" rx="5" fill="#2f2f38"/><rect x="88" y="60" width="10" height="17" rx="5" fill="#2f2f38"/><path d="M27 77Q30 94 50 91" fill="none" stroke="#2f2f38" stroke-width="2.6" stroke-linecap="round"/><circle cx="52" cy="91" r="3.6" fill="#d94a3d"/>`;break;
+    case'sparkle':s+=`<text x="22" y="40" font-size="15" fill="#ffd23d">✦</text><text x="94" y="52" font-size="12" fill="#fff6b0">✦</text><text x="98" y="26" font-size="16" fill="#ffd23d">✦</text><text x="12" y="82" font-size="11" fill="#fff6b0">✦</text>`;break;
     case'monocle':s+=`<circle cx="75" cy="69" r="13.5" fill="rgba(255,255,255,.15)" stroke="#e0ac2c" stroke-width="2.8"/><path d="M85 78Q94 96 90 108" fill="none" stroke="#e0ac2c" stroke-width="1.6"/>`;break;
   }
   /* hats */
@@ -1060,6 +1082,9 @@ function avatarInner(cfg,opt){opt=opt||{};
     case'beanie':s+=`<path d="M29 48Q29 14 60 14Q91 14 91 48Z" fill="${hc}" ${st}/><path d="M38 26Q48 18 60 19" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="3" stroke-linecap="round"/><rect x="26" y="40" width="68" height="14" rx="7" fill="${hc}" ${st}/><path d="M34 44H86M34 49H86" stroke="rgba(0,0,0,.14)" stroke-width="1.6"/><circle cx="60" cy="10" r="8" fill="${hc}" ${st}/><circle cx="57" cy="7" r="2.6" ${glow}/>`;break;
     case'bandana':s+=`<path d="M28 50Q60 26 92 50L92 57Q60 38 28 57Z" fill="${hc}" ${st}/><circle cx="44" cy="43" r="1.8" fill="rgba(255,255,255,.7)"/><circle cx="60" cy="38" r="1.8" fill="rgba(255,255,255,.7)"/><circle cx="76" cy="43" r="1.8" fill="rgba(255,255,255,.7)"/><path d="M92 50L108 42L106 60Z" fill="${hc}" ${st}/><circle cx="92" cy="52" r="4.5" fill="${hc}" ${st}/>`;break;
     case'tall':s+=`<rect x="39" y="0" width="42" height="46" rx="14" fill="${hc}" ${st}/><path d="M46 8Q52 4 60 5" stroke="rgba(255,255,255,.45)" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M69 8Q72 20 70 40" stroke="rgba(0,0,0,.1)" stroke-width="3" fill="none"/><rect x="32" y="40" width="56" height="14" rx="6" fill="${hc}" ${st}/><rect x="32" y="48" width="56" height="6" rx="3" ${dk}/>`;break;
+    case'party':s+=`<path d="M42 50L60 4L78 50Z" fill="${hc}" ${st}/><path d="M49 36L71 36M54 22L66 22" stroke="rgba(255,255,255,.6)" stroke-width="3.4" stroke-linecap="round"/><circle cx="60" cy="5" r="6" fill="#ffd23d" ${st}/>`;break;
+    case'wizard':s+=`<path d="M22 51Q60 38 98 51Q60 58 22 51Z" fill="${hc}" ${st}/><path d="M40 47Q44 20 66 0Q62 18 80 47Z" fill="${hc}" ${st}/><path d="M42 41Q60 48 78 41" fill="none" stroke="#ffd23d" stroke-width="4"/><text x="58" y="31" font-size="13" text-anchor="middle" fill="#ffd23d">★</text>`;break;
+    case'halo':s+=`<ellipse cx="60" cy="14" rx="23" ry="6.5" fill="none" stroke="#e0a800" stroke-width="6"/><ellipse cx="60" cy="14" rx="23" ry="6.5" fill="none" stroke="#ffe27a" stroke-width="3.4"/>`;break;
     case'crown':s+=`<path d="M31 52L28 20L45 34L60 10L75 34L92 20L89 52Z" fill="#ffc93a" stroke="#8a5600" stroke-width="2.2" stroke-linejoin="round"/><path d="M36 46L33 28L44 38" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2.4" stroke-linecap="round"/><rect x="31" y="44" width="58" height="9" rx="3" fill="#f0a91c" stroke="#8a5600" stroke-width="1.6"/><circle cx="60" cy="25" r="4.2" fill="#e8405e" stroke="#7a1830" stroke-width="1.2"/><circle cx="43" cy="49" r="2.6" fill="#4aa8ff"/><circle cx="60" cy="49" r="2.6" fill="#fff"/><circle cx="77" cy="49" r="2.6" fill="#4cc27a"/>`;break;
     default:s+=`<ellipse cx="60" cy="20" rx="25" ry="17" fill="${hc}" ${st}/><ellipse cx="38" cy="30" rx="15" ry="14" fill="${hc}" ${st}/><ellipse cx="82" cy="30" rx="15" ry="14" fill="${hc}" ${st}/><rect x="32" y="34" width="56" height="18" rx="6" fill="${hc}" ${st}/><ellipse cx="60" cy="20" rx="23" ry="15" fill="${hc}"/><ellipse cx="38" cy="30" rx="13" ry="12" fill="${hc}"/><ellipse cx="82" cy="30" rx="13" ry="12" fill="${hc}"/><ellipse cx="50" cy="13" rx="9" ry="4.5" ${glow} transform="rotate(-12 50 13)"/><ellipse cx="31" cy="25" rx="4.5" ry="3" ${glow}/><rect x="32" y="45" width="56" height="7" rx="3" ${dk}/><path d="M32 40H88" stroke="rgba(0,0,0,.1)" stroke-width="1.5"/>`;
   }
@@ -1115,7 +1140,7 @@ function renderHub(keepScroll){
   hub.innerHTML=`
   <header class="hh">
     <div class="avwrap">${avatar(save.cfg)}</div>
-    <div class="hinfo"><div class="rk" style="color:${r.col}">${r.stars?'★'.repeat(r.stars):'☆'} ${r.n}</div>
+    <div class="hinfo"><div class="rk" style="color:${r.col}">${r.stars?'★'.repeat(r.stars):'☆'} ${r.n}${starLv()?` ⭐${starLv()}`:''}</div>
       <div class="mut" style="font-size:13px">${save.stats.served} dishes served${nx?` · ${nx.d-save.stats.served} to ${nx.n}`:' · max rank!'}</div>
       <div class="prog"><i style="width:${pct}%"></i></div></div>
     <div class="col"><div class="cash">${money(save.money)}</div>${acct.in&&acct.name?`<button class="link" data-act="acct">☁️ ${esc(acct.name)}</button>`:acct.google?`<button class="link" data-act="acct">Sign in to rank</button>`:''}</div>
@@ -1131,14 +1156,36 @@ function renderHub(keepScroll){
   if(keepScroll)$('#tabbody').scrollTop=sc;
 }
 function tabKitchen(){
-  return UPG.map(u=>{
+  return goalBanner()+UPG.map(u=>{
     const lv=save.lv[u.id]||0,maxed=lv>=u.max,cost=u.cost[lv];
     const owned=ST[u.id]?` · you have ${stCount(u.id)}`:'';
     const pips='●'.repeat(lv)+'○'.repeat(u.max-lv);
     return`<div class="item"><div class="ie">${TOOL_SVG[u.id]?`<span class="ieS">${toolSVG(u.id)}</span>`:u.e}</div><div class="im"><b>${u.name}</b> <span class="lvl">${pips}</span><small>${u.desc}${owned}</small></div>
     <button class="buy ${!maxed&&!canAfford(cost)?'poor':''}" data-act="buyU" data-id="${u.id}" ${maxed?'disabled':''}>${maxed?'MAX':money(cost)}</button></div>`;
-  }).join('')+plannerItem()+`<div class="sec">Kitchen colour</div><div class="opts" style="padding-bottom:8px">${KITCHENS.map(it=>swatch('kitchen',it)).join('')}</div><p class="mut" style="font-size:12px;text-align:center">${(KITCHENS.find(k=>k.id===save.cfg.kitchen)||KITCHENS[0]).name} · tap a colour to buy it and repaint your kitchen.</p><p class="mut" style="font-size:12px;text-align:center">Equipment helps with the dishes you already cook, and unlocks stations for pricier recipes.</p>
+  }).join('')+starItem()+plannerItem()+`<div class="sec">Kitchen colour</div><div class="opts" style="padding-bottom:8px">${KITCHENS.map(it=>swatch('kitchen',it)).join('')}</div><p class="mut" style="font-size:12px;text-align:center">${(KITCHENS.find(k=>k.id===save.cfg.kitchen)||KITCHENS[0]).name} · tap a colour to buy it and repaint your kitchen.</p><p class="mut" style="font-size:12px;text-align:center">Equipment helps with the dishes you already cook, and unlocks stations for pricier recipes.</p>
   <div style="text-align:center"><button class="link" data-act="reset">Reset all progress</button> · <a class="link" href="/privacy.html" target="_blank" rel="noopener">Privacy &amp; credits</a></div>`;
+}
+function starItem(){
+  const n=starLv(),max=n>=STAR_MAX,ok=allMaxed(),c=starCost(n);
+  const btn=max?`<button class="buy" disabled>MAX</button>`:ok?`<button class="buy ${canAfford(c)?'':'poor'}" data-act="buyStar">${money(c)}</button>`:`<button class="buy" disabled style="font-size:12px">Max every upgrade</button>`;
+  return`<div class="item ${ok||n?'':'locked'}"><div class="ie">⭐</div><div class="im"><b>Michelin Star</b> <span class="lvl">${n}/${STAR_MAX}</span><small>+3% on every payout per star, and unlocks exclusive outfits and décor. Each star costs more.</small></div>${btn}</div>`;
+}
+function nextGoal(){
+  const c=[];
+  UPG.forEach(u=>{const l=save.lv[u.id]||0;if(l<u.max)c.push({n:u.name,e:u.e,cost:u.cost[l],w:'Kitchen'})});
+  if(menuUnlocked()&&!save.lv.planner)c.push({n:'Menu Planner',e:'📋',cost:PLANNER_COST,w:'Kitchen'});
+  if(allMaxed()&&starLv()<STAR_MAX)c.push({n:'Michelin Star '+(starLv()+1),e:'⭐',cost:starCost(starLv()),w:'Kitchen'});
+  const add=(lab,cat,it)=>{if(it.cost>0&&!save.own[ownKey(cat,it.id)]&&!(it.star&&starLv()<it.star))c.push({n:lab+': '+(it.name||it.id),e:'🎨',cost:it.cost,w:'Style'})};
+  Object.keys(CATS).forEach(cat=>CATS[cat].items.forEach(it=>add(CATS[cat].label,cat,it)));
+  KITCHENS.forEach(it=>add('Kitchen colour','kitchen',it));
+  if(!c.length)return null;
+  const poor=c.filter(x=>x.cost>save.money);
+  return(poor.length?poor:c).sort((a,b)=>a.cost-b.cost)[0];
+}
+function goalBanner(){
+  const g=nextGoal();if(!g)return'<div class="goal"><span class="ge">🏆</span><div class="gm"><b>You own everything!</b></div></div>';
+  const need=Math.max(0,g.cost-save.money),pct=Math.min(100,Math.round(save.money/g.cost*100));
+  return`<div class="goal"><span class="ge">${g.e}</span><div class="gm"><b>Next goal: ${g.n}</b><div class="prog"><i style="width:${pct}%"></i></div><small>${need?money(need)+' to go':'Ready to buy!'} · in ${g.w}</small></div></div>`;
 }
 function plannerItem(){
   const have=save.lv.planner,ok=menuUnlocked();
@@ -1161,14 +1208,14 @@ function tabMenu(){
   }).join('');
 }
 function swatch(cat,it){
-  const key=ownKey(cat,it.id),owned=it.cost===0||save.own[key],on=save.cfg[cat]===it.id;
+  const key=ownKey(cat,it.id),owned=it.cost===0||save.own[key],on=save.cfg[cat]===it.id,sl=!owned&&it.star&&starLv()<it.star;
   const colored=it.c!==undefined&&cat!=='apron'||(cat==='apron'&&it.c);
   const st=colored?`background:${it.c}`:'';
   const label=colored?'':(it.name||'');
-  return`<button class="sw ${colored?'col':''} ${on?'on':''} ${owned?'':'lock'}" style="${st}" data-act="pick" data-cat="${cat}" data-id="${it.id}" aria-label="${it.name||it.id}">${label}${owned?'':`<em>${money(it.cost)}</em>`}</button>`;
+  return`<button class="sw ${colored?'col':''} ${on?'on':''} ${owned?'':'lock'}" style="${st}" data-act="pick" data-cat="${cat}" data-id="${it.id}" aria-label="${it.name||it.id}">${label}${owned?'':sl?`<em>⭐ ${it.star}</em>`:`<em>${money(it.cost)}</em>`}</button>`;
 }
 function tabStyle(){
-  return`<div class="preview"><div class="avbox">${avatar(save.cfg)}</div></div>`+
+  return goalBanner()+`<div class="preview"><div class="avbox">${avatar(save.cfg)}</div></div><div class="scenePrev">${chefScene(save.cfg).replace('id="prop"','')}</div>`+
     Object.keys(CATS).map(cat=>`<div class="sec">${CATS[cat].label}</div><div class="opts" style="padding-bottom:8px">${CATS[cat].items.map(it=>swatch(cat,it)).join('')}</div>`).join('')+
     `<p class="mut" style="font-size:12px;text-align:center">Ranks add stars to your hat. Earn patches in Badges to pin on your jacket.</p>`;
 }
@@ -1203,6 +1250,11 @@ hub.addEventListener('click',e=>{
     const c=u.cost[lv];if(!canAfford(c)){toast(`Need ${money(c-save.money)} more`,'bad');sfx.bad();return}
     save.money-=c;save.lv[id]=lv+1;sfx.cash();toast(`Bought ${u.name}!`,'good');afterChange();return;
   }
+  if(act==='buyStar'){
+    const n=starLv();if(!allMaxed()||n>=STAR_MAX)return;
+    const c=starCost(n);if(!canAfford(c)){toast(`Need ${money(c-save.money)} more`,'bad');sfx.bad();return}
+    save.money-=c;save.lv.star=n+1;sfx.cash();banner('⭐ Michelin star '+(n+1));afterChange();return;
+  }
   if(act==='dxadd'){dxAdd(id);return}
   if(act==='dxrm'){
     delete save.dx[id];if(Array.isArray(save.menu))save.menu=save.menu.filter(x=>x!==id);persist();renderHub(true);return;
@@ -1226,6 +1278,7 @@ hub.addEventListener('click',e=>{
   if(act==='pick'){
     const cat=b.dataset.cat,it=(cat==='kitchen'?KC:CATS[cat]).items.find(x=>x.id===id),key=ownKey(cat,id);
     if(it.cost>0&&!save.own[key]){
+      if(it.star&&starLv()<it.star){toast(`Needs ${it.star} Michelin star${it.star>1?'s':''} ⭐`,'bad');sfx.bad();return}
       if(!canAfford(it.cost)){toast(`Need ${money(it.cost-save.money)} more`,'bad');sfx.bad();return}
       save.money-=it.cost;save.own[key]=1;sfx.cash();
     }
@@ -1431,6 +1484,19 @@ const ACT={
   saute:['flip','🍳',''],sear:['flip','🥩',''],fry:['flip','🍟',''],grill:['flip','🥩',''],flip:['flip','🍳',''],shake:['flip','🍟',''],
   bake:['lift','♨️',''],roast:['lift','🍗',''],rotate:['lift','🔄','']
 };
+function decor(cfg){
+  let d='';
+  switch(cfg.wall){
+    case'plant':d+=`<path d="M88 0V30" stroke="#3a2a20" stroke-width="2"/><text x="88" y="56" font-size="30" text-anchor="middle">🪴</text>`;break;
+    case'frames':d+=`<text x="84" y="40" font-size="26" text-anchor="middle">🖼️</text><text x="228" y="34" font-size="20" text-anchor="middle">🖼️</text>`;break;
+    case'lights':d+=`<path d="M-20 6Q40 26 100 8T220 8T340 10" fill="none" stroke="#2a1a10" stroke-width="1.6"/>${[10,52,96,140,184,228,272,310].map((x,i)=>`<circle cx="${x}" cy="${i%2?19:15}" r="3.6" fill="${['#ffd23d','#ff7aa8','#7ee6e0','#ffa94d'][i%4]}" stroke="rgba(0,0,0,.3)" stroke-width=".8"/>`).join('')}`;break;
+    case'neon':d+=`<g style="filter:drop-shadow(0 0 4px #ff5fa8)"><rect x="62" y="14" width="46" height="24" rx="8" fill="#241028" stroke="#ff5fa8" stroke-width="2.4"/><text x="85" y="31" font-size="13" font-weight="800" text-anchor="middle" fill="#ff8fc4">OPEN</text></g>`;break;
+    case'trophy':d+=`<path d="M210 58H254" stroke="#3a2a20" stroke-width="4" stroke-linecap="round"/><text x="224" y="56" font-size="18" text-anchor="middle">🏆</text><text x="244" y="56" font-size="16" text-anchor="middle">🥇</text>`;break;
+  }
+  const pet={cat:'🐱',dog:'🐶',parrot:'🦜',robot:'🤖'}[cfg.pet];
+  if(pet)d+=`<text class="pet" x="240" y="119" font-size="26" text-anchor="middle">${pet}</text>`;
+  return d;
+}
 function chefScene(cfg){
   const jc=colOf(cfg.jacket),sk=(SKINS.find(s=>s.id===cfg.skin)||SKINS[1]).c,ln='rgba(40,20,10,.34)';
   const arm=(cls,x,hold)=>`<g transform="translate(${x} 106)"><g class="arm ${cls}"><rect x="-8" y="-2" width="16" height="28" rx="8" fill="${jc}" stroke="${ln}" stroke-width="2"/><circle cx="0" cy="29" r="8.6" fill="${sk}" stroke="${ln}" stroke-width="1.6"/><ellipse cx="-2.5" cy="26" rx="3" ry="2" fill="rgba(255,255,255,.35)"/>${hold?'<text id="hold" x="2" y="50" font-size="22" text-anchor="middle"></text>':''}</g></g>`;
@@ -1447,6 +1513,7 @@ function chefScene(cfg){
   <g stroke="#3a2a20" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M18 8V22M36 8V26M54 8V20"/></g>
   <g><circle cx="18" cy="28" r="6" fill="#c9ccd4" stroke="#3a2a20" stroke-width="1.6"/><path d="M33 26h6v14a3 3 0 0 1-6 0z" fill="#e0a44b" stroke="#3a2a20" stroke-width="1.6"/><path d="M54 22l5 10h-10z" fill="#c9ccd4" stroke="#3a2a20" stroke-width="1.6"/></g>
   <g transform="translate(250 22)"><path d="M0 22h50" stroke="#3a2a20" stroke-width="4" stroke-linecap="round"/><ellipse cx="14" cy="14" rx="9" ry="8" fill="#e06a4a" stroke="#3a2a20" stroke-width="1.6"/><ellipse cx="36" cy="15" rx="8" ry="7" fill="#7cc46a" stroke="#3a2a20" stroke-width="1.6"/><path d="M12 4q2 -4 6 -2M34 6q2 -4 6 -2" stroke="#3a7a2a" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+  ${decor(cfg)}
   <g transform="translate(100 0)"><g class="chef">${avatarInner(cfg)}</g></g>
   <rect x="-600" y="120" width="1520" height="20" fill="url(#ctr)"/><rect x="-600" y="120" width="1520" height="3.5" fill="#fff" opacity=".6"/>
   <g stroke="#2a1a10" stroke-width="1.6" stroke-linejoin="round"><path d="M24 120v-14q0-6 6-6h18q6 0 6 6v14z" fill="#c8ccd6"/><rect x="22" y="97" width="34" height="6" rx="3" fill="#aeb3c0"/><path d="M66 120q-2 -12 8 -12q10 0 8 12z" fill="#e8d6b4"/><path d="M236 120v-8q0-4 4-4h22q4 0 4 4v8z" fill="#d94a3d"/><rect x="266" y="104" width="26" height="16" rx="4" fill="#fff6e4"/><circle cx="279" cy="112" r="5" fill="#7cc46a"/></g>
@@ -1603,7 +1670,7 @@ if(window.visualViewport)window.visualViewport.addEventListener('resize',fitSoon
 let forceGT=false;
 function startShift(rec,day){
   const n=save.shifts;
-  const len=rec?0:90+Math.min(60,n*5);
+  const len=rec?0:90+Math.min(60,n*5)+6*(save.lv.hours||0);
   G={t:len,len,clock:0,stat:newStat(),spawn:0.4,spawned:0,orders:[],stations:[],oid:1,served:0,failed:0,burns:0,earned:0,combo:0,best:0,fast:0,paused:false,over:false,last:false,lastDish:'',porterT:0,startRank:rankIdx(),revenue:0,penalties:0,gourmet:0,daily:rec?{rec,day:day||localDay(),pen:0}:null};
   gameEl.classList.toggle('daily',!!rec);
   hub.hidden=true;gameEl.hidden=false;
@@ -1747,7 +1814,7 @@ function tapStation(st){
     const t=pnow(),S=G.stat;
     S.chopT.push(t);S.actions++;
     if(!j.t0)j.t0=t;
-    j.t1=t;j.done++;sfx.chop();chef('chop',450,j.comp.c.e,'🔪');puff(st.el,j.comp.c.e,4);
+    j.t1=t;j.done+=(Math.random()<.12*lv('ninja')?2:1);sfx.chop();chef('chop',450,j.comp.c.e,'🔪');puff(st.el,j.comp.c.e,4);
     if(j.done>=j.need){
       if(j.need>=2&&j.t1>j.t0)S.chopJobs.push((j.need-1)/(j.t1-j.t0));
       advance(st);
@@ -1769,8 +1836,8 @@ function serve(o){
   if(G.daily){finishDaily(o);return}
   const f=o.left/o.total,S=G.stat;
   const tip=o.d.price*.5*clamp((f-.2)/.8,0,1);
-  const comboBonus=o.d.price*.04*Math.min(G.combo,10);
-  const pay=Math.round((o.d.price+tip+comboBonus)*(1+.1*lv('tips')));
+  const comboBonus=o.d.price*(.04+.02*lv('combo'))*Math.min(G.combo,10);
+  const pay=Math.round((o.d.price+tip+comboBonus)*payM());
   const before=rankIdx();
   save.money+=pay;G.earned+=pay;G.revenue+=pay;
   save.stats.served++;save.stats.earned+=pay;

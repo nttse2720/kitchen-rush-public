@@ -190,11 +190,12 @@ function cleanMap(o, valMax, keyRe, maxKeys) {
   return out;
 }
 const HIST_NUM = ['n', 'when', 'secs', 'stars', 'served', 'failed', 'burns', 'cold', 'opm', 'avgOrder', 'fastest', 'cps', 'peakCps', 'chops', 'wpm', 'acc', 'react', 'cmds', 'peakOrd', 'peakSt', 'util', 'idle', 'perfectTakes', 'takeAvg', 'apm', 'combo', 'tips', 'cash'];
+const LV_MAX = { combo: 5, ninja: 4, hours: 5, prem: 8, star: 25 };
 function cleanSave(s) {
   if (!s || typeof s !== 'object') return null;
   const cfgIn = s.cfg && typeof s.cfg === 'object' ? s.cfg : {};
   const cfg = {};
-  ['skin', 'hair', 'hat', 'hatColor', 'jacket', 'apron', 'acc', 'patch', 'kitchen'].forEach((k) => {
+  ['skin', 'hair', 'hat', 'hatColor', 'jacket', 'apron', 'acc', 'patch', 'kitchen', 'wall', 'pet'].forEach((k) => {
     cfg[k] = typeof cfgIn[k] === 'string' && ID.test(cfgIn[k]) ? cfgIn[k] : '';
   });
   const st = s.stats && typeof s.stats === 'object' ? s.stats : {};
@@ -208,7 +209,7 @@ function cleanSave(s) {
   return {
     money: int(s.money, 0, 1e8) ?? 0,
     shifts: int(s.shifts, 0, 5000) ?? 0,
-    lv: cleanMap(s.lv, 3, KEY, 30),
+    lv: Object.fromEntries(Object.entries(cleanMap(s.lv, 99, KEY, 30)).map(([k, v]) => [k, Math.min(v, LV_MAX[k] || 3)])),
     dishes: cleanMap(s.dishes, 1, KEY, 30),
     own: cleanMap(s.own, 1, /^[a-z]{2,10}:[a-z0-9]{1,12}$/, 120),
     ach: cleanMap(s.ach, 1, KEY, 40),

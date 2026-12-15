@@ -112,3 +112,9 @@ The order rail is sized for the tallest ticket the current menu can produce (`ra
 ## Daily day follows the player's clock
 
 "Today" for the daily challenge is the player's own calendar day, so someone in the US never sees tomorrow's challenge early. The client sends its timezone offset (`tz`, minutes) with daily requests; the server uses it to decide which day is "today" (on-time board) and which are late, and still refuses days that have not started anywhere yet. Recipes are chosen from the date string, so everyone on the same date gets the same dish.
+
+## More to buy (endless progression)
+- **Performance upgrades** after the equipment: Combo Coach, Ninja Knives, Extended Hours and Premium Pricing.
+- **Michelin Stars** unlock once every upgrade is maxed: up to 25, each +3% on every payout, each costing more than the last.
+- **Cosmetics**: premium colours, new hats and accessories, wall décor and kitchen pets. Some need Michelin stars.
+- A **Next goal** banner at the top of Shop and Style always shows the cheapest thing you can't afford yet.
