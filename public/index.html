@@ -867,7 +867,10 @@ const DAILY=[
     C('Salsa','🍅',[chop(4)]),C('Guacamole','🥑',[chop(2),prep('mash',2)]),C('Lettuce','🥬',[chop(3)])],
     C('Build the bowl','🌯',[prep('assemble',2)])),
 ];
-const utcDay=(t=Date.now())=>new Date(t).toISOString().slice(0,10);
+const isoDay=t=>new Date(t).toISOString().slice(0,10);
+/* "today" for the daily challenge is the player's own calendar day (not UTC), so it never shows tomorrow's challenge early */
+const localDay=(t=Date.now())=>{const d=new Date(t);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const tzo=()=>new Date().getTimezoneOffset();
 /* Days before DAILY_CUT keep the original 24-day rotation (their boards already exist). From DAILY_CUT on, every
    day gets a recipe nobody has cooked before: a base recipe plus a flavour, an extra part and a twist. The
    (base, flavour, extra, twist) combination is stepped through a full-cycle permutation, so no recipe repeats
@@ -1180,7 +1183,7 @@ function tabBadges(){
 hub.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const act=b.dataset.act,id=b.dataset.id;
-  if(act==='tab'){tab=id;renderHub();if(id==='ranks')loadBoard();if(id==='daily'){dDay=utcDay();dBoard='ontime';loadDaily()}return}
+  if(act==='tab'){tab=id;renderHub();if(id==='ranks')loadBoard();if(id==='daily'){dDay=localDay();dBoard='ontime';loadDaily()}return}
   if(act==='dstart'||act==='dday'||act==='dscope'||act==='dboard'||act==='dcmp'||act==='dfadd'||act==='dfdel'){dailyAct(act,id,b);return}
   if(act==='acct'){tab='ranks';renderHub();loadBoard();return}
   if(act==='share'){openShare();return}
@@ -1601,7 +1604,7 @@ let forceGT=false;
 function startShift(rec,day){
   const n=save.shifts;
   const len=rec?0:90+Math.min(60,n*5);
-  G={t:len,len,clock:0,stat:newStat(),spawn:0.4,spawned:0,orders:[],stations:[],oid:1,served:0,failed:0,burns:0,earned:0,combo:0,best:0,fast:0,paused:false,over:false,last:false,lastDish:'',porterT:0,startRank:rankIdx(),revenue:0,penalties:0,gourmet:0,daily:rec?{rec,day:day||utcDay(),pen:0}:null};
+  G={t:len,len,clock:0,stat:newStat(),spawn:0.4,spawned:0,orders:[],stations:[],oid:1,served:0,failed:0,burns:0,earned:0,combo:0,best:0,fast:0,paused:false,over:false,last:false,lastDish:'',porterT:0,startRank:rankIdx(),revenue:0,penalties:0,gourmet:0,daily:rec?{rec,day:day||localDay(),pen:0}:null};
   gameEl.classList.toggle('daily',!!rec);
   hub.hidden=true;gameEl.hidden=false;
   rail.innerHTML='';stationsEl.innerHTML='';
@@ -2268,15 +2271,15 @@ function saveDailyLocal(){
   const o={};Object.keys(dailyLocal).sort().slice(-60).forEach(k=>o[k]=dailyLocal[k]);dailyLocal=o;
   try{localStorage.setItem(DL_KEY,JSON.stringify(o))}catch(e){}
 }
-const isLateDay=d=>d<utcDay(Date.now()-20*60*1000);
+const isLateDay=d=>d<localDay(Date.now()-20*60*1000);
 const dKey=(d,late)=>late?d+'~L':d;
 const MAXBACK=14; /* the old 24-day rotation never repeats inside this window */
 let dBoard='ontime';
-let dDay=utcDay(),dScope='all',dData=null,dLoading=false,dErr=false,dReq=0;
-const dayShift=(day,n)=>utcDay(Date.parse(day+'T12:00:00Z')+n*864e5);
+let dDay=localDay(),dScope='all',dData=null,dLoading=false,dErr=false,dReq=0;
+const dayShift=(day,n)=>isoDay(Date.parse(day+'T12:00:00Z')+n*864e5);
 const dayLabel=day=>new Date(day+'T12:00:00Z').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'});
 function untilReset(){
-  const ms=Date.parse(utcDay(Date.now()+864e5)+'T00:00:00Z')-Date.now(),h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);
+  const nw=new Date(),ms=new Date(nw.getFullYear(),nw.getMonth(),nw.getDate()+1)-nw,h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);
   return h+'h '+m+'m';
 }
 async function loadDaily(){
@@ -2284,14 +2287,14 @@ async function loadDaily(){
   if(tab==='daily'&&!hub.hidden)renderHub(true);
   try{
     const late=dBoard==='late'&&isLateDay(dDay);
-    let r=await api(`/api/daily?day=${dDay}&scope=${dScope}${late?'&board=late':''}`);
+    let r=await api(`/api/daily?day=${dDay}&tz=${tzo()}&scope=${dScope}${late?'&board=late':''}`);
     if(my!==dReq)return;
     if(!r.ok)throw 0;
     /* a time played while signed out is sent as soon as the player is signed in */
     const loc=dailyLocal[dKey(dDay,late)];
-    if(r.j.signedIn&&loc&&loc.secs>=25&&!(r.j.me&&r.j.me.score<=loc.score)&&(late||dDay===utcDay())){
-      const s=await api('/api/daily',{method:'POST',body:JSON.stringify({day:dDay,recipe:loc.rec,m:loc})});
-      if(s.ok){r=await api(`/api/daily?day=${dDay}&scope=${dScope}${late?'&board=late':''}`);if(my!==dReq)return;if(!r.ok)throw 0}
+    if(r.j.signedIn&&loc&&loc.secs>=25&&!(r.j.me&&r.j.me.score<=loc.score)&&(late||dDay===localDay())){
+      const s=await api('/api/daily',{method:'POST',body:JSON.stringify({day:dDay,tz:tzo(),recipe:loc.rec,m:loc})});
+      if(s.ok){r=await api(`/api/daily?day=${dDay}&tz=${tzo()}&scope=${dScope}${late?'&board=late':''}`);if(my!==dReq)return;if(!r.ok)throw 0}
     }
     dData=r.j;
   }catch(e){if(my!==dReq)return;dErr=true;dData=null}
@@ -2299,11 +2302,11 @@ async function loadDaily(){
   if(tab==='daily'&&!hub.hidden)renderHub(true);
 }
 function tabDaily(){
-  const rec=dailyFor(dDay),isToday=dDay===utcDay(),past=isLateDay(dDay),late=dBoard==='late'&&past,mine=dailyLocal[dKey(dDay,late)]||null;
+  const rec=dailyFor(dDay),isToday=dDay===localDay(),past=isLateDay(dDay),late=dBoard==='late'&&past,mine=dailyLocal[dKey(dDay,late)]||null;
   const signed=acct.in&&acct.name;
   const parts=rec.comps.map(c=>`<li>${c.e} <b>${c.label}</b>: ${stepText(c.steps)}</li>`).join('')+(rec.fin?`<li>${rec.fin.e} <b>${rec.fin.label}</b> <i>(after all of the above)</i>: ${stepText(rec.fin.steps)}</li>`:'');
   const best=mine?`<div class="row"><span>Your best${isToday?' today':late?' (late)':''}</span><b>${fmtT(mine.score)}${mine.burns||mine.cold?` <small style="color:var(--mut)">(${fmtT(mine.secs)} + ${mine.burns*BURN_PEN+mine.cold*COLD_PEN}s)</small>`:''}</b></div>`:'';
-  const nav=`<div class="dnav"><button class="rc" data-act="dday" data-id="-1" ${dayShift(dDay,-1)<dayShift(utcDay(),-MAXBACK)?'disabled':''}>‹</button><b>${isToday?'Today · ':''}${dayLabel(dDay)}</b><button class="rc" data-act="dday" data-id="1" ${isToday?'disabled':''}>›</button></div>`;
+  const nav=`<div class="dnav"><button class="rc" data-act="dday" data-id="-1" ${dayShift(dDay,-1)<dayShift(localDay(),-MAXBACK)?'disabled':''}>‹</button><b>${isToday?'Today · ':''}${dayLabel(dDay)}</b><button class="rc" data-act="dday" data-id="1" ${isToday?'disabled':''}>›</button></div>`;
   const card=`<div class="dcard"><div class="dhead"><div class="de">${rec.e}</div><div><small>DAILY CHALLENGE</small><h2>${rec.name}</h2></div></div>
     <p class="bdesc" style="margin:6px 0">${rec.blurb}</p>
     <details open><summary>Recipe (${rec.comps.length+(rec.fin?1:0)} parts)</summary><ul>${parts}</ul></details>
@@ -2351,7 +2354,7 @@ function showDailyCompare(name){
 }
 async function dailyAct(act,id,b){
   if(act==='dstart'){startShift(dailyFor(dDay),dDay);return}
-  if(act==='dday'){const n=dayShift(dDay,+id);if(n>utcDay()||n<dayShift(utcDay(),-MAXBACK))return;dDay=n;dBoard='ontime';dData=null;loadDaily();return}
+  if(act==='dday'){const n=dayShift(dDay,+id);if(n>localDay()||n<dayShift(localDay(),-MAXBACK))return;dDay=n;dBoard='ontime';dData=null;loadDaily();return}
   if(act==='dboard'){dBoard=id;dData=null;loadDaily();return}
   if(act==='dscope'){dScope=id;dData=null;loadDaily();return}
   if(act==='dcmp'){showDailyCompare(id);return}
@@ -2373,10 +2376,10 @@ async function finishDaily(o){
   sfx.cash();celebrate(3,null);
   let srv=null,rejected='';
   if(acct.in&&acct.name){
-    try{const r=await Promise.race([api('/api/daily',{method:'POST',body:JSON.stringify({day:D0.day,recipe:res.rec,m:res})}),new Promise(rs=>setTimeout(()=>rs(null),3500))]);if(r&&r.ok)srv=r.j;else if(r&&r.j&&r.j.msg)rejected=r.j.msg}catch(e){}
+    try{const r=await Promise.race([api('/api/daily',{method:'POST',body:JSON.stringify({day:D0.day,tz:tzo(),recipe:res.rec,m:res})}),new Promise(rs=>setTimeout(()=>rs(null),3500))]);if(r&&r.ok)srv=r.j;else if(r&&r.j&&r.j.msg)rejected=r.j.msg}catch(e){}
   }
   const rec=D0.rec,pen=burns*BURN_PEN+cold*COLD_PEN;
-  const goHub=t=>()=>{G=null;gameEl.hidden=true;hub.hidden=false;tab=t;statSel=-1;dDay=late?D0.day:utcDay();dBoard=late?'late':'ontime';dData=null;renderHub();if(t==='daily')loadDaily()};
+  const goHub=t=>()=>{G=null;gameEl.hidden=true;hub.hidden=false;tab=t;statSel=-1;dDay=late?D0.day:localDay();dBoard=late?'late':'ontime';dData=null;renderHub();if(t==='daily')loadDaily()};
   const f1=v=>v==null?'—':v.toFixed(1);
   let note;
   if(srv)note=srv.best?`<p style="margin:8px 0 0;font-weight:700;color:#1d6a3a">Ranked #${srv.pos} of ${srv.total} ${late?'on the late board':'today'}${prev&&better?' · new personal best!':''}</p>`:`<p style="margin:8px 0 0;color:#7a5a3b">Your board time is still ${fmtT(srv.bestScore)} (#${srv.pos}). Try again to beat it.</p>`;
@@ -2497,7 +2500,7 @@ checkAch();persist();
 renderHub();
 if(!save.seenHelp)startHubTour();
 initAccount();
-window.__KR={get G(){return G},fitKitchen,startHubTour,startGameTour,menuDish,registerDx,dxAdd,dailyLocal:()=>dailyLocal,spawnOrder,activeMenu,dishEcon,bestMenus,save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef,acct:()=>acct,syncNow,shareInfo,DAILY,dailyFor,fmtT,utcDay,avatar,toolSVG};
+window.__KR={get G(){return G},fitKitchen,startHubTour,startGameTour,menuDish,registerDx,dxAdd,dailyLocal:()=>dailyLocal,spawnOrder,activeMenu,dishEcon,bestMenus,save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef,acct:()=>acct,syncNow,shareInfo,DAILY,dailyFor,fmtT,utcDay:localDay,avatar,toolSVG};
 })();
 </script>
 </body>
