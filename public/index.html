@@ -2178,7 +2178,9 @@ async function initAccount(){
   try{
     const c=await api('/api/config');acct.google=!!c.j.google;
     const m=await api('/api/me');
-    if(m.ok&&m.j.signedIn){acct.in=true;acct.name=m.j.name;acct.ver=m.j.ver||0;acct.rating=m.j.rating;acct.pos=m.j.pos;await reconcile(m.j)}
+    if(m.ok&&m.j.signedIn){acct.in=true;acct.name=m.j.name;acct.ver=m.j.ver||0;acct.rating=m.j.rating;acct.pos=m.j.pos;await reconcile(m.j);
+      /* one-time: re-file old UTC-dated daily runs under the day they were played locally */
+      try{if(!localStorage.getItem('kr-redate-v1')){const r=await api('/api/daily/migrate',{method:'POST',body:JSON.stringify({tz:tzo()})});if(r.ok){localStorage.setItem('kr-redate-v1','1');if(r.j.moved&&tab==='daily')loadDaily()}}}catch(e){}}
   }catch(e){}
   const q=new URLSearchParams(location.search).get('auth');
   if(q){

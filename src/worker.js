@@ -478,6 +478,27 @@ async function handleDailyPost(req, env, p) {
   const total = (await env.DB.prepare(`SELECT COUNT(*) AS c FROM ${T} d JOIN players q ON q.id = d.player_id WHERE d.day = ? AND q.banned = 0 AND q.name IS NOT NULL`).bind(day).first()).c;
   return json({ ok: true, late, best, score: m.score, bestScore, pos, total });
 }
+/* Runs saved before the local-day change were filed under the UTC date of the run. Move each one to the date it was
+   played in the player's own time zone. Safe to repeat: rows already on their local date are left alone. */
+async function handleDailyMigrate(req, env, p) {
+  let body; try { body = JSON.parse(await smallBody(req)); } catch { return fail(400, 'bad_json'); }
+  const tz = tzOf(body.tz);
+  const rows = (await env.DB.prepare('SELECT day, score, ts FROM daily WHERE player_id = ?').bind(p.id).all()).results;
+  const todo = rows.filter((r) => utcDay(r.ts) === r.day && localDayAt(r.ts, tz) !== r.day);
+  todo.sort((a, b) => (tz > 0 ? a.day.localeCompare(b.day) : b.day.localeCompare(a.day)));
+  let moved = 0;
+  for (const r of todo) {
+    const to = localDayAt(r.ts, tz);
+    const there = await env.DB.prepare('SELECT score FROM daily WHERE player_id = ? AND day = ?').bind(p.id, to).first();
+    if (!there) await env.DB.prepare('UPDATE daily SET day = ? WHERE player_id = ? AND day = ?').bind(to, p.id, r.day).run();
+    else {
+      if (r.score < there.score) await env.DB.prepare('DELETE FROM daily WHERE player_id = ? AND day = ?').bind(p.id, to).run(), await env.DB.prepare('UPDATE daily SET day = ? WHERE player_id = ? AND day = ?').bind(to, p.id, r.day).run();
+      else await env.DB.prepare('DELETE FROM daily WHERE player_id = ? AND day = ?').bind(p.id, r.day).run();
+    }
+    moved++;
+  }
+  return json({ ok: true, moved });
+}
 async function handleFriends(req, env, p, remove) {
   if (!p.name) return fail(409, 'name', 'Pick a chef name first.');
   let body; try { body = JSON.parse(await smallBody(req)); } catch { return fail(400, 'bad_json'); }
@@ -563,6 +584,7 @@ export default {
       if (path === '/api/name' && req.method === 'POST') return handleName(req, env, player);
       if (path === '/api/sync' && req.method === 'POST') return handleSync(req, env, player);
       if (path === '/api/daily' && req.method === 'POST') return handleDailyPost(req, env, player);
+      if (path === '/api/daily/migrate' && req.method === 'POST') return handleDailyMigrate(req, env, player);
       if (path === '/api/friends' && req.method === 'POST') return handleFriends(req, env, player, false);
       if (path === '/api/friends/remove' && req.method === 'POST') return handleFriends(req, env, player, true);
       return fail(404, 'not_found');

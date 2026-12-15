@@ -253,3 +253,18 @@ test('daily day follows the player timezone, not UTC', async () => {
   if (east !== west) assert.equal((await a.json('/api/daily?day=' + east + '&tz=720')).status, 400);
   assert.equal((await a.json('/api/daily?day=' + east + '&tz=-840')).status, 200);
 });
+
+test('old UTC-dated daily runs are moved to the local play date', async () => {
+  mockGoogle();
+  const e = env();
+  const a = new Client(e); await a.login('mig'); await a.json('/api/name', { method: 'POST', body: { name: 'Mover Mo' } });
+  const m = { secs: 120, burns: 0, cold: 0, cps: 5, wpm: 50, acc: 95, apm: 80, actions: 160 };
+  const dayFor = (tz) => new Date(Date.now() - tz * 60000).toISOString().slice(0, 10);
+  const utc = dayFor(0), tz = [720, -840].find((z) => dayFor(z) !== utc);
+  // a run filed the old way: UTC date, as the old client sent it
+  assert.equal((await a.json('/api/daily', { method: 'POST', body: { day: utc, tz: 0, recipe: 'lasagna', m } })).status, 200);
+  const r1 = await a.json('/api/daily/migrate', { method: 'POST', body: { tz } });
+  assert.equal(r1.j.moved, 1);
+  assert.ok((await a.json('/api/daily?day=' + dayFor(tz) + '&tz=' + tz)).j.me);
+  assert.equal((await a.json('/api/daily/migrate', { method: 'POST', body: { tz } })).j.moved, 0);
+});
