@@ -688,7 +688,7 @@ const DISHES={
     comps:[C('Beef','🥩',[prep('season'),cook('stove','sear',8,5,'flip')]),C('Mushrooms','🍄',[chop(3),prep('mince',2),cook('stove','saute',6,5)]),C('Pastry','🥐',[prep('knead',3),prep('roll',2),cook('oven','bake',12,5,'rotate')])]}
 };
 const DISH_ORDER=Object.keys(DISHES);
-DISH_ORDER.forEach(id=>{const d=DISHES[id];d.id=id;d.req=[...new Set(d.comps.flatMap(c=>c.steps.map(s=>s.st)).filter(t=>ST[t].base===0))]});
+DISH_ORDER.forEach(id=>{const d=DISHES[id];d.id=id;d.req=[...new Set(d.comps.concat(d.fin?[d.fin]:[]).flatMap(c=>c.steps.map(s=>s.st)).filter(t=>ST[t].base===0))]});
 /* ----- custom menu (Menu Planner upgrade) and profitability maths ----- */
 const PLANNER_COST=400;
 const menuUnlocked=()=>DISH_ORDER.every(i=>save.dishes[i]);
@@ -1216,7 +1216,8 @@ hub.addEventListener('click',e=>{
     save.menu=allDishIds().filter(d=>d===id?!on:cur.includes(d));persist();renderHub(true);return;
   }
   if(act==='buyD'){
-    const d=DISHES[id];if(!canAfford(d.unlock)){toast(`Need ${money(d.unlock-save.money)} more`,'bad');sfx.bad();return}
+    const d=DISHES[id];const miss=d.req.filter(t=>!stCount(t));if(miss.length){toast(`You need ${miss.map(t=>ST[t].name).join(' + ')} first`,'bad');sfx.bad();return}
+    if(save.dishes[id])return;if(!canAfford(d.unlock)){toast(`Need ${money(d.unlock-save.money)} more`,'bad');sfx.bad();return}
     save.money-=d.unlock;save.dishes[id]=1;sfx.cash();toast(`${d.name} added to the menu!`,'good');afterChange();return;
   }
   if(act==='pick'){
@@ -1640,7 +1641,7 @@ const spawnGap=()=>Math.max(6,11-save.shifts*.5)*rnd(.7,1.2);
 const coldWarn=()=>20*(1+.4*lv('lamps')),coldAt=()=>34*(1+.4*lv('lamps'));
 
 function spawnOrder(dish){
-  const pool=activeMenu();
+  const mk=activeMenu(),okm=mk.filter(i=>DISHES[i].req.every(t=>stCount(t)>0)),pool=okm.length?okm:mk.filter(i=>!DISHES[i].req.length).length?mk.filter(i=>!DISHES[i].req.length):mk;
   let id=pick(pool);if(pool.length>1&&id===G.lastDish)id=pick(pool);
   G.lastDish=id;
   const d=dish||DISHES[id],pat=dish?99999:d.patience*1.2*(1+.12*lv('rail'));
