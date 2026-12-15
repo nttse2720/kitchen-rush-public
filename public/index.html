@@ -276,7 +276,7 @@ details li{margin:3px 0}
 .touch .cmdbar{padding:6px 8px calc(8px + env(safe-area-inset-bottom));gap:2px}
 #tray{display:none}
 .touch #tray{display:flex;gap:8px;overflow-x:auto;min-height:62px;align-items:center;-webkit-overflow-scrolling:touch;padding:2px 0}
-.touch #tray:empty::before{content:"Nothing to do yet: drag ingredients onto stations";color:var(--mut);font-size:13px;margin:auto}
+.touch #tray:empty::before{content:"Nothing to do yet: hold ingredients, then tap stations";color:var(--mut);font-size:13px;margin:auto}
 .tok{flex:none;display:flex;align-items:center;gap:6px;background:#ffd86b;color:var(--ink);border:3px solid #b8892a;border-radius:16px;padding:6px 12px;font:700 18px 'Fredoka',system-ui,sans-serif;box-shadow:0 4px 0 #7a5a17;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;animation:pop .2s ease-out}
 .tok .te{font-size:26px;line-height:1}
 .tok .ti{font-size:15px;opacity:.75;background:#fff6;border-radius:10px;padding:0 5px}
@@ -285,6 +285,15 @@ details li{margin:3px 0}
 .chip.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;width:170px;transform:translate(-50%,-135%) scale(1.08);box-shadow:0 10px 18px rgba(0,0,0,.45)}
 .touch .chip{touch-action:pan-x}
 [data-want]{outline:3px dashed #ffd86b;outline-offset:-3px}
+.touch .st[data-circ]{touch-action:none}
+.holding{transform:scale(.94);filter:brightness(1.12);transition:transform .25s}
+.carried{outline:4px solid #6fe39a;outline-offset:2px;transform:translateY(-4px) scale(1.06);box-shadow:0 10px 18px rgba(0,0,0,.45)}
+#carryHint{position:fixed;left:50%;top:max(64px,calc(env(safe-area-inset-top) + 58px));transform:translateX(-50%);z-index:60;pointer-events:none;background:#1e2b22;color:#bff5d0;border:2px solid #6fe39a;border-radius:14px;padding:6px 12px;font:600 14px 'Fredoka',system-ui,sans-serif;box-shadow:0 6px 14px rgba(0,0,0,.4);white-space:nowrap}
+#carryHint[hidden]{display:none}
+.circring{position:fixed;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;pointer-events:none;z-index:55;background:conic-gradient(#6fe39a calc(var(--p,0)*360deg),rgba(255,255,255,.14) 0);-webkit-mask:radial-gradient(circle,transparent 54%,#000 56%);mask:radial-gradient(circle,transparent 54%,#000 56%)}
+.circring.pop{transform:scale(1.25);transition:transform .15s}
+.st[data-circ]::after{content:'↻';position:absolute;right:6px;top:4px;font-size:16px;color:#6fe39a;animation:circspin 1.6s linear infinite;pointer-events:none}
+@keyframes circspin{to{transform:rotate(360deg)}}
 [data-hover]{outline:4px solid #6fe39a;outline-offset:-4px;filter:brightness(1.18)}
 body.dragging{overscroll-behavior:none}
 @keyframes nopeK{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
@@ -1361,12 +1370,12 @@ function checkAch(){
 function showHelp(){
   modal(`<h2>How to cook 🍳</h2>
   <ul>
-  <li><b>Orders</b> arrive on the rail. ${TOUCH?'Drag an ingredient onto a free station (or just tap it to send it to one).':'Tap an ingredient on an order to send it to a free station.'}</li>
+  <li><b>Orders</b> arrive on the rail. ${TOUCH?'Hold an ingredient, then tap a free station (or just tap it to send it to one).':'Tap an ingredient on an order to send it to a free station.'}</li>
   <li><b>🔪 Chopping:</b> tap the board over and over.</li>
-  ${TOUCH?'<li><b>Prep &amp; cooking:</b> glowing action tiles appear at the bottom, like <b>whisk</b> or <b>sear</b>. <i>Drag</i> each one onto the station that is asking for it.</li>':'<li><b>Prep &amp; cooking:</b> <i>type</i> the glowing command, like <b>whisk</b> or <b>sear</b>. Typing auto-sends when the word is right.</li>'}
+  ${TOUCH?'<li><b>Prep &amp; cooking:</b> glowing action tiles appear at the bottom, like <b>whisk</b> or <b>sear</b>. <i>Hold</i> a tile, then tap the station that is asking for it. For <b>stir</b> and <b>whisk</b> you can also <b>draw circles</b> on the station.</li>':'<li><b>Prep &amp; cooking:</b> <i>type</i> the glowing command, like <b>whisk</b> or <b>sear</b>. Typing auto-sends when the word is right.</li>'}
   <li><b>Tend:</b> some pans need a second command (<b>flip</b>, <b>stir</b>…) halfway or they scorch.</li>
   <li><b>✅ Ready:</b> tap the station ${TOUCH?'':'(or type <b>take</b>) '}before it burns. Burnt food must be binned (tap the station) and that ingredient starts over.</li>
-  <li><b>Plate:</b> when every part is ready, ${TOUCH?'drag the plating tile onto the order':'type the plating word on the order'}. Food left sitting goes cold and must be redone.</li>
+  <li><b>Plate:</b> when every part is ready, ${TOUCH?'hold the plating tile, then tap the order':'type the plating word on the order'}. Food left sitting goes cold and must be redone.</li>
   <li>Quicker orders pay bigger tips. Late orders cost you money.</li></ul>`,[{t:'Got it!',fn:()=>{save.seenHelp=true;persist()}}]);
 }
 
@@ -1440,12 +1449,12 @@ function startGameTour(){
   const steps=[
     {icon:'⏱️',sel:'.hud',title:'Your shift',text:'The <b>timer</b> counts down. <b>Cash</b> is what you have earned this shift. Serve orders quickly in a row to build a <b>combo</b> and earn bigger tips.'},
     {icon:'🧾',sel:'#rail .tk',title:'Orders',text:'Each order is a ticket. It lists the <b>parts</b> to cook. The bar on top is the customer\'s patience: when it runs out, you lose money.'},
-    {icon:'🥬',sel:'#rail .chip',title:'Start an ingredient',text:TOUCH?'<b>Drag</b> an ingredient onto a free station, or just <b>tap</b> it to send it to one. Icons on the right show what it needs (🔪 chop, 🔥 cook).':'<b>Tap</b> an ingredient to send it to a free station. Icons on the right show what it needs (🔪 chop, 🔥 cook).'},
+    {icon:'🥬',sel:'#rail .chip',title:'Start an ingredient',text:TOUCH?'<b>Hold</b> an ingredient, then <b>tap</b> a free station, or just tap it to send it to one. Icons on the right show what it needs (🔪 chop, 🔥 cook).':'<b>Tap</b> an ingredient to send it to a free station. Icons on the right show what it needs (🔪 chop, 🔥 cook).'},
     {icon:'🍳',sel:'#stations',title:'Stations',text:'This is your kitchen. <b>Cutting boards</b> chop, <b>stoves, pots, ovens, grills and fryers</b> cook. Each station handles one ingredient at a time.'},
     {icon:'🔪',sel:stOf('board'),title:'Chopping',text:'Chopped ingredients land on a cutting board. <b>Tap the board</b> again and again until the counter is full.'},
-    {icon:'👆',sel:'.cmdbar',title:'Prep and cooking actions',text:TOUCH?'When a station needs an action like <b>whisk</b> or <b>sear</b>, a glowing tile appears here. <b>Drag the tile onto that station.</b>':'When a station needs an action like <b>whisk</b> or <b>sear</b>, it glows here. <b>Type the word</b> and press Enter.'},
+    {icon:'👆',sel:'.cmdbar',title:'Prep and cooking actions',text:TOUCH?'When a station needs an action like <b>whisk</b> or <b>sear</b>, a glowing tile appears here. <b>Hold the tile, then tap that station.</b> For stir and whisk, just <b>draw circles</b> on it.':'When a station needs an action like <b>whisk</b> or <b>sear</b>, it glows here. <b>Type the word</b> and press Enter.'},
     {icon:'🔥',sel:'#stations',title:'Do not burn it!',text:'Cooking food shows a progress bar. Some pans also need a <b>tend</b> (flip, stir…) halfway. When the station says <b>READY</b>, tap it'+(TOUCH?'':' (or type <b>take</b>)')+' right away. Burnt food must be thrown out and restarted.'},
-    {icon:'🍽️',sel:'#rail .tk',title:'Plate and serve',text:'When every part of an order is ready, '+(TOUCH?'<b>drag the plating tile onto the order</b>':'<b>type the plating word</b>')+' to serve it. Do it quickly, because food left waiting goes <b>cold</b>.'},
+    {icon:'🍽️',sel:'#rail .tk',title:'Plate and serve',text:'When every part of an order is ready, '+(TOUCH?'<b>hold the plating tile, then tap the order</b>':'<b>type the plating word</b>')+' to serve it. Do it quickly, because food left waiting goes <b>cold</b>.'},
     {icon:'💰',title:'You are ready!',text:'Quick, clean orders earn the biggest tips. Good luck, chef!',cta:"Let's cook!"},
   ];
   runTour(steps,()=>{save.seenGT=true;persist();if(G){G.paused=false;focusInput()}});
@@ -1462,12 +1471,12 @@ function helpMenu(){
    Shift engine
    ========================================================= */
 const gameEl=$('#game'),rail=$('#rail'),stationsEl=$('#stations'),inp=$('#cmd'),tray=$('#tray');
-/* phones and tablets: drag actions onto stations instead of typing (override with ?input=type or ?input=touch) */
+/* phones and tablets: hold-and-tap actions onto stations instead of typing (override with ?input=type or ?input=touch) */
 const TOUCH=(()=>{const q=new URLSearchParams(location.search).get('input');if(q==='touch')return true;if(q==='type')return false;
   try{return matchMedia('(pointer:coarse)').matches&&navigator.maxTouchPoints>0}catch(e){return false}})();
 document.documentElement.classList.toggle('touch',TOUCH);
-if(TOUCH){const h=$('#hint');if(h)h.textContent='Drag the glowing actions onto their stations · tap 🔪 to chop · tap ✅ to take food out';inp.readOnly=true;inp.tabIndex=-1;inp.setAttribute('inputmode','none')}
-const vb=()=>TOUCH?'drag':'type';
+if(TOUCH){const h=$('#hint');if(h)h.textContent='Hold a glowing action, then tap its station · circle to stir or whisk · tap 🔪 to chop';inp.readOnly=true;inp.tabIndex=-1;inp.setAttribute('inputmode','none')}
+const vb=()=>TOUCH?'hold':'type';
 let G=null,raf=0,lastT=0;
 const lv=id=>G&&G.daily?UPGMAX(id):(save.lv[id]||0);
 
@@ -1717,7 +1726,7 @@ function spawnOrder(dish){
   const d=dish||DISHES[id],pat=dish?99999:d.patience*1.2*(1+.12*lv('rail'));
   const o={id:G.oid++,d,t0:null,total:pat,left:pat,comps:d.comps.map(c=>({c,step:0,state:'raw',age:0})).concat(d.fin?[{c:d.fin,step:0,state:'raw',age:0,fin:true}]:[]),ready:false,sig:''};
   const el=document.createElement('div');el.className='tk'+(d.daily?' daily':'');
-  el.innerHTML=`<div class="tkh"><span class="tke">${d.e}</span><div><b>${d.name}</b><small>${d.daily?'Daily Challenge':money(d.price)}</small></div></div><div class="tbar"><i class="g"></i></div><div class="chips"></div><div class="asm">${TOUCH?'Drop':'Type'} <b>${d.asm}</b>!</div>`;
+  el.innerHTML=`<div class="tkh"><span class="tke">${d.e}</span><div><b>${d.name}</b><small>${d.daily?'Daily Challenge':money(d.price)}</small></div></div><div class="tbar"><i class="g"></i></div><div class="chips"></div><div class="asm">${TOUCH?'Place':'Type'} <b>${d.asm}</b>!</div>`;
   o.el=el;o.bar=$('.tbar i',el);o.chips=$('.chips',el);
   rail.appendChild(el);G.orders.push(o);G.spawned++;
   sfx.order();
@@ -1799,7 +1808,7 @@ function advance(st){
   st.job=null;comp.step++;
   if(comp.step>=comp.c.steps.length){
     comp.state='done';comp.age=0;sfx.ding();
-    if(o.comps.every(c=>c.fin?c.state==='done':(o.d.fin?c.state==='used':c.state==='done'))){o.ready=true;o.readyAt=G.clock;toast(`${o.d.e} ${o.d.name} is ready — ${TOUCH?'drag':'type'} “${o.d.asm}”${TOUCH?' onto it':''}`,'good')}
+    if(o.comps.every(c=>c.fin?c.state==='done':(o.d.fin?c.state==='used':c.state==='done'))){o.ready=true;o.readyAt=G.clock;toast(`${o.d.e} ${o.d.name} is ready — ${TOUCH?'hold':'type'} “${o.d.asm}”${TOUCH?', tap the order':''}`,'good')}
   }else comp.state='wait';
 }
 function takeOut(st){
@@ -1823,8 +1832,8 @@ function tapStation(st){
     if(j.phase==='ready')takeOut(st);
     else if(j.phase==='burnt')binIt(st);
     else if(j.phase==='cook')toast('Still cooking…');
-    else toast(TOUCH?'Drag the glowing action here!':'Type the command shown!');
-  }else toast(TOUCH?'Drag the glowing action here!':'Type the command shown!');
+    else toast(TOUCH?'Hold the glowing action, then tap here!':'Type the command shown!');
+  }else toast(TOUCH?'Hold the glowing action, then tap here!':'Type the command shown!');
 }
 function failOrder(o){
   G.stations.forEach(st=>{if(st.job&&st.job.order===o)st.job=null});
@@ -1920,51 +1929,87 @@ inp.addEventListener('input',()=>{
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();handleTyped(true);prevVal=inp.value}});
 
 
-/* ----- touch: drag & drop ----- */
-let dragging=false;
+/* ----- touch: hold to grab, tap to place; circle to stir or whisk ----- */
+let dragging=false; /* true while an item is carried: freezes tray and rail redraws */
+let carry=null;
+const LONG_MS=260;
 function fireAction(hit){
   const S=G.stat,react=G.clock-hit.since;
   S.actions++;S.cmds++;S.reacts.push(react);
   hit.run();
   if(ACT[hit.cmd]){const m=ACT[hit.cmd];chef(m[0],750,m[1],m[2])}
 }
-function beginDrag(e,o){
-  /* o: {ghost:Element, targets:[els], onDrop(el), onTap?} */
-  if(dragging)return;
-  dragging=true;document.body.classList.add('dragging');
-  const sx=e.clientX,sy=e.clientY;let moved=false,x=sx,y=sy,hover=null,timer=0;
-  const ghost=o.ghost;
-  const place=()=>{ghost.style.left=Math.max(12,Math.min(innerWidth-12,x))+'px';ghost.style.top=Math.min(y,innerHeight-40)+'px'};
-  const setHover=el=>{if(hover===el)return;if(hover)hover.removeAttribute('data-hover');hover=el;if(el)el.setAttribute('data-hover','')};
-  const under=()=>{ghost.style.display='none';const t=document.elementFromPoint(x,y);ghost.style.display='';return t&&t.closest('.st,.tk')};
-  const begin=()=>{moved=true;document.body.appendChild(ghost);o.targets.forEach(t=>t.setAttribute('data-want',''));place()};
-  const scrollEdges=()=>{
-    const sr=stationsEl.getBoundingClientRect(),rr=rail.getBoundingClientRect();
-    if(x>sr.left&&x<sr.right){if(y>sr.top&&y<sr.top+55)stationsEl.scrollTop-=11;else if(y<sr.bottom&&y>sr.bottom-55)stationsEl.scrollTop+=11}
-    if(y>rr.top-10&&y<rr.bottom+10){if(x<rr.left+45)rail.scrollLeft-=13;else if(x>rr.right-45)rail.scrollLeft+=13}
-  };
+const buzz=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+const carryHint=document.createElement('div');carryHint.id='carryHint';carryHint.hidden=true;document.body.appendChild(carryHint);
+function endCarry(){
+  if(!carry)return;
+  const c=carry;carry=null;
+  clearInterval(c.w);c.node.classList.remove('carried');
+  c.targets.forEach(t=>t.removeAttribute('data-want'));
+  carryHint.hidden=true;dragging=false;document.body.classList.remove('dragging');
+  if(G)renderAll();
+}
+/* o: {node, targets:[els], onPlace(el), onTap?, label}. Short tap -> onTap. Hold -> grab, then tap a glowing target. */
+function holdToGrab(e,o){
+  if(carry||dragging)return;
+  const sx=e.clientX,sy=e.clientY,node=o.node;
+  node.classList.add('holding');
+  let tm=0;
+  const clean=()=>{clearTimeout(tm);node.classList.remove('holding');window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',cancel)};
+  const move=ev=>{if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>14)clean()};
+  const up=()=>{clean();if(o.onTap)o.onTap()};
+  const cancel=()=>clean();
+  tm=setTimeout(()=>{
+    clean();
+    if(!G||G.paused||G.over)return;
+    carry={node,targets:o.targets,onPlace:o.onPlace,w:setInterval(()=>{if(!G||G.paused||G.over)endCarry()},120)};
+    dragging=true;document.body.classList.add('dragging');
+    node.classList.add('carried');o.targets.forEach(t=>t.setAttribute('data-want',''));
+    carryHint.textContent=o.label||'Tap a glowing spot to place it';carryHint.hidden=false;buzz(18);sfx.type();
+  },LONG_MS);
+  window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',cancel);
+}
+/* while carrying, the next tap decides: a glowing target places it, the item itself or empty space cancels */
+document.addEventListener('pointerdown',e=>{
+  if(!carry)return;
+  e.preventDefault();e.stopPropagation();
+  const t=e.target.closest('.st,.tk'),node=e.target.closest('.tok,.chip');
+  if(t&&carry.targets.includes(t)){const c=carry;endCarry();c.onPlace(t);if(G)renderAll();return}
+  if(t&&!node){sfx.bad();t.classList.add('nope');setTimeout(()=>t.classList.remove('nope'),300);return}
+  endCarry();
+},true);
+/* circle gesture: stir and whisk can be drawn on the station itself. Very lenient: any loose circle, either direction,
+   about two thirds of a turn counts, and keep circling to repeat. */
+const CIRC=new Set(['stir','whisk']);
+function circHit(st){return awaiting().find(a=>a.kind==='type'&&a.el===st.el&&ACT[a.cmd]&&CIRC.has(ACT[a.cmd][0]))}
+function startCircle(e,st){
+  const pts=[];let sum=0,path=0,fired=0,lx=e.clientX,ly=e.clientY;
+  const ring=document.createElement('div');ring.className='circring';ring.hidden=true;document.body.appendChild(ring);
+  const TURN=3.4;
   const move=ev=>{
-    x=ev.clientX;y=ev.clientY;
-    if(!moved){if(Math.hypot(x-sx,y-sy)<8)return;begin();timer=setInterval(()=>{scrollEdges();if(moved){const t=under();setHover(t&&o.targets.includes(t)?t:null)}},50)}
-    ev.preventDefault();place();
-    const t=under();setHover(t&&o.targets.includes(t)?t:null);
-  };
-  const end=(ev,ok)=>{
-    window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',cancel);
-    clearInterval(timer);
-    const t=moved&&ok?under():null;
-    setHover(null);o.targets.forEach(t=>t.removeAttribute('data-want'));
-    ghost.remove();dragging=false;document.body.classList.remove('dragging');
-    if(!G||G.paused||G.over){renderAll();return}
-    if(!moved){if(ok&&o.onTap)o.onTap();renderAll();return}
-    if(ok){
-      if(t&&o.targets.includes(t))o.onDrop(t);
-      else if(t){sfx.bad();t.classList.add('nope');setTimeout(()=>t.classList.remove('nope'),300)}
+    const x=ev.clientX,y=ev.clientY,d=Math.hypot(x-lx,y-ly);
+    if(d<4)return;
+    path+=d;lx=x;ly=y;pts.push([x,y]);if(pts.length>16)pts.shift();
+    if(pts.length<4)return;
+    let cx=0,cy=0;pts.forEach(q=>{cx+=q[0];cy+=q[1]});cx/=pts.length;cy/=pts.length;
+    const n=pts.length,a1=Math.atan2(pts[n-2][1]-cy,pts[n-2][0]-cx),a2=Math.atan2(y-cy,x-cx);
+    let da=a2-a1;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+    sum+=da;
+    ring.hidden=false;ring.style.left=cx+'px';ring.style.top=cy+'px';ring.style.setProperty('--p',Math.min(1,Math.abs(sum)/TURN));
+    if(Math.abs(sum)>=TURN){
+      sum=0;
+      const h=G&&!G.paused&&!G.over?circHit(st):null;
+      if(h){fireAction(h);fired++;buzz(12);ring.classList.add('pop');setTimeout(()=>ring.classList.remove('pop'),180);renderAll()}
+      else finish(false);
     }
-    renderAll();
   };
-  const up=ev=>end(ev,true),cancel=ev=>end(ev,false);
-  window.addEventListener('pointermove',move,{passive:false});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',cancel);
+  const finish=ok=>{
+    window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
+    ring.remove();
+    if(!ok&&!fired&&path<14&&G&&!G.paused&&!G.over){tapStation(st);renderAll()}
+  };
+  const up=()=>finish(true);
+  window.addEventListener('pointermove',move,{passive:false});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
 }
 /* action tray: tiles for everything waiting on a command */
 let traySig='';
@@ -1982,23 +2027,21 @@ tray.addEventListener('pointerdown',e=>{
   const id=tk.dataset.id,cmd=tk.dataset.cmd;
   const mine=awaiting().filter(a=>a.kind==='type'&&a.cmd===cmd);
   if(!mine.length)return;
-  const ghost=tk.cloneNode(true);ghost.classList.add('ghost');ghost.removeAttribute('data-id');
-  tk.style.opacity='.35';
-  const restore=()=>{tk.style.opacity=''};
-  beginDrag(e,{ghost,targets:mine.map(a=>a.el),
-    onDrop:el=>{
-      restore();
+  holdToGrab(e,{node:tk,targets:mine.map(a=>a.el),label:mine[0].plate?'Tap the order to plate it':`Tap a glowing station to ${cmd}`,
+    onTap:()=>toast('Hold the tile, then tap a glowing station'),
+    onPlace:el=>{
       const hit=awaiting().filter(a=>a.kind==='type'&&a.cmd===cmd&&a.el===el).sort((a,b)=>(a.id===id?-1:0)-(b.id===id?-1:0))[0];
       if(hit)fireAction(hit);
     }});
-  /* restore opacity when finished (covers cancelled drags too) */
-  const w=setInterval(()=>{if(!dragging){clearInterval(w);restore()}},60);
 });
 
 /* ----- tap handling (pointerdown for instant response) ----- */
 stationsEl.addEventListener('pointerdown',e=>{
   const el=e.target.closest('[data-i]');if(!el||!G||G.paused||G.over)return;
-  e.preventDefault();tapStation(G.stations[+el.dataset.i]);renderAll();focusInput();
+  e.preventDefault();
+  const st=G.stations[+el.dataset.i];
+  if(TOUCH&&circHit(st)){startCircle(e,st);return}
+  tapStation(st);renderAll();focusInput();
 });
 rail.addEventListener('pointerdown',e=>{
   const ch=e.target.closest('.chip');if(!ch||!G||G.paused||G.over)return;
@@ -2008,15 +2051,14 @@ rail.addEventListener('pointerdown',e=>{
     const tapIt=()=>{
       if(comp.state==='raw'||comp.state==='wait'){if(startStep(o,comp))G.stat.actions++}
       else if(comp.state==='work')toast('Already being worked on');
-      else if(comp.state==='done'&&o.ready)toast(`Drag “${o.d.asm}” onto the order to plate it!`);
+      else if(comp.state==='done'&&o.ready)toast(`Hold “${o.d.asm}”, then tap the order to plate it!`);
       renderAll();
     };
     if(!(comp.state==='raw'||comp.state==='wait')){tapIt();return}
     const stp=comp.c.steps[comp.step];
     const targets=G.stations.filter(s=>s.type===stp.st&&!s.job).map(s=>s.el);
     if(!targets.length){tapIt();return}
-    const ghost=ch.cloneNode(true);ghost.classList.add('ghost');
-    beginDrag(e,{ghost,targets,onTap:tapIt,onDrop:el=>{
+    holdToGrab(e,{node:ch,targets,onTap:tapIt,label:'Tap a glowing station to start '+(comp.c.label||'it'),onPlace:el=>{
       const st=G.stations[+el.dataset.i];
       if(comp.state!=='raw'&&comp.state!=='wait')return;
       if(startStep(o,comp,false,st))G.stat.actions++;
@@ -2025,7 +2067,7 @@ rail.addEventListener('pointerdown',e=>{
   }
   if(comp.state==='raw'||comp.state==='wait'){if(startStep(o,comp))G.stat.actions++}
   else if(comp.state==='work')toast('Already being worked on');
-  else if(comp.state==='done'&&o.ready)toast(TOUCH?`Drag “${o.d.asm}” onto the order to plate it!`:`Type “${o.d.asm}” to plate it!`);
+  else if(comp.state==='done'&&o.ready)toast(TOUCH?`Hold “${o.d.asm}”, then tap the order to plate it!`:`Type “${o.d.asm}” to plate it!`);
   e.preventDefault();renderAll();focusInput();
 });
 
@@ -2036,10 +2078,10 @@ function stationView(st){
   if(!j)return{cls:'st idle',html:`${tool('')}<div class="mut">Empty</div>`,bar:null};
   const lab=j.comp.c.label,ing=j.comp.c.e;
   if(j.kind==='chop')return{cls:'st work chopj',html:`${tool('tchop',ing)}<div class="big">TAP! <small>${j.done}/${j.need}</small></div><div class="jn">${lab}</div>`,bar:{p:j.done/j.need,c:'y'}};
-  if(j.kind==='cmd')return{cls:'st work need',html:`${tool('tneed',ing)}<div class="prompt">${TOUCH?'Drop':'Type'} <b>${j.cmd}</b></div><div class="jn">${lab} · ${j.done}/${j.need}</div>`,bar:{p:j.done/j.need,c:'y'}};
-  if(j.phase==='start')return{cls:'st work need',html:`${tool('tneed',ing)}<div class="prompt">${TOUCH?'Drop':'Type'} <b>${j.step.cmd}</b></div><div class="jn">${lab} · to start cooking</div>`,bar:{p:0,c:'g'}};
+  if(j.kind==='cmd')return{cls:'st work need',html:`${tool('tneed',ing)}<div class="prompt">${TOUCH?(CIRC.has((ACT[j.cmd]||[])[0])?'↻ Circle':'Place'):'Type'} <b>${j.cmd}</b></div><div class="jn">${lab} · ${j.done}/${j.need}</div>`,bar:{p:j.done/j.need,c:'y'}};
+  if(j.phase==='start')return{cls:'st work need',html:`${tool('tneed',ing)}<div class="prompt">${TOUCH?(CIRC.has((ACT[j.step.cmd]||[])[0])?'↻ Circle':'Place'):'Type'} <b>${j.step.cmd}</b></div><div class="jn">${lab} · to start cooking</div>`,bar:{p:0,c:'g'}};
   if(j.phase==='cook')return{cls:'st work',html:`${tool('tcook',ing)}<div class="big">cooking…</div><div class="jn">${lab}</div>`,bar:{p:j.p,c:'g'}};
-  if(j.phase==='tend')return{cls:'st work need',html:`${tool('tneed',ing)}<div class="prompt">${TOUCH?'Drop':'Type'} <b>${j.step.tend.cmd}</b>!</div><div class="jn">${lab} · before it scorches</div>`,bar:{p:j.tendT/j.tendMax,c:'r'}};
+  if(j.phase==='tend')return{cls:'st work need',html:`${tool('tneed',ing)}<div class="prompt">${TOUCH?(CIRC.has((ACT[j.step.tend.cmd]||[])[0])?'↻ Circle':'Place'):'Type'} <b>${j.step.tend.cmd}</b>!</div><div class="jn">${lab} · before it scorches</div>`,bar:{p:j.tendT/j.tendMax,c:'r'}};
   if(j.phase==='ready'){const f=j.win/j.winMax;return{cls:'st ready'+(f<.4?' warn':''),html:`${tool('tready',ing)}<div class="big">✅ READY</div><div class="jn">${lab} · tap to take out</div>`,bar:{p:f,c:f<.4?'r':'y'}}}
   return{cls:'st burnt',html:`${tool('tburnt',ing)}<div class="big">🔥 BURNT</div><div class="jn">${lab} · tap to bin</div>`,bar:null};
 }
@@ -2062,6 +2104,7 @@ function renderAll(){
   G.stations.forEach(st=>{
     const v=stationView(st),sig=v.cls+v.html;
     if(sig!==st.sig){st.sig=sig;st.el.className=v.cls;st.body.innerHTML=v.html}
+    if(TOUCH)st.el.toggleAttribute('data-circ',!!(st.job&&circHit(st)));
     if(v.bar){st.bar.style.width=clamp(v.bar.p,0,1)*100+'%';st.bar.className=v.bar.c}else st.bar.style.width='0';
   });
   renderTray();
