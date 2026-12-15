@@ -234,3 +234,22 @@ test('cleanSave keeps daily dishes added to the menu', () => {
   assert.deepEqual(c.dx, { d20261209: 1 });
   assert.deepEqual(c.menu, ['d20261209']);
 });
+
+test('daily day follows the player timezone, not UTC', async () => {
+  mockGoogle();
+  const e = env();
+  const a = new Client(e); await a.login('tzz'); await a.json('/api/name', { method: 'POST', body: { name: 'Zone Zed' } });
+  const m = { secs: 120, burns: 0, cold: 0, cps: 5, wpm: 50, acc: 95, apm: 80, actions: 160 };
+  const dayFor = (tz) => new Date(Date.now() - tz * 60000).toISOString().slice(0, 10);
+  const east = dayFor(-840), west = dayFor(720);   // UTC+14 and UTC-12 calendar days right now
+  // each player may submit for their own "today" as an on-time run
+  let n = 0;
+  for (const tz of [-840, 0, 720]) {
+    const a = new Client(e); await a.login('tz' + n); await a.json('/api/name', { method: 'POST', body: { name: 'Zone ' + 'ABC'[n++] } });
+    const r = await a.json('/api/daily', { method: 'POST', body: { day: dayFor(tz), tz, recipe: 'lasagna', m } });
+    assert.equal(r.status, 200); assert.equal(r.j.late, false);
+  }
+  // a player in UTC-12 cannot see a day that has not started for them yet
+  if (east !== west) assert.equal((await a.json('/api/daily?day=' + east + '&tz=720')).status, 400);
+  assert.equal((await a.json('/api/daily?day=' + east + '&tz=-840')).status, 200);
+});

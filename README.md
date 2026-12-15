@@ -108,3 +108,7 @@ After finishing a daily challenge (result screen, or the Daily tab for that day)
 Drag safety: the action tray keeps 20px (plus the safe-area inset) of space below it, side margins are at least 14px, and the drag ghost is clamped away from the screen edges, so a drag does not run into the iOS home-bar, back-swipe and control-centre gestures.
 
 The order rail is sized for the tallest ticket the current menu can produce (`railFit` inside `fitKitchen`), so ingredients and tickets are never clipped and the kitchen below does not jump when orders come and go. When space is short the chef scene is hidden first, then the HUD, tickets and tray tighten.
+
+## Daily day follows the player's clock
+
+"Today" for the daily challenge is the player's own calendar day, so someone in the US never sees tomorrow's challenge early. The client sends its timezone offset (`tz`, minutes) with daily requests; the server uses it to decide which day is "today" (on-time board) and which are late, and still refuses days that have not started anywhere yet. Recipes are chosen from the date string, so everyone on the same date gets the same dish.

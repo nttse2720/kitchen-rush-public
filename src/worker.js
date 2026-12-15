@@ -407,6 +407,9 @@ function dailyMetrics(m) {
 }
 
 const LATE_DAYS = 14, GRACE_MS = 20 * 60 * 1000;
+// Daily days follow the player's own calendar day. tz is Date.getTimezoneOffset() (minutes, west positive).
+const tzOf = (v) => { const n = Math.trunc(Number(v)); return Number.isFinite(n) && n >= -840 && n <= 720 ? n : 0; };
+const localDayAt = (t, tz) => utcDay(t - tz * 60000);
 const tableFor = (late) => (late ? 'daily_late' : 'daily');
 async function dailyRows(env, day, ids, late) {
   const where = ids ? `AND d.player_id IN (${ids.map(() => '?').join(',') || 'NULL'})` : '';
@@ -429,8 +432,9 @@ async function friendList(env, me) {
   return q.results.map((r) => { let chef = {}; try { chef = JSON.parse(r.chef_json || '{}'); } catch {} return { id: r.id, name: r.name, ri: r.rank_idx, cfg: chef.cfg || {} }; });
 }
 async function handleDailyGet(env, url, me) {
-  const day = url.searchParams.get('day') || utcDay();
-  if (!DAY_RE.test(day) || day > utcDay() || day < utcDay(nowMs() - LATE_DAYS * 24 * 3600 * 1000)) return fail(400, 'bad_day');
+  const tz = tzOf(url.searchParams.get('tz')), now = nowMs();
+  const day = url.searchParams.get('day') || localDayAt(now, tz);
+  if (!DAY_RE.test(day) || day > localDayAt(now, tz) || day < localDayAt(now - LATE_DAYS * 24 * 3600 * 1000, tz)) return fail(400, 'bad_day');
   const scope = url.searchParams.get('scope') === 'friends' ? 'friends' : 'all';
   let friends = [], ids = null;
   if (me && me.name) {
@@ -439,7 +443,7 @@ async function handleDailyGet(env, url, me) {
   }
   if (scope === 'friends' && !ids) return json({ day, scope, rows: [], me: null, friends, signedIn: !!me });
   const late = url.searchParams.get('board') === 'late';
-  if (late && day >= utcDay(nowMs() - GRACE_MS)) return json({ day, scope, board: 'late', rows: [], me: null, friends: friends.map(({ id, ...f }) => f), signedIn: !!(me && me.name) });
+  if (late && day >= localDayAt(now - GRACE_MS, tz)) return json({ day, scope, board: 'late', rows: [], me: null, friends: friends.map(({ id, ...f }) => f), signedIn: !!(me && me.name) });
   const all = await dailyRows(env, day, ids, late);
   const mine = me ? all.find((r) => r.pid === me.id) : null;
   const strip = ({ pid, ...r }) => r;
@@ -449,9 +453,9 @@ async function handleDailyPost(req, env, p) {
   if (!p.name) return fail(409, 'name', 'Pick a chef name first.');
   let body; try { body = JSON.parse(await smallBody(req)); } catch { return fail(400, 'bad_json'); }
   const day = String(body.day || '');
-  const t = nowMs();
-  if (!DAY_RE.test(day) || day > utcDay(t) || day < utcDay(t - LATE_DAYS * 24 * 3600 * 1000)) return fail(400, 'stale_day', 'That daily challenge is too old.');
-  const late = day !== utcDay(t) && day !== utcDay(t - GRACE_MS);
+  const t = nowMs(), tz = tzOf(body.tz);
+  if (!DAY_RE.test(day) || day > localDayAt(t, tz) || day < localDayAt(t - LATE_DAYS * 24 * 3600 * 1000, tz)) return fail(400, 'stale_day', 'That daily challenge is too old.');
+  const late = day !== localDayAt(t, tz) && day !== localDayAt(t - GRACE_MS, tz);
   const T = tableFor(late);
   const m = dailyMetrics(body.m);
   if (typeof m === 'string') return fail(400, 'implausible', m);
