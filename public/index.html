@@ -981,7 +981,6 @@ const UPG=[
   {id:'porter',name:'Kitchen Porter',e:'🧑‍🍳',desc:'Automatically sends prepped food to its next free station',max:1,cost:[220]},
   {id:'combo',name:'Combo Coach',e:'🔗',desc:'Streak bonus grows +2% per dish in a row, each level',max:5,cost:[200,400,700,1100,1700]},
   {id:'ninja',name:'Ninja Knives',e:'🥷',desc:'12% chance each chop counts double, each level',max:4,cost:[350,700,1300,2200]},
-  {id:'hours',name:'Extended Hours',e:'🕘',desc:'+6 seconds on every shift, each level',max:5,cost:[250,450,750,1200,2000]},
   {id:'prem',name:'Premium Pricing',e:'💎',desc:'+5% on every dish price, each level',max:8,cost:[300,500,800,1200,1800,2600,3800,5500]}
 ];
 /* endless goal: Michelin stars, bought once every upgrade is maxed */
@@ -1048,6 +1047,13 @@ const defSave=()=>({money:0,lv:{},dishes:{salad:1,eggs:1,soup:1},own:{},ach:{},
   stats:{served:0,earned:0,burns:0,best:0,fast:0,clean:0,gourmet:0,perfect:0},shifts:0,seenHelp:false,seenGT:false,mute:false,hist:[],menu:null,dn:{},de:{},ds:{},dx:{}});
 let save=defSave();
 try{const raw=localStorage.getItem(KEY);if(raw){const s=JSON.parse(raw);const d=defSave();save={...d,...s,cfg:{...d.cfg,...s.cfg},stats:{...d.stats,...s.stats}}}}catch(e){}
+/* the Extended Hours upgrade was retired: give back whatever was spent on it */
+function retireHours(){
+  const n=Math.min(5,(save.lv&&save.lv.hours)||0);if(!save.lv||!('hours' in save.lv))return 0;
+  const refund=[250,450,750,1200,2000].slice(0,n).reduce((a,b)=>a+b,0);
+  delete save.lv.hours;save.money=(save.money||0)+refund;return refund;
+}
+{const r=retireHours();if(r)setTimeout(()=>{try{toast(`Extended Hours was removed. Refunded $${r}`,'good')}catch(e){}persist()},1500)}
 const localSave=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 const persist=()=>{localSave();queueSync();applyKitchen()};
 
@@ -1718,7 +1724,7 @@ if(window.visualViewport)window.visualViewport.addEventListener('resize',fitSoon
 let forceGT=false;
 function startShift(rec,day){
   const n=save.shifts;
-  const len=rec?0:90+Math.min(60,n*5)+6*(save.lv.hours||0);
+  const len=rec?0:90+Math.min(60,n*5);
   G={t:len,len,clock:0,stat:newStat(),spawn:0.4,spawned:0,orders:[],stations:[],oid:1,served:0,failed:0,burns:0,earned:0,combo:0,best:0,fast:0,paused:false,over:false,last:false,lastDish:'',porterT:0,startRank:rankIdx(),revenue:0,penalties:0,gourmet:0,daily:rec?{rec,day:day||localDay(),pen:0}:null};
   gameEl.classList.toggle('daily',!!rec);
   hub.hidden=true;gameEl.hidden=false;
@@ -2265,7 +2271,7 @@ function stripSave(){const{mute,seenHelp,seenGT,...rest}=save;return rest}
 function adopt(srv){
   const d=defSave();
   save={...d,...srv,cfg:{...d.cfg,...srv.cfg},stats:{...d.stats,...srv.stats},hist:srv.hist||[],mute:save.mute,seenHelp:save.seenHelp,seenGT:save.seenGT};
-  registerDx();checkAch();localSave();
+  retireHours();registerDx();checkAch();localSave();
   if(!hub.hidden)renderHub(true);
   toast('Loaded your cloud chef','good');
 }
