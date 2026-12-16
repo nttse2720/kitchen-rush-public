@@ -704,6 +704,43 @@ const DISHES={
 };
 const DISH_ORDER=Object.keys(DISHES);
 DISH_ORDER.forEach(id=>{const d=DISHES[id];d.id=id;d.req=[...new Set(d.comps.concat(d.fin?[d.fin]:[]).flatMap(c=>c.steps.map(s=>s.st)).filter(t=>ST[t].base===0))]});
+/* ----- one-dish menus: every ticket is a little different (extras added, usual parts left off) ----- */
+const XT={
+  cheese:{e:'🧀',make:()=>C('Cheese','🧀',[chop(2)]),price:4},
+  bacon:{e:'🥓',make:()=>C('Bacon','🥓',[cook('stove','saute',6,5)]),price:7},
+  onion:{e:'🧅',make:()=>C('Onion','🧅',[chop(3)]),price:3},
+  mushroom:{e:'🍄',make:()=>C('Mushroom','🍄',[chop(3)]),price:4},
+  pepperoni:{e:'🌶️',make:()=>C('Pepperoni','🍖',[chop(3)]),price:6},
+  olive:{e:'🫒',make:()=>C('Olives','🫒',[chop(2)]),price:3},
+  meatball:{e:'🍖',make:()=>C('Meatballs','🍖',[prep('season'),cook('stove','saute',8,5,'stir')]),price:8},
+  herbs:{e:'🌿',make:()=>C('Herbs','🌿',[chop(2)]),price:2}
+};
+const VARY={
+  burger:{drop:['Lettuce','Tomato'],add:['cheese','bacon','onion']},
+  salad:{drop:['Tomato'],add:['cheese','onion','bacon']},
+  eggs:{drop:['Bread'],add:['cheese','onion','bacon']},
+  soup:{drop:['Bread'],add:['cheese','onion','herbs']},
+  pasta:{drop:['Cheese'],add:['meatball','mushroom','onion']},
+  pizza:{drop:['Mushroom'],add:['pepperoni','onion','olive']},
+  roast:{drop:[],add:['onion','herbs','mushroom']},
+  fish:{drop:[],add:['herbs','onion']},
+  sushi:{drop:[],add:['herbs','cheese']},
+  tempura:{drop:[],add:['onion','mushroom']}
+};
+function variantOf(d){
+  const v=VARY[d.id]||{drop:[],add:['onion','mushroom','herbs']};
+  if(Math.random()<.1)return d;                       /* sometimes just the classic */
+  let comps=d.comps.slice(),price=d.price,notes=[],adds=0;
+  v.drop.forEach(l=>{
+    const c=comps.find(x=>x.label===l);
+    if(c&&comps.length>2&&Math.random()<.3){comps=comps.filter(x=>x!==c);price=Math.max(1,price-2);notes.push('no '+c.e)}
+  });
+  [...v.add].sort(()=>Math.random()-.5).forEach(k=>{
+    if(adds<2&&Math.random()<.45){const x=XT[k];comps.push(x.make());price+=x.price;adds++;notes.push('+'+x.e)}
+  });
+  if(!notes.length){const x=XT[v.add[Math.floor(Math.random()*v.add.length)]];comps.push(x.make());price+=x.price;adds=1;notes.push('+'+x.e)}
+  return{...d,comps,price,patience:d.patience+6*adds,note:notes.join(' ')};
+}
 /* ----- custom menu (Menu Planner upgrade) and profitability maths ----- */
 const PLANNER_COST=400;
 const menuUnlocked=()=>DISH_ORDER.every(i=>save.dishes[i]);
@@ -1204,7 +1241,7 @@ function plannerItem(){
   return`<div class="item ${ok||have?'':'locked'}"><div class="ie">📋</div><div class="im"><b>Menu Planner</b><small>Choose which dishes customers can order (2 or more). Use the Stats tab to find the most profitable menu.</small></div>${btn}</div>`;
 }
 function tabMenu(){
-  const head=save.lv.planner?`<div class="item"><div class="ie">📋</div><div class="im"><b>Your menu: ${activeMenu().length} dish${activeMenu().length===1?'':'es'}</b><small>Tap On/Off to choose what customers order (keep at least 1, a one-dish rush is allowed). Compare profits in Stats.</small></div></div>`:menuUnlocked()?`<div class="item"><div class="ie">📋</div><div class="im"><b>Every dish is unlocked!</b><small>Buy the Menu Planner in the Shop to choose your own menu.</small></div></div>`:'';
+  const head=save.lv.planner?`<div class="item"><div class="ie">📋</div><div class="im"><b>Your menu: ${activeMenu().length} dish${activeMenu().length===1?'':'es'}</b><small>Tap On/Off to choose what customers order (keep at least 1; with a single dish every ticket gets different extras). Compare profits in Stats.</small></div></div>`:menuUnlocked()?`<div class="item"><div class="ie">📋</div><div class="im"><b>Every dish is unlocked!</b><small>Buy the Menu Planner in the Shop to choose your own menu.</small></div></div>`:'';
   return head+allDishIds().map(id=>{
     const d=DISHES[id],own=d.dx?true:save.dishes[id],missing=d.req.filter(t=>!stCount(t));
     let btn;
@@ -1725,10 +1762,10 @@ function spawnOrder(dish){
   const mk=activeMenu(),okm=mk.filter(i=>DISHES[i].req.every(t=>stCount(t)>0)),pool=okm.length?okm:mk.filter(i=>!DISHES[i].req.length).length?mk.filter(i=>!DISHES[i].req.length):mk;
   let id=pick(pool);if(pool.length>1&&id===G.lastDish)id=pick(pool);
   G.lastDish=id;
-  const d=dish||DISHES[id],pat=dish?99999:d.patience*1.2*(1+.12*lv('rail'));
+  const d=dish||(mk.length===1?variantOf(DISHES[id]):DISHES[id]),pat=dish?99999:d.patience*1.2*(1+.12*lv('rail'));
   const o={id:G.oid++,d,t0:null,total:pat,left:pat,comps:d.comps.map(c=>({c,step:0,state:'raw',age:0})).concat(d.fin?[{c:d.fin,step:0,state:'raw',age:0,fin:true}]:[]),ready:false,sig:''};
   const el=document.createElement('div');el.className='tk'+(d.daily?' daily':'');
-  el.innerHTML=`<div class="tkh"><span class="tke">${d.e}</span><div><b>${d.name}</b><small>${d.daily?'Daily Challenge':money(d.price)}</small></div></div><div class="tbar"><i class="g"></i></div><div class="chips"></div><div class="asm">${TOUCH?'Place':'Type'} <b>${d.asm}</b>!</div>`;
+  el.innerHTML=`<div class="tkh"><span class="tke">${d.e}</span><div><b>${d.name}</b><small>${d.daily?'Daily Challenge':money(d.price)}${d.note?' · '+d.note:''}</small></div></div><div class="tbar"><i class="g"></i></div><div class="chips"></div><div class="asm">${TOUCH?'Place':'Type'} <b>${d.asm}</b>!</div>`;
   o.el=el;o.bar=$('.tbar i',el);o.chips=$('.chips',el);
   rail.appendChild(el);G.orders.push(o);G.spawned++;
   sfx.order();
