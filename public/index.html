@@ -714,7 +714,7 @@ function activeMenu(){
   const o=ownedDishes();
   if(!save.lv.planner||!Array.isArray(save.menu))return o;
   const m=o.filter(i=>save.menu.includes(i));
-  return m.length>=2?m:o;
+  return m.length>=1?m:o;
 }
 /* rough hands-on seconds a dish needs, from its recipe (used until you have cooked it a few times) */
 function estWork(d){
@@ -770,7 +770,7 @@ function dishEcon(id){
 /* best menu of each size: for a fixed size, maximising total pay / total time is solved exactly by Dinkelbach iteration */
 function bestMenus(rows){
   const out={};
-  for(let k=2;k<=rows.length;k++){
+  for(let k=1;k<=rows.length;k++){
     let lam=0,pick=null;
     for(let it=0;it<30;it++){
       const top=[...rows].sort((a,b)=>(b.pay-lam*b.secs)-(a.pay-lam*a.secs)).slice(0,k);
@@ -1202,7 +1202,7 @@ function plannerItem(){
   return`<div class="item ${ok||have?'':'locked'}"><div class="ie">📋</div><div class="im"><b>Menu Planner</b><small>Choose which dishes customers can order (2 or more). Use the Stats tab to find the most profitable menu.</small></div>${btn}</div>`;
 }
 function tabMenu(){
-  const head=save.lv.planner?`<div class="item"><div class="ie">📋</div><div class="im"><b>Your menu: ${activeMenu().length} dish${activeMenu().length===1?'':'es'}</b><small>Tap On/Off to choose what customers order (keep at least 2). Compare profits in Stats.</small></div></div>`:menuUnlocked()?`<div class="item"><div class="ie">📋</div><div class="im"><b>Every dish is unlocked!</b><small>Buy the Menu Planner in the Shop to choose your own menu.</small></div></div>`:'';
+  const head=save.lv.planner?`<div class="item"><div class="ie">📋</div><div class="im"><b>Your menu: ${activeMenu().length} dish${activeMenu().length===1?'':'es'}</b><small>Tap On/Off to choose what customers order (keep at least 1, a one-dish rush is allowed). Compare profits in Stats.</small></div></div>`:menuUnlocked()?`<div class="item"><div class="ie">📋</div><div class="im"><b>Every dish is unlocked!</b><small>Buy the Menu Planner in the Shop to choose your own menu.</small></div></div>`:'';
   return head+allDishIds().map(id=>{
     const d=DISHES[id],own=d.dx?true:save.dishes[id],missing=d.req.filter(t=>!stCount(t));
     let btn;
@@ -1276,7 +1276,7 @@ hub.addEventListener('click',e=>{
   if(act==='mtog'){
     if(!save.lv.planner)return;
     const cur=activeMenu(),on=cur.includes(id);
-    if(on&&cur.length<=2){toast('Keep at least 2 dishes on the menu','bad');sfx.bad();return}
+    if(on&&cur.length<=1){toast('Keep at least 1 dish on the menu','bad');sfx.bad();return}
     save.menu=allDishIds().filter(d=>d===id?!on:cur.includes(d));persist();renderHub(true);return;
   }
   if(act==='buyD'){
@@ -1345,14 +1345,14 @@ function tabRounds(){
 }
 function tabProfit(){
   const rows=ownedDishes().map(dishEcon);
-  if(rows.length<2)return'';
+  if(rows.length<1)return'';
   const mn=activeMenu(),cur=rows.filter(r=>mn.includes(r.id)),best=bestMenus(rows);
   const rate=a=>a.reduce((x,r)=>x+r.pay,0)/a.reduce((x,r)=>x+r.secs,0)*60;
   const mine=rate(cur),sorted=[...rows].sort((a,b)=>b.rate-a.rate);
   const nm=r=>`${r.d.e}`;
-  const ks=[...new Set([2,3,4,5,6,8,10,rows.length].filter(k=>k>=2&&k<=rows.length))];
+  const ks=[...new Set([1,2,3,4,5,6,8,10,rows.length].filter(k=>k>=1&&k<=rows.length))];
   const tbl=sorted.map(r=>`<div class="pf ${mn.includes(r.id)?'on':''}"><span class="pn">${r.d.e} ${r.d.name}</span><span>${money(Math.round(r.pay))}</span><span>${Math.round(r.secs)}s${r.est?'~':''}</span><b>${money(Math.round(r.rate))}/min</b></div>`).join('');
-  const bl=ks.map(k=>`<div class="pf"><span class="pn">Best ${k===rows.length?'all '+k:k}</span><span class="pe">${best[k].rows.map(nm).join(' ')}</span><b>${money(Math.round(best[k].rate))}/min</b></div>`).join('');
+  const bl=ks.map(k=>`<div class="pf"><span class="pn">Best ${k===rows.length?'all '+k:k===1?'single dish':k}</span><span class="pe">${best[k].rows.map(nm).join(' ')}</span><b>${money(Math.round(best[k].rate))}/min</b></div>`).join('');
   return`<div class="sec" style="margin-top:2px">💰 Menu profitability</div>
   <p class="mut" style="font-size:12px;margin:0 0 6px">Profit per minute of kitchen work = what a dish pays (avg incl. tips) divided by the hands-on time it takes. <b>~</b> means estimated from the recipe until you have cooked it 3 times. ${save.lv.planner?'Change your menu in the Menu tab.':menuUnlocked()?'Buy the Menu Planner in the Shop to choose your menu.':'Unlock every dish, then buy the Menu Planner to choose your menu.'}</p>
   <div class="item"><div class="ie">📋</div><div class="im"><b>Your menu: ${money(Math.round(mine))}/min</b><small>${cur.length} dish${cur.length===1?'':'es'}: ${cur.map(nm).join(' ')} · avg ${money(Math.round(cur.reduce((x,r)=>x+r.pay,0)/cur.length))} per dish, ${Math.round(cur.reduce((x,r)=>x+r.secs,0)/cur.length)}s each</small></div></div>
