@@ -98,9 +98,62 @@ details li{margin:3px 0}
 .sw em{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);background:color-mix(in srgb,var(--k1) 30%,var(--k0));color:var(--gold);font-style:normal;font-size:10px;padding:1px 6px;border-radius:8px;white-space:nowrap}
 .sw.col{width:50px;padding:0}
 .goal{display:flex;gap:12px;align-items:center;margin:4px 0 10px;padding:10px 12px;border-radius:16px;background:linear-gradient(180deg,var(--p0),var(--p1));border:2px solid var(--acc);box-shadow:0 3px 10px rgba(0,0,0,.18)}
-.goal .ge{font-size:30px}.goal .gm{flex:1;min-width:0}.goal b{font-size:14px;color:var(--tx)}.goal small{font-size:12px;color:var(--mut)}.goal .prog{margin:5px 0 3px}
-.scenePrev{max-width:340px;margin:6px auto 4px;border-radius:16px;overflow:hidden;border:2px solid rgba(0,0,0,.15)}.scenePrev svg{display:block;width:100%;height:auto}
-.pet{animation:petb 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}@keyframes petb{50%{transform:translateY(-3px)}}
+.goal .ge{font-size:30px}.goal .gm{flex:1;min-width:0}.goal b{font-size:14px;color:var(--ink)}.goal small{font-size:12px;color:var(--inkm);font-weight:600}.goal .prog{margin:5px 0 3px}
+.scenePrev{margin:6px 0 12px;border-radius:18px;overflow:hidden;border:2px solid rgba(0,0,0,.18);box-shadow:0 6px 16px rgba(0,0,0,.3)}.scenePrev svg{display:block;width:100%;height:auto}
+@media(max-width:700px){.preview{display:none!important}}
+@media(min-width:701px){.scenePrev{max-width:420px;margin-left:auto;margin-right:auto}}
+/* kitchen scene life */
+.sway{animation:swayk 3.4s ease-in-out infinite}.sway.s2{animation-duration:4.1s;animation-delay:-1.2s}.sway.s3{animation-duration:3.7s;animation-delay:-2.1s}.sway.big{animation-duration:4.8s}.sway.pend{animation-duration:5s}
+@keyframes swayk{0%,100%{transform:rotate(-3.5deg)}50%{transform:rotate(3.5deg)}}
+.cloud{animation:cloudk 38s linear infinite}.cloud.c2{animation-duration:55s;animation-delay:-20s}
+@keyframes cloudk{from{transform:translateX(100px)}to{transform:translateX(290px)}}
+.lampglow{animation:lampk 4.2s ease-in-out infinite}@keyframes lampk{50%{opacity:.6}}
+.potsteam circle{opacity:0;animation:steamk 2.6s ease-out infinite}
+@keyframes steamk{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:.7}100%{opacity:0;transform:translate(3px,-26px) scale(1.6)}}
+.tw{animation:twk 1.9s ease-in-out infinite}@keyframes twk{0%,100%{opacity:.35}50%{opacity:1}}
+.flick{animation:flickk 5s steps(1) infinite}@keyframes flickk{0%,6%,9%,100%{opacity:1}7%,10%{opacity:.35}}
+/* cat: walks in, bats the mug off the counter, strolls away; the mug returns once the coast is clear (18s loop) */
+.catwalk{animation:catwalk 18s linear infinite}
+@keyframes catwalk{0%{transform:translateX(352px)}34%{transform:translateX(142px)}50%{transform:translateX(142px)}93%,100%{transform:translateX(-64px)}}
+.catwalk .walkset{animation:wsw 18s step-end infinite}.catwalk .standset{animation:ssw 18s step-end infinite}
+@keyframes wsw{0%{opacity:1}34%{opacity:0}50%{opacity:1}}
+@keyframes ssw{0%{opacity:0}34%{opacity:1}50%{opacity:0}}
+.bob{animation:bobk .42s ease-in-out infinite}@keyframes bobk{50%{transform:translateY(-1.6px)}}
+.lgA{animation:lga .42s ease-in-out infinite alternate}.lgB{animation:lga .42s ease-in-out infinite alternate-reverse}
+@keyframes lga{from{transform:rotate(-30deg)}to{transform:rotate(30deg)}}
+.tailsw{animation:tailk 1.5s ease-in-out infinite}@keyframes tailk{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(14deg)}}
+.paw{animation:pawk 18s ease-in-out infinite}
+@keyframes pawk{0%,34%{transform:rotate(0)}37%{transform:rotate(72deg)}40%{transform:rotate(80deg)}43%,100%{transform:rotate(0)}}
+.mug{animation:mugk 18s ease-in infinite}
+@keyframes mugk{0%,39%{transform:none;opacity:1}41%{transform:translate(-3px,1px) rotate(-16deg);opacity:1}47%{transform:translate(-26px,19px) rotate(-120deg);opacity:1}48%,95%{transform:translate(-26px,19px) rotate(-120deg);opacity:0}100%{transform:none;opacity:1}}
+/* dog: trots in, sits happy with a heart, trots off */
+.dogwalk{animation:dogwalk 16s linear infinite}
+@keyframes dogwalk{0%{transform:translateX(-70px)}32%{transform:translateX(214px)}58%{transform:translateX(214px)}94%,100%{transform:translateX(400px)}}
+.dogwalk .walkset{animation:dwsw 16s step-end infinite}.dogwalk .standset{animation:dssw 16s step-end infinite}
+@keyframes dwsw{0%{opacity:1}32%{opacity:0}58%{opacity:1}}@keyframes dssw{0%{opacity:0}32%{opacity:1}58%{opacity:0}}
+.dogwalk .bob{animation-duration:.36s}
+.wag{animation:wagk .18s ease-in-out infinite alternate}@keyframes wagk{from{transform:rotate(-22deg)}to{transform:rotate(26deg)}}
+.dogwalk .tongue{animation:tongk .5s ease-in-out infinite}@keyframes tongk{50%{transform:translateY(1.4px)}}
+.dogheart{opacity:0;animation:heartk 16s ease-out infinite}.dogheart.d2{animation-delay:.5s}
+@keyframes heartk{0%,34%{opacity:0;transform:translateY(6px)}38%{opacity:1;transform:translateY(0)}56%{opacity:1;transform:translateY(-10px)}58%,100%{opacity:0;transform:translateY(-14px)}}
+.dogpaw{animation:none}
+/* parrot: bobs on its perch, tilts its head, and squawks a tune now and then */
+.parhop{animation:parhop 7s ease-in-out infinite}
+@keyframes parhop{0%,60%,100%{transform:none}64%{transform:translateY(-6px)}68%{transform:none}72%{transform:translateY(-4px)}76%{transform:none}}
+.parhead{animation:parhd 5s ease-in-out infinite}@keyframes parhd{0%,100%{transform:translate(-1px,-27px) rotate(0)}30%{transform:translate(-1px,-27px) rotate(-14deg)}60%{transform:translate(-1px,-27px) rotate(10deg)}}
+.wingf{animation:wingk 7s ease-in-out infinite}@keyframes wingk{0%,60%,100%{transform:rotate(0)}63%,69%,75%{transform:rotate(-40deg)}66%,72%{transform:rotate(6deg)}}
+.tailf{animation:tailfk 3s ease-in-out infinite}@keyframes tailfk{50%{transform:rotate(5deg)}}
+.note{opacity:0;animation:notek 7s ease-out infinite}.note.n2{animation-delay:.5s}
+@keyframes notek{0%,62%{opacity:0;transform:translate(0,6px)}68%{opacity:1}90%,100%{opacity:0;transform:translate(-8px,-20px)}}
+/* robot: patrols the counter, waves at the end of each lap */
+.robopatrol{animation:robok 15s ease-in-out infinite}
+@keyframes robok{0%{transform:translateX(214px) scaleX(1)}38%{transform:translateX(302px) scaleX(1)}41%{transform:translateX(302px) scaleX(-1)}52%{transform:translateX(302px) scaleX(-1)}90%{transform:translateX(214px) scaleX(-1)}93%,100%{transform:translateX(214px) scaleX(1)}}
+.robobob{animation:bobk .5s ease-in-out infinite}.ant{animation:swayk 1.4s ease-in-out infinite;transform-origin:0 -30px}
+.blink{animation:blinkk 1s steps(1) infinite}@keyframes blinkk{50%{opacity:.2}}
+.reye{animation:eyek 4s infinite;transform-box:fill-box;transform-origin:center}@keyframes eyek{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.rarm{animation:rarmk 15s ease-in-out infinite}@keyframes rarmk{0%,40%{transform:rotate(0)}43%,47%{transform:rotate(150deg)}45%,49%{transform:rotate(110deg)}51%,100%{transform:rotate(0)}}
+.wheel{animation:none}
+@media(prefers-reduced-motion:reduce){.scene *{animation:none!important}}
 .preview{display:flex;justify-content:center;margin:2px 0 4px}
 .preview .avbox{width:150px;background:radial-gradient(circle at 50% 70%,color-mix(in srgb,var(--k3) 30%,var(--k2)),color-mix(in srgb,var(--k2) 22%,var(--k1)));border-radius:20px;overflow:hidden}
 .preview svg{width:100%;height:auto;display:block}
@@ -1269,7 +1322,7 @@ function swatch(cat,it){
   return`<button class="sw ${colored?'col':''} ${on?'on':''} ${owned?'':'lock'}" style="${st}" data-act="pick" data-cat="${cat}" data-id="${it.id}" aria-label="${it.name||it.id}">${label}${owned?'':sl?`<em>⭐ ${it.star}</em>`:`<em>${money(it.cost)}</em>`}</button>`;
 }
 function tabStyle(){
-  return goalBanner()+`<div class="preview"><div class="avbox">${avatar(save.cfg)}</div></div><div class="scenePrev">${chefScene(save.cfg).replace('id="prop"','')}</div>`+
+  return goalBanner()+`<div class="preview"><div class="avbox">${avatar(save.cfg)}</div></div><div class="scenePrev">${chefScene(save.cfg,true).replace('id="prop"','')}</div>`+
     Object.keys(CATS).map(cat=>`<div class="sec">${CATS[cat].label}</div><div class="opts" style="padding-bottom:8px">${CATS[cat].items.map(it=>swatch(cat,it)).join('')}</div>`).join('')+
     `<p class="mut" style="font-size:12px;text-align:center">Ranks add stars to your hat. Earn patches in Badges to pin on your jacket.</p>`;
 }
@@ -1541,38 +1594,81 @@ const ACT={
 function decor(cfg){
   let d='';
   switch(cfg.wall){
-    case'plant':d+=`<path d="M88 0V30" stroke="#3a2a20" stroke-width="2"/><text x="88" y="56" font-size="30" text-anchor="middle">🪴</text>`;break;
+    case'plant':d+=`<g transform="translate(88 0)"><g class="sway big"><path d="M0 0V30" stroke="#3a2a20" stroke-width="2"/><text x="0" y="56" font-size="30" text-anchor="middle">🪴</text></g></g>`;break;
     case'frames':d+=`<text x="84" y="40" font-size="26" text-anchor="middle">🖼️</text><text x="228" y="34" font-size="20" text-anchor="middle">🖼️</text>`;break;
-    case'lights':d+=`<path d="M-20 6Q40 26 100 8T220 8T340 10" fill="none" stroke="#2a1a10" stroke-width="1.6"/>${[10,52,96,140,184,228,272,310].map((x,i)=>`<circle cx="${x}" cy="${i%2?19:15}" r="3.6" fill="${['#ffd23d','#ff7aa8','#7ee6e0','#ffa94d'][i%4]}" stroke="rgba(0,0,0,.3)" stroke-width=".8"/>`).join('')}`;break;
-    case'neon':d+=`<g style="filter:drop-shadow(0 0 4px #ff5fa8)"><rect x="62" y="14" width="46" height="24" rx="8" fill="#241028" stroke="#ff5fa8" stroke-width="2.4"/><text x="85" y="31" font-size="13" font-weight="800" text-anchor="middle" fill="#ff8fc4">OPEN</text></g>`;break;
-    case'trophy':d+=`<path d="M210 58H254" stroke="#3a2a20" stroke-width="4" stroke-linecap="round"/><text x="224" y="56" font-size="18" text-anchor="middle">🏆</text><text x="244" y="56" font-size="16" text-anchor="middle">🥇</text>`;break;
+    case'lights':d+=`<path d="M-20 6Q40 26 100 8T220 8T340 10" fill="none" stroke="#2a1a10" stroke-width="1.6"/>${[10,52,96,140,184,228,272,310].map((x,i)=>`<circle class="tw" style="animation-delay:${(i*.37).toFixed(2)}s" cx="${x}" cy="${i%2?19:15}" r="3.6" fill="${['#ffd23d','#ff7aa8','#7ee6e0','#ffa94d'][i%4]}" stroke="rgba(0,0,0,.3)" stroke-width=".8"/>`).join('')}`;break;
+    case'neon':d+=`<g class="flick" style="filter:drop-shadow(0 0 4px #ff5fa8)"><rect x="62" y="14" width="46" height="24" rx="8" fill="#241028" stroke="#ff5fa8" stroke-width="2.4"/><text x="85" y="31" font-size="13" font-weight="800" text-anchor="middle" fill="#ff8fc4">OPEN</text></g>`;break;
+    case'trophy':d+=`<path d="M210 58H254" stroke="#3a2a20" stroke-width="4" stroke-linecap="round"/><text x="224" y="56" font-size="18" text-anchor="middle">🏆</text><text x="244" y="56" font-size="16" text-anchor="middle">🥇</text><text class="tw" x="232" y="40" font-size="11">✨</text>`;break;
   }
-  const pet={cat:'🐱',dog:'🐶',parrot:'🦜',robot:'🤖'}[cfg.pet];
-  if(pet)d+=`<text class="pet" x="240" y="119" font-size="26" text-anchor="middle">${pet}</text>`;
   return d;
 }
-function chefScene(cfg){
+/* ----- animated kitchen pets (drawn in front of the chef) ----- */
+function critter(o){
+  const out='#5a2f10',leg=(hx,cls,col)=>`<g transform="translate(${hx} -9)"><g class="${cls}"><rect x="-2.2" y="0" width="4.4" height="9.4" rx="2.2" fill="${col}" stroke="${out}" stroke-width="1.2"/></g></g>`;
+  const head=o.dog
+   ?`<g transform="translate(-20 -22)"><ellipse cx="3" cy="-1" rx="4" ry="8" fill="${o.dark}" stroke="${out}" stroke-width="1.3" transform="rotate(14 3 -1)"/><circle r="9" fill="${o.fur}" stroke="${out}" stroke-width="1.5"/><ellipse cx="-8" cy="3" rx="6.5" ry="4.6" fill="${o.belly}" stroke="${out}" stroke-width="1.3"/><ellipse cx="-13.4" cy="1.4" rx="2.4" ry="1.8" fill="#2a1a10"/><circle cx="-3.5" cy="-2.5" r="2" fill="#2a1a10"/><circle cx="-4" cy="-3.2" r=".7" fill="#fff"/><circle cx="3" cy="-2.5" r="2" fill="#2a1a10"/><path d="M-9 6.5q3 2.4 6 0" stroke="${out}" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="-6" cy="8" rx="2.2" ry="2.8" fill="#ff8fa8" class="tongue"/></g>`
+   :`<g transform="translate(-20 -22)"><path d="M-8.5 -3L-7.5 -13.5L-1 -8ZM1 -8L7.5 -13.5L8.5 -3Z" fill="${o.fur}" stroke="${out}" stroke-width="1.4" stroke-linejoin="round"/><path d="M-7 -5L-6.8 -10.5L-3 -7.5ZM3 -7.5L6.8 -10.5L7 -5Z" fill="#ff9db4"/><circle r="9" fill="${o.fur}" stroke="${out}" stroke-width="1.5"/><path d="M-3 -8.5l.6 3M0 -9l0 3.4M3 -8.5l-.6 3" stroke="${o.dark}" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="-4.4" cy="-1" rx="2" ry="2.7" fill="#2a1a10"/><circle cx="-5" cy="-2" r=".8" fill="#fff"/><ellipse cx="3" cy="-1" rx="2" ry="2.7" fill="#2a1a10"/><circle cx="2.4" cy="-2" r=".8" fill="#fff"/><path d="M-8.6 2.4l1.6 1.2l-1.6 1z" fill="#ff7f9a"/><path d="M-2 4q-2 2.4 -4.6 .8M-2 4q2 2.4 4.6 .8" stroke="${out}" stroke-width="1" fill="none" stroke-linecap="round"/><path d="M-9 3l-9 -2M-9 5l-9 3M8 3l8 -2M8 5l8 3" stroke="rgba(60,30,10,.55)" stroke-width=".8" stroke-linecap="round"/><ellipse cx="-5.5" cy="4" rx="2.2" ry="1.2" fill="#ff9db4" opacity=".55"/></g>`;
+  const tail=o.dog
+   ?`<g transform="translate(17 -19)"><g class="wag"><path d="M0 0Q8 -4 8 -15" fill="none" stroke="${o.fur}" stroke-width="5.4" stroke-linecap="round"/></g></g>`
+   :`<g transform="translate(15 -17)"><g class="tailsw"><path d="M0 0Q17 0 15 -15Q14 -22 8 -20" fill="none" stroke="${out}" stroke-width="7" stroke-linecap="round"/><path d="M0 0Q17 0 15 -15Q14 -22 8 -20" fill="none" stroke="${o.fur}" stroke-width="4.6" stroke-linecap="round"/></g></g>`;
+  const rx=o.dog?19:17,ry=o.dog?10.5:9.5,sw=o.dog?'dog':'';
+  return`<g class="bob">${tail}
+    <g class="walkset">${leg(-11,'lgB',o.dark)}${leg(10,'lgA',o.dark)}</g><g class="standset">${leg(-11,'',o.dark)}${leg(10,'',o.dark)}</g>
+    <ellipse cx="0" cy="-14" rx="${rx}" ry="${ry}" fill="${o.fur}" stroke="${out}" stroke-width="1.6"/><ellipse cx="-1" cy="-8.6" rx="${rx-6}" ry="4" fill="${o.belly}" opacity=".85"/>
+    ${o.dog?`<ellipse cx="4" cy="-20" rx="9" ry="4.4" fill="${o.dark}" opacity=".45"/>`:`<path d="M-6 -22.5l1 6M0 -23.5l0 7M6 -22.5l-1 6" stroke="${o.dark}" stroke-width="2" stroke-linecap="round"/>`}
+    <g class="walkset">${leg(-8,'lgA',o.fur)}${leg(13,'lgB',o.fur)}</g><g class="standset">${leg(13,'',o.fur)}<g class="${sw}paw">${leg(-8,'',o.fur)}</g></g>
+    ${head}</g>`;
+}
+function petLayer(cfg){
+  switch(cfg.pet){
+    case'cat':return`<g transform="translate(121 120)"><g class="mug"><path d="M7 -9q6 0 6 4.5t-6 4.5" fill="none" stroke="#5a3a24" stroke-width="2.2"/><path d="M-7 -12h14v9q0 3 -3 3h-8q-3 0 -3 -3z" fill="#fff6e4" stroke="#5a3a24" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="0" cy="-12" rx="7" ry="2" fill="#7a4a2a" stroke="#5a3a24" stroke-width="1.2"/><path class="mugst" d="M-2 -15q-3 -4 0 -7M2 -15q-3 -4 0 -7" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".6"/></g></g>
+      <g transform="translate(0 122)"><g class="catwalk">${critter({fur:'#f2a54a',dark:'#c9742a',belly:'#ffe2b8'})}</g></g>`;
+    case'dog':return`<g transform="translate(0 122)"><g class="dogwalk"><g transform="scale(-1 1)">${critter({dog:1,fur:'#dfa968',dark:'#8a5a2e',belly:'#f7dcae'})}</g><text class="dogheart" x="20" y="-44" font-size="13" text-anchor="middle">❤️</text><text class="dogheart d2" x="34" y="-36" font-size="9" text-anchor="middle">❤️</text></g></g>`;
+    case'parrot':return`<g transform="translate(244 92)"><path d="M-22 0H22" stroke="#7a4a24" stroke-width="4" stroke-linecap="round"/><path d="M-22 -1H22" stroke="#a8703a" stroke-width="1.4" stroke-linecap="round"/>
+      <g class="parhop"><g class="tailf"><path d="M2 -8L12 14L5 12L0 16Z" fill="#e0483a" stroke="#5a1a10" stroke-width="1.2" stroke-linejoin="round" transform="translate(-1 -2)"/></g>
+      <ellipse cx="0" cy="-14" rx="8" ry="12" fill="#3fbf6a" stroke="#1f6a3a" stroke-width="1.6"/><ellipse cx="-1" cy="-10" rx="4.6" ry="7" fill="#c4f2cf" opacity=".75"/>
+      <g transform="translate(3 -17)"><g class="wingf"><path d="M0 0Q12 6 8 20Q0 16 -3 4Z" fill="#2c9a55" stroke="#1f6a3a" stroke-width="1.4" stroke-linejoin="round"/><path d="M2 8Q8 11 7 17" stroke="#3a7de0" stroke-width="2" fill="none" stroke-linecap="round"/></g></g>
+      <g class="parhead" transform="translate(-1 -27)"><circle r="7" fill="#3fbf6a" stroke="#1f6a3a" stroke-width="1.6"/><path d="M-5 -5Q0 -12 5 -5Z" fill="#e0483a" stroke="#5a1a10" stroke-width="1"/><circle cx="-2.4" cy="-1" r="2.4" fill="#fff" stroke="#1f6a3a" stroke-width="1"/><circle cx="-2.8" cy="-1" r="1.2" fill="#222"/><path d="M-6 1Q-13 1 -11 8Q-8 6 -5 6Z" fill="#ffb02e" stroke="#8a5a10" stroke-width="1.2" stroke-linejoin="round"/></g>
+      <path d="M-3 -2V0M3 -2V0" stroke="#d98a38" stroke-width="2" stroke-linecap="round"/></g>
+      <text class="note" x="-14" y="-34" font-size="12" fill="#ffe27a">♪</text><text class="note n2" x="-22" y="-26" font-size="10" fill="#9fe0ff">♫</text></g>`;
+    case'robot':return`<g transform="translate(0 121)"><g class="robopatrol"><g class="robobob">
+      <g class="ant"><path d="M0 -38V-30" stroke="#5a6070" stroke-width="2.4"/><circle cx="0" cy="-40" r="3.2" fill="#ff5a5a" class="blink"/></g>
+      <rect x="-9" y="-31" width="18" height="12" rx="5" fill="#cfd5e4" stroke="#3a4050" stroke-width="1.6"/><rect x="-6.5" y="-28.5" width="13" height="6.2" rx="3" fill="#1c2a3c"/><ellipse class="reye" cx="-2.6" cy="-25.4" rx="1.6" ry="1.8" fill="#6fe3ff"/><ellipse class="reye" cx="3" cy="-25.4" rx="1.6" ry="1.8" fill="#6fe3ff"/>
+      <rect x="-11" y="-18" width="22" height="14" rx="5" fill="#aab2c6" stroke="#3a4050" stroke-width="1.6"/><rect x="-6" y="-15" width="12" height="5" rx="2" fill="#6fe39a"/><circle cx="3" cy="-12.5" r="1.3" fill="#ff7a5a"/>
+      <g transform="translate(11 -15)"><g class="rarm"><rect x="-1.8" y="0" width="3.6" height="10" rx="1.8" fill="#8a92a8" stroke="#3a4050" stroke-width="1.2"/><circle cy="11" r="2.6" fill="#cfd5e4" stroke="#3a4050" stroke-width="1.2"/></g></g>
+      <circle cx="-6" cy="-2.6" r="4.2" fill="#3a4050"/><circle cx="6" cy="-2.6" r="4.2" fill="#3a4050"/><g class="wheel"><path d="M-6 -2.6h0M-8.6 -2.6h5.2M6 -2.6h0M3.4 -2.6h5.2" stroke="#9aa3b8" stroke-width="1.2"/></g></g></g></g>`;
+  }
+  return'';
+}
+function chefScene(cfg,tall){
   const jc=colOf(cfg.jacket),sk=(SKINS.find(s=>s.id===cfg.skin)||SKINS[1]).c,ln='rgba(40,20,10,.34)';
   const arm=(cls,x,hold)=>`<g transform="translate(${x} 106)"><g class="arm ${cls}"><rect x="-8" y="-2" width="16" height="28" rx="8" fill="${jc}" stroke="${ln}" stroke-width="2"/><circle cx="0" cy="29" r="8.6" fill="${sk}" stroke="${ln}" stroke-width="1.6"/><ellipse cx="-2.5" cy="26" rx="3" ry="2" fill="rgba(255,255,255,.35)"/>${hold?'<text id="hold" x="2" y="50" font-size="22" text-anchor="middle"></text>':''}</g></g>`;
-  return`<svg viewBox="0 0 320 140" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
+  return`<svg class="scene" viewBox="${tall?'0 -105 320 245':'0 0 320 140'}" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--wall1)"/><stop offset="1" style="stop-color:var(--wall2)"/></linearGradient>
     <linearGradient id="ctr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ctr1)"/><stop offset=".12" style="stop-color:var(--ctr2)"/><stop offset="1" style="stop-color:var(--ctr3)"/></linearGradient>
     <pattern id="tiles" width="32" height="22" patternUnits="userSpaceOnUse"><path d="M0 .5H32M0 11.5H32M16 .5V11.5M0 11.5V22M32 11.5V22" stroke="rgba(255,255,255,.08)" stroke-width="1.2" fill="none"/></pattern>
     <radialGradient id="lamp" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".5"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
   </defs>
-  <rect x="-600" width="1520" height="140" fill="url(#wall)"/><rect x="-600" width="1520" height="140" fill="url(#tiles)"/>
+  <rect x="-600" width="1520" height="140" fill="url(#wall)"/>${tall?'<rect x="-600" y="-200" width="1520" height="200" style="fill:var(--wall1)"/><rect x="-600" y="-200" width="1520" height="200" fill="url(#tiles)"/>':''}<rect x="-600" width="1520" height="140" fill="url(#tiles)"/>
   <rect x="116" y="10" width="88" height="64" rx="10" fill="#9fd3ee" stroke="#4a3426" stroke-width="3"/><path d="M116 42H204M160 10V74" stroke="#4a3426" stroke-width="3"/><path d="M122 18L150 18L126 50Z" fill="#fff" opacity=".28"/>
-  <rect x="-600" width="1520" height="140" fill="url(#lamp)"/>
-  <g stroke="#3a2a20" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M18 8V22M36 8V26M54 8V20"/></g>
-  <g><circle cx="18" cy="28" r="6" fill="#c9ccd4" stroke="#3a2a20" stroke-width="1.6"/><path d="M33 26h6v14a3 3 0 0 1-6 0z" fill="#e0a44b" stroke="#3a2a20" stroke-width="1.6"/><path d="M54 22l5 10h-10z" fill="#c9ccd4" stroke="#3a2a20" stroke-width="1.6"/></g>
+  <clipPath id="winclip"><rect x="119" y="13" width="82" height="58" rx="7"/></clipPath><g clip-path="url(#winclip)"><g class="cloud"><ellipse cx="0" cy="26" rx="15" ry="6" fill="#fff" opacity=".85"/><ellipse cx="-8" cy="23" rx="8" ry="6" fill="#fff" opacity=".85"/><ellipse cx="8" cy="22" rx="9" ry="7" fill="#fff" opacity=".85"/></g><g class="cloud c2"><ellipse cx="0" cy="52" rx="11" ry="4.5" fill="#fff" opacity=".6"/><ellipse cx="6" cy="49" rx="6" ry="4.5" fill="#fff" opacity=".6"/></g></g>
+  <rect class="lampglow" x="-600" width="1520" height="140" fill="url(#lamp)"/>
+  <g class="rack" stroke-linecap="round">
+    <g transform="translate(18 8)"><g class="sway"><path d="M0 0V14" stroke="#3a2a20" stroke-width="2.2" fill="none"/><circle cx="0" cy="20" r="6" fill="#c9ccd4" stroke="#3a2a20" stroke-width="1.6"/></g></g>
+    <g transform="translate(36 8)"><g class="sway s2"><path d="M0 0V18" stroke="#3a2a20" stroke-width="2.2" fill="none"/><path d="M-3 18h6v14a3 3 0 0 1-6 0z" fill="#e0a44b" stroke="#3a2a20" stroke-width="1.6"/></g></g>
+    <g transform="translate(54 8)"><g class="sway s3"><path d="M0 0V12" stroke="#3a2a20" stroke-width="2.2" fill="none"/><path d="M0 14l5 10h-10z" fill="#c9ccd4" stroke="#3a2a20" stroke-width="1.6" stroke-linejoin="round"/></g></g>
+  </g>
   <g transform="translate(250 22)"><path d="M0 22h50" stroke="#3a2a20" stroke-width="4" stroke-linecap="round"/><ellipse cx="14" cy="14" rx="9" ry="8" fill="#e06a4a" stroke="#3a2a20" stroke-width="1.6"/><ellipse cx="36" cy="15" rx="8" ry="7" fill="#7cc46a" stroke="#3a2a20" stroke-width="1.6"/><path d="M12 4q2 -4 6 -2M34 6q2 -4 6 -2" stroke="#3a7a2a" stroke-width="2" fill="none" stroke-linecap="round"/></g>
   ${decor(cfg)}
   <g transform="translate(100 0)"><g class="chef">${avatarInner(cfg)}</g></g>
   <rect x="-600" y="120" width="1520" height="20" fill="url(#ctr)"/><rect x="-600" y="120" width="1520" height="3.5" fill="#fff" opacity=".6"/>
   <g stroke="#2a1a10" stroke-width="1.6" stroke-linejoin="round"><path d="M24 120v-14q0-6 6-6h18q6 0 6 6v14z" fill="#c8ccd6"/><rect x="22" y="97" width="34" height="6" rx="3" fill="#aeb3c0"/><path d="M66 120q-2 -12 8 -12q10 0 8 12z" fill="#e8d6b4"/><path d="M236 120v-8q0-4 4-4h22q4 0 4 4v8z" fill="#d94a3d"/><rect x="266" y="104" width="26" height="16" rx="4" fill="#fff6e4"/><circle cx="279" cy="112" r="5" fill="#7cc46a"/></g>
+  <g class="potsteam" fill="#fff"><circle cx="36" cy="94" r="3.6"/><circle cx="42" cy="94" r="3" style="animation-delay:.9s"/><circle cx="39" cy="94" r="2.6" style="animation-delay:1.7s"/></g>
+  ${tall?'<g>'+[70,160,250].map((x,i)=>`<g transform="translate(${x} -105)"><g class="sway pend" style="animation-delay:${i*.7}s"><path d="M0 0V44" stroke="#3a2a20" stroke-width="2"/><path d="M-15 62Q-15 44 0 44Q15 44 15 62Z" fill="#d9dde8" stroke="#3a2a20" stroke-width="1.8"/><ellipse cx="0" cy="63" rx="15" ry="3" fill="#ffe9a8"/><path d="M-15 64L-34 100H34L15 64Z" fill="#ffe9a8" opacity=".16"/></g></g>`).join('')+'</g>':''}
   <text id="prop" x="160" y="118" font-size="30" text-anchor="middle"></text>
   <g class="arms">${arm('armL',130,false)}${arm('armR',190,true)}</g>
+  ${petLayer(cfg)}
   </svg>`;
 }
 /* ----- cartoon station tools (inline SVG, shared gradients live in #gdefs) ----- */
