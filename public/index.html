@@ -1724,7 +1724,7 @@ if(window.visualViewport)window.visualViewport.addEventListener('resize',fitSoon
 let forceGT=false;
 function startShift(rec,day){
   const n=save.shifts;
-  const len=rec?0:90+Math.min(60,n*5);
+  const len=rec?0:90;
   G={t:len,len,clock:0,stat:newStat(),spawn:0.4,spawned:0,orders:[],stations:[],oid:1,served:0,failed:0,burns:0,earned:0,combo:0,best:0,fast:0,paused:false,over:false,last:false,lastDish:'',porterT:0,startRank:rankIdx(),revenue:0,penalties:0,gourmet:0,daily:rec?{rec,day:day||localDay(),pen:0}:null};
   gameEl.classList.toggle('daily',!!rec);
   hub.hidden=true;gameEl.hidden=false;
