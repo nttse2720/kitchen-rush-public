@@ -1056,7 +1056,7 @@ const COLORS=[
 const HATS=[{id:'toque',name:'Toque',cost:0},{id:'cap',name:'Cap',cost:40},{id:'beanie',name:'Beanie',cost:40},{id:'bandana',name:'Bandana',cost:50},{id:'tall',name:'Tall Toque',cost:250},{id:'crown',name:'Crown',cost:600},{id:'party',name:'Party Hat',cost:500},{id:'wizard',name:'Wizard Hat',cost:1200},{id:'halo',name:'Halo',cost:2000,star:2}];
 const ACCS=[{id:'none',name:'None',cost:0},{id:'glasses',name:'Glasses',cost:40},{id:'mustache',name:'Mustache',cost:50},{id:'goatee',name:'Goatee',cost:50},{id:'shades',name:'Shades',cost:60},{id:'eyepatch',name:'Eyepatch',cost:90},{id:'monocle',name:'Monocle',cost:120},{id:'bowtie',name:'Bow Tie',cost:300},{id:'headset',name:'Headset',cost:600},{id:'sparkle',name:'Sparkles',cost:800,star:1}];
 const APRONS=[{id:'none',c:'',name:'None',cost:0},...COLORS];
-const WALLS=[{id:'none',name:'None',cost:0},{id:'plant',name:'🪴 Plant',cost:300},{id:'frames',name:'🖼️ Frames',cost:400},{id:'lights',name:'💡 Fairy lights',cost:700},{id:'neon',name:'Neon sign',cost:1500,star:1},{id:'trophy',name:'🏆 Trophy shelf',cost:3000,star:3}];
+const WALLS=[{id:'none',name:'None',cost:0},{id:'plant',name:'🪴 Plant',cost:300},{id:'frames',name:'🖼️ Frames',cost:400},{id:'lights',name:'💡 Fairy lights',cost:700},{id:'neon',name:'Neon name sign',cost:1500,star:1},{id:'trophy',name:'🏆 Trophy shelf',cost:3000,star:3}];
 const PETS=[{id:'none',name:'None',cost:0},{id:'cat',name:'🐱 Cat',cost:600},{id:'dog',name:'🐶 Dog',cost:600},{id:'parrot',name:'🦜 Parrot',cost:900},{id:'robot',name:'🤖 Robo-pal',cost:2500,star:2}];
 const CATS={
   skin:{label:'Skin tone',items:SKINS},hair:{label:'Hair color',items:HAIRS},hat:{label:'Hat style',items:HATS},
@@ -1591,13 +1591,19 @@ const ACT={
   saute:['flip','🍳',''],sear:['flip','🥩',''],fry:['flip','🍟',''],grill:['flip','🥩',''],flip:['flip','🍳',''],shake:['flip','🍟',''],
   bake:['lift','♨️',''],roast:['lift','🍗',''],rotate:['lift','🔄','']
 };
-function decor(cfg){
+function decor(cfg,tall){
   let d='';
   switch(cfg.wall){
     case'plant':d+=`<g transform="translate(88 0)"><g class="sway big"><path d="M0 0V30" stroke="#3a2a20" stroke-width="2"/><text x="0" y="56" font-size="30" text-anchor="middle">🪴</text></g></g>`;break;
     case'frames':d+=`<text x="84" y="40" font-size="26" text-anchor="middle">🖼️</text><text x="228" y="34" font-size="20" text-anchor="middle">🖼️</text>`;break;
     case'lights':d+=`<path d="M-20 6Q40 26 100 8T220 8T340 10" fill="none" stroke="#2a1a10" stroke-width="1.6"/>${[10,52,96,140,184,228,272,310].map((x,i)=>`<circle class="tw" style="animation-delay:${(i*.37).toFixed(2)}s" cx="${x}" cy="${i%2?19:15}" r="3.6" fill="${['#ffd23d','#ff7aa8','#7ee6e0','#ffa94d'][i%4]}" stroke="rgba(0,0,0,.3)" stroke-width=".8"/>`).join('')}`;break;
-    case'neon':d+=`<g class="flick" style="filter:drop-shadow(0 0 4px #ff5fa8)"><rect x="62" y="14" width="46" height="24" rx="8" fill="#241028" stroke="#ff5fa8" stroke-width="2.4"/><text x="85" y="31" font-size="13" font-weight="800" text-anchor="middle" fill="#ff8fc4">OPEN</text></g>`;break;
+    case'neon':{
+      const nm=((typeof acct!=='undefined'&&acct.name)||'OPEN').toUpperCase().slice(0,18);
+      /* style preview: a big sign in the empty wall above the chef; in the game strip: a compact one in the right corner */
+      const big=!!tall,H=big?50:22,Y=big?-88:3,maxT=big?262:100,cx=big?160:258,
+        fs=Math.min(big?36:13,Math.max(big?16:7,Math.floor(maxT/(nm.length*.74)))),
+        tw=Math.round(nm.length*fs*.74),w=Math.min(big?296:118,Math.max(big?120:52,tw+(big?40:16)));
+      d+=`<g class="flick"><path d="M${cx-w/2+18} ${Y-14}V${Y+2}M${cx+w/2-18} ${Y-14}V${Y+2}" stroke="#3a2a20" stroke-width="2"/><g style="filter:drop-shadow(0 0 ${big?7:3}px #ff3f9a) drop-shadow(0 0 ${big?16:6}px rgba(255,63,154,.55))"><rect x="${cx-w/2}" y="${Y}" width="${w}" height="${H}" rx="${H/3}" fill="#1c0b22" stroke="#ff4fa6" stroke-width="${big?3.4:2}"/><rect x="${cx-w/2+4}" y="${Y+4}" width="${w-8}" height="${H-8}" rx="${H/4}" fill="none" stroke="#ff9fd0" stroke-width="1" opacity=".5"/><text x="${cx}" y="${Y+H/2+fs*.36}" font-size="${fs}" font-weight="800" font-family="Fredoka,system-ui,sans-serif" letter-spacing="1" text-anchor="middle" fill="#ffd3ea" stroke="#ff4fa6" stroke-width=".9" paint-order="stroke">${esc(nm)}</text></g></g>`;break}
     case'trophy':d+=`<path d="M210 58H254" stroke="#3a2a20" stroke-width="4" stroke-linecap="round"/><text x="224" y="56" font-size="18" text-anchor="middle">🏆</text><text x="244" y="56" font-size="16" text-anchor="middle">🥇</text><text class="tw" x="232" y="40" font-size="11">✨</text>`;break;
   }
   return d;
@@ -1660,12 +1666,12 @@ function chefScene(cfg,tall){
     <g transform="translate(54 8)"><g class="sway s3"><path d="M0 0V12" stroke="#3a2a20" stroke-width="2.2" fill="none"/><path d="M0 14l5 10h-10z" fill="#c9ccd4" stroke="#3a2a20" stroke-width="1.6" stroke-linejoin="round"/></g></g>
   </g>
   <g transform="translate(250 22)"><path d="M0 22h50" stroke="#3a2a20" stroke-width="4" stroke-linecap="round"/><ellipse cx="14" cy="14" rx="9" ry="8" fill="#e06a4a" stroke="#3a2a20" stroke-width="1.6"/><ellipse cx="36" cy="15" rx="8" ry="7" fill="#7cc46a" stroke="#3a2a20" stroke-width="1.6"/><path d="M12 4q2 -4 6 -2M34 6q2 -4 6 -2" stroke="#3a7a2a" stroke-width="2" fill="none" stroke-linecap="round"/></g>
-  ${decor(cfg)}
+  ${decor(cfg,tall)}
   <g transform="translate(100 0)"><g class="chef">${avatarInner(cfg)}</g></g>
   <rect x="-600" y="120" width="1520" height="20" fill="url(#ctr)"/><rect x="-600" y="120" width="1520" height="3.5" fill="#fff" opacity=".6"/>
   <g stroke="#2a1a10" stroke-width="1.6" stroke-linejoin="round"><path d="M24 120v-14q0-6 6-6h18q6 0 6 6v14z" fill="#c8ccd6"/><rect x="22" y="97" width="34" height="6" rx="3" fill="#aeb3c0"/><path d="M66 120q-2 -12 8 -12q10 0 8 12z" fill="#e8d6b4"/><path d="M236 120v-8q0-4 4-4h22q4 0 4 4v8z" fill="#d94a3d"/><rect x="266" y="104" width="26" height="16" rx="4" fill="#fff6e4"/><circle cx="279" cy="112" r="5" fill="#7cc46a"/></g>
   <g class="potsteam" fill="#fff"><circle cx="36" cy="94" r="3.6"/><circle cx="42" cy="94" r="3" style="animation-delay:.9s"/><circle cx="39" cy="94" r="2.6" style="animation-delay:1.7s"/></g>
-  ${tall?'<g>'+[70,160,250].map((x,i)=>`<g transform="translate(${x} -105)"><g class="sway pend" style="animation-delay:${i*.7}s"><path d="M0 0V44" stroke="#3a2a20" stroke-width="2"/><path d="M-15 62Q-15 44 0 44Q15 44 15 62Z" fill="#d9dde8" stroke="#3a2a20" stroke-width="1.8"/><ellipse cx="0" cy="63" rx="15" ry="3" fill="#ffe9a8"/><path d="M-15 64L-34 100H34L15 64Z" fill="#ffe9a8" opacity=".16"/></g></g>`).join('')+'</g>':''}
+  ${tall?'<g>'+(cfg.wall==='neon'?[]:[70,160,250]).map((x,i)=>`<g transform="translate(${x} -105)"><g class="sway pend" style="animation-delay:${i*.7}s"><path d="M0 0V44" stroke="#3a2a20" stroke-width="2"/><path d="M-15 62Q-15 44 0 44Q15 44 15 62Z" fill="#d9dde8" stroke="#3a2a20" stroke-width="1.8"/><ellipse cx="0" cy="63" rx="15" ry="3" fill="#ffe9a8"/><path d="M-15 64L-34 100H34L15 64Z" fill="#ffe9a8" opacity=".16"/></g></g>`).join('')+'</g>':''}
   <text id="prop" x="160" y="118" font-size="30" text-anchor="middle"></text>
   <g class="arms">${arm('armL',130,false)}${arm('armR',190,true)}</g>
   ${petLayer(cfg)}
