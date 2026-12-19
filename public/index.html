@@ -353,6 +353,10 @@ details li{margin:3px 0}
 .circring{position:fixed;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;pointer-events:none;z-index:55;background:conic-gradient(#6fe39a calc(var(--p,0)*360deg),rgba(255,255,255,.14) 0);-webkit-mask:radial-gradient(circle,transparent 54%,#000 56%);mask:radial-gradient(circle,transparent 54%,#000 56%)}
 .circring.pop{transform:scale(1.25);transition:transform .15s}
 .st[data-circ]::after{content:'↻';position:absolute;right:6px;top:4px;font-size:16px;color:#6fe39a;animation:circspin 1.6s linear infinite;pointer-events:none}
+.st[data-circ="swipe"]::after{content:"↔";animation:swipebob .8s ease-in-out infinite}
+.st[data-circ="press"]::after{content:"👇";animation:shakebob 1.2s ease-in-out infinite}
+.st.pressing{transform:scale(.95);filter:brightness(1.18);transition:transform .25s}
+@keyframes swipebob{50%{transform:translateX(5px)}}
 .st[data-circ="tap"]::after{content:"👆";animation:shakebob .5s ease-in-out infinite}
 .st.tapped{transform:scale(.96)}
 .st[data-circ="shake"]::after{content:'↕';animation:shakebob .7s ease-in-out infinite}
@@ -1479,7 +1483,7 @@ function showHelp(){
   <ul>
   <li><b>Orders</b> arrive on the rail. ${TOUCH?'Press an ingredient briefly, then tap a free station (or just tap it to send it to one).':'Tap an ingredient on an order to send it to a free station.'}</li>
   <li><b>🔪 Chopping:</b> tap the board over and over.</li>
-  ${TOUCH?'<li><b>Prep &amp; cooking:</b> glowing action tiles appear at the bottom, like <b>whisk</b> or <b>sear</b>. <i>Hold</i> a tile, then tap the station that is asking for it. For <b>stir</b> and <b>whisk</b> you can also <b>draw circles</b> on the station.</li>':'<li><b>Prep &amp; cooking:</b> <i>type</i> the glowing command, like <b>whisk</b> or <b>sear</b>. Typing auto-sends when the word is right.</li>'}
+  ${TOUCH?'<li><b>Prep &amp; cooking:</b> glowing action tiles appear at the bottom, like <b>whisk</b> or <b>sear</b>. Tap a tile, then tap the station that is asking for it. Or skip the tile and use a <b>gesture right on the station</b>: draw a circle, wiggle up and down, swipe sideways, tap, or press and hold. The little icon on the station shows which.</li>':'<li><b>Prep &amp; cooking:</b> <i>type</i> the glowing command, like <b>whisk</b> or <b>sear</b>. Typing auto-sends when the word is right.</li>'}
   <li><b>Tend:</b> some pans need a second command (<b>flip</b>, <b>stir</b>…) halfway or they scorch.</li>
   <li><b>✅ Ready:</b> tap the station ${TOUCH?'':'(or type <b>take</b>) '}before it burns. Burnt food must be binned (tap the station) and that ingredient starts over.</li>
   <li><b>Plate:</b> when every part is ready, ${TOUCH?'tap the finished order, then tap the serving window':'type the plating word on the order'}. Food left sitting goes cold and must be redone.</li>
@@ -1559,7 +1563,7 @@ function startGameTour(){
     {icon:'🥬',sel:'#rail .chip',title:'Start an ingredient',text:TOUCH?'<b>Press</b> an ingredient briefly, then <b>tap</b> a free station, or just tap it to send it to one. Icons on the right show what it needs (🔪 chop, 🔥 cook).':'<b>Tap</b> an ingredient to send it to a free station. Icons on the right show what it needs (🔪 chop, 🔥 cook).'},
     {icon:'🍳',sel:'#stations',title:'Stations',text:'This is your kitchen. <b>Cutting boards</b> chop, <b>stoves, pots, ovens, grills and fryers</b> cook. Each station handles one ingredient at a time.'},
     {icon:'🔪',sel:stOf('board'),title:'Chopping',text:'Chopped ingredients land on a cutting board. <b>Tap the board</b> again and again until the counter is full.'},
-    {icon:'👆',sel:'.cmdbar',title:'Prep and cooking actions',text:TOUCH?'When a station needs an action like <b>whisk</b> or <b>sear</b>, a glowing tile appears here. <b>Tap the tile, then tap that station.</b> For stir and whisk, <b>draw circles</b> on it; for shake, <b>wiggle up and down</b>.':'When a station needs an action like <b>whisk</b> or <b>sear</b>, it glows here. <b>Type the word</b> and press Enter.'},
+    {icon:'👆',sel:'.cmdbar',title:'Prep and cooking actions',text:TOUCH?'When a station needs an action like <b>whisk</b> or <b>sear</b>, a glowing tile appears here. <b>Tap the tile, then tap that station.</b> Or use a gesture right on the station: <b>draw a circle</b>, <b>wiggle up and down</b>, <b>swipe sideways</b>, <b>tap</b> or <b>press and hold</b>. The icon on the station shows which.':'When a station needs an action like <b>whisk</b> or <b>sear</b>, it glows here. <b>Type the word</b> and press Enter.'},
     {icon:'🔥',sel:'#stations',title:'Do not burn it!',text:'Cooking food shows a progress bar. Some pans also need a <b>tend</b> (flip, stir…) halfway. When the station says <b>READY</b>, tap it'+(TOUCH?'':' (or type <b>take</b>)')+' right away. Burnt food must be thrown out and restarted.'},
     {icon:'🍽️',sel:'#rail .tk',title:'Plate and serve',text:'When every part of an order is ready, '+(TOUCH?'<b>tap the order, then tap the 🛎️ serving window</b>':'<b>type the plating word</b>')+' to serve it. Do it quickly, because food left waiting goes <b>cold</b>.'},
     {icon:'💰',title:'You are ready!',text:'Quick, clean orders earn the biggest tips. Good luck, chef!',cta:"Let's cook!"},
@@ -1582,7 +1586,7 @@ const gameEl=$('#game'),rail=$('#rail'),stationsEl=$('#stations'),inp=$('#cmd'),
 const TOUCH=(()=>{const q=new URLSearchParams(location.search).get('input');if(q==='touch')return true;if(q==='type')return false;
   try{return matchMedia('(pointer:coarse)').matches&&navigator.maxTouchPoints>0}catch(e){return false}})();
 document.documentElement.classList.toggle('touch',TOUCH);
-if(TOUCH){const h=$('#hint');if(h)h.textContent='Tap a glowing action, then tap its station · circle to stir/whisk · wiggle to shake · tap 🔪 to chop';inp.readOnly=true;inp.tabIndex=-1;inp.setAttribute('inputmode','none')}
+if(TOUCH){const h=$('#hint');if(h)h.textContent='Tap a glowing action, then tap its station · or use the gesture icon on a station · tap 🔪 to chop';inp.readOnly=true;inp.tabIndex=-1;inp.setAttribute('inputmode','none')}
 const vb=()=>TOUCH?'tap':'type';
 let G=null,raf=0,lastT=0;
 const lv=id=>G&&G.daily?UPGMAX(id):(save.lv[id]||0);
@@ -2137,13 +2141,24 @@ document.addEventListener('pointerdown',e=>{
 /* circle gesture: stir and whisk can be drawn on the station itself. Very lenient: any loose circle, either direction,
    about two thirds of a turn counts, and keep circling to repeat. */
 const CIRC=new Set(['stir','whisk']);
-const gestOf=cmd=>cmd==='shake'?'shake':cmd==='mash'?'tap':(cmd==='rotate'||(ACT[cmd]&&CIRC.has(ACT[cmd][0])))?'circ':'';
-const verbOf=cmd=>({circ:'↻ Circle',shake:'↕ Shake',tap:'👆 Tap'}[gestOf(cmd)]||'Place');
+const GEST={shake:['shake','saute','knead','stack'],tap:['mash','mince'],swipe:['flip','layer'],press:['sear'],circ:['rotate','assemble','roll']};
+const gestOf=cmd=>{for(const k in GEST)if(GEST[k].includes(cmd))return k;return ACT[cmd]&&CIRC.has(ACT[cmd][0])?'circ':''};
+const verbOf=cmd=>({circ:'↻ Circle',shake:'↕ Shake',tap:'👆 Tap',swipe:'↔ Swipe',press:'👇 Hold'}[gestOf(cmd)]||'Place');
 function circHit(st){return awaiting().find(a=>a.kind==='type'&&a.el===st.el&&gestOf(a.cmd))}
+/* press and hold for a quarter of a second */
+function startPress(e,st){
+  const sx=e.clientX,sy=e.clientY;let fired=false;
+  st.el.classList.add('pressing');
+  const clean=()=>{clearTimeout(tm);st.el.classList.remove('pressing');window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up)};
+  const tm=setTimeout(()=>{fired=true;const h=G&&!G.paused&&!G.over?circHit(st):null;if(h){fireAction(h);buzz(20);renderAll()}},250);
+  const mv=ev=>{if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>24&&!fired)clean()};
+  const up=()=>{const was=fired;clean();if(!was)toast('Press and hold a moment')};
+  window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+}
 function startCircle(e,st){
   const pts=[];let sum=0,path=0,fired=0,lx=e.clientX,ly=e.clientY;
   const ring=document.createElement('div');ring.className='circring';ring.hidden=true;document.body.appendChild(ring);
-  const TURN=3.4,AMP=12,SWINGS=2;let ey=e.clientY,dir=0,swings=0;
+  const TURN=3.4,AMP=12,SWINGS=2,SWIPE=34;let ey=e.clientY,dir=0,swings=0,ox=e.clientX,oy=e.clientY;
   const move=ev=>{
     const x=ev.clientX,y=ev.clientY,d=Math.hypot(x-lx,y-ly);
     if(d<4)return;
@@ -2158,6 +2173,13 @@ function startCircle(e,st){
       if(swings>=SWINGS){swings=0;dir=0;ey=y;const h=circHit(st);fireAction(h);fired++;buzz(12);ring.classList.add('pop');setTimeout(()=>ring.classList.remove('pop'),180);renderAll()}
       return;
     }
+    if(want==='swipe'){
+      const dx=x-ox,dy=y-oy;
+      ring.hidden=false;ring.style.left=x+'px';ring.style.top=y+'px';ring.style.setProperty('--p',Math.min(1,Math.abs(dx)/SWIPE));
+      if(Math.abs(dx)>=SWIPE&&Math.abs(dx)>=Math.abs(dy)*.7){ox=x;oy=y;const h=circHit(st);fireAction(h);fired++;buzz(12);ring.classList.add('pop');setTimeout(()=>ring.classList.remove('pop'),180);renderAll()}
+      return;
+    }
+    if(want!=='circ')return;
     if(pts.length<4)return;
     let cx=0,cy=0;pts.forEach(q=>{cx+=q[0];cy+=q[1]});cx/=pts.length;cy/=pts.length;
     const n=pts.length,a1=Math.atan2(pts[n-2][1]-cy,pts[n-2][0]-cx),a2=Math.atan2(y-cy,x-cx);
@@ -2214,6 +2236,7 @@ stationsEl.addEventListener('pointerdown',e=>{
   if(TOUCH&&circHit(st)){
     const h=circHit(st);
     if(gestOf(h.cmd)==='tap'){fireAction(h);buzz(10);st.el.classList.add('tapped');setTimeout(()=>st.el.classList.remove('tapped'),120);renderAll();return}
+    if(gestOf(h.cmd)==='press'){startPress(e,st);return}
     startCircle(e,st);return}
   tapStation(st);renderAll();focusInput();
 });
