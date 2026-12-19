@@ -330,11 +330,13 @@ details li{margin:3px 0}
 #tray{display:none}
 .cmdrow{display:none}.touch .cmdrow{display:flex;gap:8px;align-items:stretch}
 #passwin{display:none}
-.touch #hint,.touch #tray{display:none}
+.touch #hint,.touch #tray{display:none!important}
 .touch .cmdbar{background:linear-gradient(180deg,#e6f4ff,#a9cdea 60%,#8db6d6);border-top:4px solid #6f98ba;box-shadow:inset 0 3px 0 rgba(255,255,255,.7),0 -6px 14px rgba(0,0,0,.35);padding:6px 10px calc(8px + env(safe-area-inset-bottom))}
 .touch #passwin{display:flex;flex:1;flex-direction:row;align-items:center;justify-content:center;gap:10px;height:54px;border:none;background:transparent;color:#16324a;font:700 17px 'Fredoka',system-ui,sans-serif;pointer-events:none}
 #passwin span{font-size:30px;line-height:1}#passwin small{display:none;font-size:12px;font-weight:600;opacity:.75}
-.touch #passwin small{display:block}
+.touch #passwin small{display:none}
+.touch #passwin{flex-wrap:wrap;text-align:center;line-height:1.1}
+.touch #passwin b{white-space:nowrap}
 .touch #passwin.go small{display:none}
 .cmdbar.hot{animation:passpulse 1s ease-in-out infinite}
 @keyframes passpulse{50%{box-shadow:inset 0 3px 0 rgba(255,255,255,.7),inset 0 0 0 4px #6fe39a,0 -6px 14px rgba(0,0,0,.35)}}
@@ -2214,7 +2216,7 @@ function renderTray(){
   if(!TOUCH)return;
   const hot=!!G&&!G.paused&&!G.over&&G.orders.some(o=>o.ready);
   passwin.classList.toggle('hot',hot);passlbl.classList.toggle('go',hot);
-  const sm=passlbl.querySelector('small');if(sm)sm.textContent=hot?'':'Finished orders go here';
+  
   const bb=passlbl.querySelector('b');if(bb)bb.textContent=hot?'Tap a finished order, then tap here':'Serving window';
   return;
   const aw=G.paused||G.over?[]:awaiting().filter(a=>a.kind==='type'&&!a.plate).sort((a,b)=>a.urg-b.urg);
