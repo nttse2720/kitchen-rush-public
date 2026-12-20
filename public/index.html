@@ -332,6 +332,7 @@ details li{margin:3px 0}
 #tray{display:none}
 .cmdrow{display:none}.touch .cmdrow{display:flex;gap:8px;align-items:stretch}
 #passwin{display:none}
+.touch .cmdbar{display:none!important}
 .touch #hint,.touch #tray{display:none!important}
 .touch .cmdbar{background:linear-gradient(180deg,#e6f4ff,#a9cdea 60%,#8db6d6);border-top:4px solid #6f98ba;box-shadow:inset 0 3px 0 rgba(255,255,255,.7),0 -6px 14px rgba(0,0,0,.35);padding:6px 10px calc(8px + env(safe-area-inset-bottom))}
 .touch #passwin{display:flex;flex:1;flex-direction:row;align-items:center;justify-content:center;gap:10px;height:54px;border:none;background:transparent;color:#16324a;font:700 17px 'Fredoka',system-ui,sans-serif;pointer-events:none}
@@ -691,40 +692,6 @@ html.compact #game.tight .tok{padding:3px 9px;font-size:15px;border-width:2px;bo
 /* keep drags away from the iOS edge gestures (home bar swipe, back swipe, control centre) */
 html.compact .cmdbar{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-/* dense rail: with 4+ open orders the tickets shrink to emoji-only so all fit without scrolling */
-#rail.dense{gap:4px!important}
-#rail.dense .tk{flex:1 1 0!important;width:auto!important;min-width:56px!important;padding:4px 3px 3px!important;border-radius:10px!important}
-#rail.dense .tkh{flex-direction:column;gap:0;text-align:center}
-#rail.dense .tke{font-size:24px}
-#rail.dense .tkh b{font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-#rail.dense .tkh small,#rail.dense .asm{display:none}
-#rail.dense .tkh>div{max-width:100%;min-width:0}
-#rail.dense .tbar{margin:3px 0;height:5px}
-#rail.dense .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
-#rail.dense .chip{padding:0!important;min-width:0;overflow:hidden;gap:0!important;justify-content:center;border-width:2px;position:relative}
-#rail.dense .chip .cl,#rail.dense .chip .cs{display:none}
-#rail.dense .chip .ce,#rail.dense .chip svg{width:21px!important;height:21px!important;font-size:17px!important}
-/* more lifelike kitchen motion: weight shift, lagging head, springy arms, squash and stretch */
-.headg{transform-origin:60px 98px;transform-box:view-box;animation:headidle 5.2s ease-in-out infinite}
-@keyframes headidle{0%,100%{transform:rotate(0) translateY(0)}18%{transform:rotate(-2deg) translateY(-1px)}42%{transform:rotate(1.6deg) translateY(.6px)}64%{transform:rotate(-.8deg) translateY(-.8px)}82%{transform:rotate(1.2deg)}}
-.chef{animation:chefbob 3.1s cubic-bezier(.45,0,.55,1) infinite;transform-origin:50% 100%}
-@keyframes chefbob{0%,100%{transform:translateY(0) scale(1,1) rotate(0)}30%{transform:translateY(-2.2px) scale(.992,1.014) rotate(.5deg)}55%{transform:translateY(.4px) scale(1.01,.99) rotate(0)}80%{transform:translateY(-1.2px) scale(.996,1.006) rotate(-.5deg)}}
-.arm{transition:transform .28s cubic-bezier(.34,1.5,.64,1)}
-#stage:not([class*="act-"]) .armL{animation:idleL 4.1s ease-in-out infinite}
-#stage:not([class*="act-"]) .armR{animation:idleR 3.7s ease-in-out infinite}
-@keyframes idleL{0%,100%{transform:rotate(-26deg)}40%{transform:rotate(-23deg)}70%{transform:rotate(-28deg)}}
-@keyframes idleR{0%,100%{transform:rotate(26deg)}35%{transform:rotate(29deg)}75%{transform:rotate(24deg)}}
-.act-chop .headg{animation:nodk .2s ease-in-out infinite alternate}
-@keyframes nodk{from{transform:rotate(0) translateY(0)}to{transform:rotate(3deg) translateY(2px)}}
-.act-stir .headg,.act-whisk .headg{animation:headfocus 1.2s ease-in-out infinite}
-@keyframes headfocus{0%,100%{transform:rotate(2deg) translateY(1px)}50%{transform:rotate(-1deg) translateY(2px)}}
-.act-knead .headg,.act-flip .headg{animation:nodk .28s ease-in-out infinite alternate}
-.act-cheer .headg{animation:headcheer .34s ease-in-out infinite alternate}
-@keyframes headcheer{from{transform:rotate(-5deg) translateY(2px)}to{transform:rotate(6deg) translateY(-3px)}}
-.act-oops .headg{animation:headoops .16s linear infinite}
-@keyframes headoops{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
-.act-lift .headg{animation:none;transform:translateY(-1px) rotate(-2deg)}
-@media(prefers-reduced-motion:reduce){.scene *{animation:none!important}}
 </style>
 </head>
 <body>
@@ -1535,7 +1502,7 @@ function showHelp(){
   ${TOUCH?'<li><b>Prep &amp; cooking:</b> each station that needs an action shows a small icon for the <b>gesture to do right on it</b>: ↻ draw a circle, ↕ wiggle up and down, ↔ swipe sideways, 👆 tap, 👆👆 double tap, 👇 press and hold. The little icon on the station shows which.</li>':'<li><b>Prep &amp; cooking:</b> <i>type</i> the glowing command, like <b>whisk</b> or <b>sear</b>. Typing auto-sends when the word is right.</li>'}
   <li><b>Tend:</b> some pans need a second command (<b>flip</b>, <b>stir</b>…) halfway or they scorch.</li>
   <li><b>✅ Ready:</b> tap the station ${TOUCH?'':'(or type <b>take</b>) '}before it burns. Burnt food must be binned (tap the station) and that ingredient starts over.</li>
-  <li><b>Plate:</b> when every part is ready, ${TOUCH?'tap the finished order, then tap the serving window':'type the plating word on the order'}. Food left sitting goes cold and must be redone.</li>
+  <li><b>Plate:</b> when every part is ready, ${TOUCH?'tap the finished order to serve it':'type the plating word on the order'}. Food left sitting goes cold and must be redone.</li>
   <li>Quicker orders pay bigger tips. Late orders cost you money.</li></ul>`,[{t:'Got it!',fn:()=>{save.seenHelp=true;persist()}}]);
 }
 
@@ -1614,8 +1581,7 @@ function startGameTour(){
     {icon:'🔪',sel:stOf('board'),title:'Chopping',text:'Chopped ingredients land on a cutting board. <b>Tap the board</b> again and again until the counter is full.'},
     {icon:'👆',sel:TOUCH?'#stations':'.cmdbar',title:'Prep and cooking actions',text:TOUCH?'When a station needs an action like <b>whisk</b> or <b>sear</b>, it shows a small icon for the gesture to do <b>right on that station</b>: <b>↻ draw a circle</b>, <b>↕ wiggle up and down</b>, <b>↔ swipe sideways</b>, <b>👆 tap</b>, <b>👆👆 double tap</b> or <b>👇 press and hold</b>.':'When a station needs an action like <b>whisk</b> or <b>sear</b>, it glows here. <b>Type the word</b> and press Enter.'},
     {icon:'🔥',sel:'#stations',title:'Do not burn it!',text:'Cooking food shows a progress bar. Some pans also need a <b>tend</b> (flip, stir…) halfway. When the station says <b>READY</b>, tap it'+(TOUCH?'':' (or type <b>take</b>)')+' right away. Burnt food must be thrown out and restarted.'},
-    {icon:'🍽️',sel:'#rail .tk',title:'Plate and serve',text:'When every part of an order is ready, '+(TOUCH?'<b>tap the order, then tap the 🛎️ serving window</b>':'<b>type the plating word</b>')+' to serve it. Do it quickly, because food left waiting goes <b>cold</b>.'},
-    ...(TOUCH?[{icon:'🛎️',sel:'.cmdbar',title:'The serving window',text:'This bar is the <b>serving window</b>. It pulses when an order is finished: <b>tap the order, then tap this bar</b> to serve it.'}]:[]),
+    {icon:'🍽️',sel:'#rail .tk',title:'Plate and serve',text:'When every part of an order is ready, '+(TOUCH?'<b>tap the order</b> to serve it':'<b>type the plating word</b>')+' to serve it. Do it quickly, because food left waiting goes <b>cold</b>.'},
     {icon:'💰',title:'You are ready!',text:'Quick, clean orders earn the biggest tips. Good luck, chef!',cta:"Let's cook!"},
   ];
   runTour(steps,()=>{save.seenGT=true;persist();if(G){G.paused=false;focusInput()}});
@@ -1897,7 +1863,7 @@ function startShift(rec,day){
   G={t:len,len,clock:0,stat:newStat(),spawn:0.4,spawned:0,orders:[],stations:[],oid:1,served:0,failed:0,burns:0,earned:0,combo:0,best:0,fast:0,paused:false,over:false,last:false,lastDish:'',porterT:0,startRank:rankIdx(),revenue:0,penalties:0,gourmet:0,daily:rec?{rec,day:day||localDay(),pen:0}:null};
   gameEl.classList.toggle('daily',!!rec);
   hub.hidden=true;gameEl.hidden=false;
-  rail.innerHTML='';rail.classList.remove('dense');stationsEl.innerHTML='';
+  rail.innerHTML='';stationsEl.innerHTML='';
   Object.keys(ST).forEach(type=>{
     const c=stCount(type);
     for(let i=0;i<c;i++){
@@ -1940,7 +1906,7 @@ function spawnOrder(dish){
   const d=dish||(mk.length===1?variantOf(DISHES[id]):DISHES[id]),pat=dish?99999:d.patience*1.2*(1+.12*lv('rail'));
   const o={id:G.oid++,d,t0:null,total:pat,left:pat,comps:d.comps.map(c=>({c,step:0,state:'raw',age:0})).concat(d.fin?[{c:d.fin,step:0,state:'raw',age:0,fin:true}]:[]),ready:false,sig:''};
   const el=document.createElement('div');el.className='tk'+(d.daily?' daily':'');
-  el.innerHTML=`<div class="tkh"><span class="tke">${d.e}</span><div><b>${d.name}</b><small>${d.daily?'Daily Challenge':money(d.price)}${d.note?' · '+d.note:''}</small></div></div><div class="tbar"><i class="g"></i></div><div class="chips"></div><div class="asm">${TOUCH?'🛎️ <b>Tap me, then Serve</b>':`Type <b>${d.asm}</b>!`}</div>`;
+  el.innerHTML=`<div class="tkh"><span class="tke">${d.e}</span><div><b>${d.name}</b><small>${d.daily?'Daily Challenge':money(d.price)}${d.note?' · '+d.note:''}</small></div></div><div class="tbar"><i class="g"></i></div><div class="chips"></div><div class="asm">${TOUCH?'🛎️ <b>Tap to serve!</b>':`Type <b>${d.asm}</b>!`}</div>`;
   o.el=el;o.bar=$('.tbar i',el);o.chips=$('.chips',el);
   rail.appendChild(el);G.orders.push(o);G.spawned++;
   sfx.order();
@@ -1958,7 +1924,6 @@ function tick(dt){
     G.t=Math.max(0,G.t-dt);
     if(G.t===0&&!G.last){G.last=true;banner('Last call!')}
     G.spawn-=dt;
-    rail.classList.toggle('dense',TOUCH&&G.orders.length>3);
     if(G.t>0){if(G.orders.length===0)G.spawn=Math.min(G.spawn,1.2);else if(G.orders.length<=1)G.spawn=Math.min(G.spawn,4)}
     if(G.t>0&&G.spawn<=0){
       if(G.orders.length<orderCap()){spawnOrder();G.spawn=spawnGap()}else G.spawn=1.5;
@@ -2023,7 +1988,7 @@ function advance(st){
   st.job=null;comp.step++;
   if(comp.step>=comp.c.steps.length){
     comp.state='done';comp.age=0;sfx.ding();
-    if(o.comps.every(c=>c.fin?c.state==='done':(o.d.fin?c.state==='used':c.state==='done'))){o.ready=true;o.readyAt=G.clock;toast(`${o.d.e} ${o.d.name} is ready — ${TOUCH?'tap the order, then the serving window':'type “'+o.d.asm+'”'}`,'good')}
+    if(o.comps.every(c=>c.fin?c.state==='done':(o.d.fin?c.state==='used':c.state==='done'))){o.ready=true;o.readyAt=G.clock;toast(`${o.d.e} ${o.d.name} is ready — ${TOUCH?'tap the order to serve it':'type “'+o.d.asm+'”'}`,'good')}
   }else comp.state='wait';
 }
 function takeOut(st){
@@ -2310,8 +2275,7 @@ rail.addEventListener('pointerdown',e=>{
     const ro=G.orders.find(x=>x.el===tkt);
     if(ro&&ro.ready){
       e.preventDefault();
-      holdToGrab(e,{instant:true,node:tkt,targets:[passwin],label:'Tap the serving window 🛎️',
-        onPlace:()=>{const h=awaiting().find(a=>a.plate&&a.el===tkt);if(h)fireAction(h)}});
+      const h=awaiting().find(a=>a.plate&&a.el===tkt);if(h){fireAction(h);renderAll()}
       return;
     }
   }
@@ -2322,7 +2286,7 @@ rail.addEventListener('pointerdown',e=>{
     const tapIt=()=>{
       if(comp.state==='raw'||comp.state==='wait'){if(startStep(o,comp))G.stat.actions++}
       else if(comp.state==='work')toast('Already being worked on');
-      else if(comp.state==='done'&&o.ready)toast('Tap the order, then tap the serving window 🛎️');
+      else if(comp.state==='done'&&o.ready)toast('Tap the order to serve it 🛎️');
       renderAll();
     };
     if(!(comp.state==='raw'||comp.state==='wait')){tapIt();return}
@@ -2338,7 +2302,7 @@ rail.addEventListener('pointerdown',e=>{
   }
   if(comp.state==='raw'||comp.state==='wait'){if(startStep(o,comp))G.stat.actions++}
   else if(comp.state==='work')toast('Already being worked on');
-  else if(comp.state==='done'&&o.ready)toast(TOUCH?'Tap the order, then tap the serving window 🛎️':`Type “${o.d.asm}” to plate it!`);
+  else if(comp.state==='done'&&o.ready)toast(TOUCH?'Tap the order to serve it 🛎️':`Type “${o.d.asm}” to plate it!`);
   e.preventDefault();renderAll();focusInput();
 });
 
