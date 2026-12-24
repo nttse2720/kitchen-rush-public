@@ -268,3 +268,41 @@ test('old UTC-dated daily runs are moved to the local play date', async () => {
   assert.ok((await a.json('/api/daily?day=' + dayFor(tz) + '&tz=' + tz)).j.me);
   assert.equal((await a.json('/api/daily/migrate', { method: 'POST', body: { tz } })).j.moved, 0);
 });
+
+test('Sign in with Apple', async () => {
+  const { privateKey } = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']);
+  const pk8 = Buffer.from(await crypto.subtle.exportKey('pkcs8', privateKey)).toString('base64');
+  const pem = `-----BEGIN PRIVATE KEY-----\n${pk8.match(/.{1,64}/g).join('\n')}\n-----END PRIVATE KEY-----`;
+  const off = new Client(env());
+  assert.equal((await off.call('/auth/apple')).status, 503);
+  assert.equal((await off.json('/api/config')).j.apple, false);
+
+  const e = { ...env(), APPLE_CLIENT_ID: 'com.kr.web', APPLE_TEAM_ID: 'TEAM123456', APPLE_KEY_ID: 'KEY1234567', APPLE_PRIVATE_KEY: pem };
+  const c = new Client(e);
+  assert.equal((await c.json('/api/config')).j.apple, true);
+  const s = await c.call('/auth/apple');
+  const loc = new URL(s.headers.get('location'));
+  assert.equal(loc.origin + loc.pathname, 'https://appleid.apple.com/auth/authorize');
+  assert.equal(loc.searchParams.get('client_id'), 'com.kr.web');
+  const state = loc.searchParams.get('state');
+
+  let secret = '';
+  globalThis.fetch = async (u, o) => {
+    if (String(u) === 'https://appleid.apple.com/auth/token') {
+      secret = new URLSearchParams(o.body).get('client_secret');
+      const id_token = ['h', b64u({ iss: 'https://appleid.apple.com', aud: 'com.kr.web', sub: 'apple-user-1', exp: Date.now() / 1000 + 3600 }), 's'].join('.');
+      return new Response(JSON.stringify({ id_token }), { status: 200 });
+    }
+    return realFetch(u, o);
+  };
+  try {
+    assert.match((await new Client(e).call(`/auth/apple/callback?code=x&state=${state}`)).headers.get('location'), /auth=failed/); // no state cookie
+    const cb = await c.call(`/auth/apple/callback?code=x&state=${state}`);
+    assert.match(cb.headers.get('location'), /auth=ok/);
+    assert.equal((await c.json('/api/me')).j.signedIn, true);
+    const [h, b] = secret.split('.');
+    assert.equal(JSON.parse(Buffer.from(h, 'base64url')).alg, 'ES256');
+    const claims = JSON.parse(Buffer.from(b, 'base64url'));
+    assert.equal(claims.iss, 'TEAM123456'); assert.equal(claims.sub, 'com.kr.web'); assert.equal(claims.aud, 'https://appleid.apple.com');
+  } finally { globalThis.fetch = realFetch; }
+});

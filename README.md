@@ -51,9 +51,15 @@ curl -X POST https://kitchen-rush-public.nttse2720.workers.dev/api/admin/ban \
    2. **Credentials → Create credentials → OAuth client ID → Web application.** Add this authorized redirect URI (and one for any custom domain you add later):
       `https://kitchen-rush-public.nttse2720.workers.dev/auth/google/callback`
    3. Copy the client ID and client secret.
+   **Optional: Sign in with Apple** (needs a paid Apple Developer account). In developer.apple.com → Certificates, Identifiers & Profiles:
+   1. **Identifiers → App IDs**: create an App ID with *Sign in with Apple* enabled.
+   2. **Identifiers → Services IDs**: create one (e.g. `com.yourname.kitchenrush.web`), enable *Sign in with Apple*, click *Configure*, set the domain `kitchen-rush-public.nttse2720.workers.dev` and the return URL `https://kitchen-rush-public.nttse2720.workers.dev/auth/apple/callback`.
+   3. **Keys**: create a key with *Sign in with Apple* enabled, download the `.p8` file once, and note the Key ID. Your Team ID is shown top right in the developer portal.
+   4. In the Worker's Variables and Secrets add `APPLE_CLIENT_ID` (the Services ID), `APPLE_TEAM_ID`, `APPLE_KEY_ID` (plain variables) and `APPLE_PRIVATE_KEY` (a *Secret*, paste the whole `.p8` contents). The Worker signs the short-lived client secret itself, so there is nothing to renew. The Apple button appears once all four exist.
+
 4. **Secrets.** In the Worker's **Settings → Variables and Secrets**, add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and (optional, for banning) `ADMIN_TOKEN`. Use *Secret* for the last two. Redeploy once so they take effect.
 
-Until the Google values exist, the game still works and the boards are browsable; the Sign in button is simply hidden.
+Until the Google values exist, the game still works and the boards are browsable; the Sign in buttons are simply hidden (each provider's button shows only when that provider is configured).
 
 ## Sharing
 

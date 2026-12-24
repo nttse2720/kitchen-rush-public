@@ -4,6 +4,8 @@
  * Routes (everything else is served as static files from /public):
  *   GET  /auth/google            start Google sign-in
  *   GET  /auth/google/callback   finish sign-in, create session
+ *   GET  /auth/apple             start Sign in with Apple
+ *   GET  /auth/apple/callback    finish Apple sign-in
  *   POST /auth/logout            end session
  *   GET  /api/config             which sign-in options are configured
  *   GET  /api/me                 current player + cloud save (or {signedIn:false})
@@ -163,16 +165,76 @@ async function googleCallback(req, env, url) {
     const okIss = claims.iss === 'https://accounts.google.com' || claims.iss === 'accounts.google.com';
     if (!okIss || claims.aud !== env.GOOGLE_CLIENT_ID || !claims.sub || claims.exp * 1000 < nowMs()) return redirect('/?auth=failed', [clear]);
 
-    await ensureSchema(env);
-    const subHash = await sha256('google:' + claims.sub); // we store a hash, never the raw Google id
-    let p = await env.DB.prepare('SELECT id, banned FROM players WHERE provider = ? AND sub_hash = ?').bind('google', subHash).first();
-    if (!p) {
-      await env.DB.prepare('INSERT INTO players(provider, sub_hash, created_at, last_seen) VALUES(?,?,?,?)').bind('google', subHash, nowMs(), nowMs()).run();
-      p = await env.DB.prepare('SELECT id, banned FROM players WHERE provider = ? AND sub_hash = ?').bind('google', subHash).first();
-    }
-    if (p.banned) return redirect('/?auth=banned', [clear]);
-    const tok = await newSession(env, p.id);
-    return redirect('/?auth=ok', [clear, setCookie(url, 'kr_session', tok, SESSION_MS / 1000)]);
+    return await finishLogin(env, url, 'google', claims.sub, clear);
+  } catch (e) {
+    return redirect('/?auth=failed', [clear]);
+  }
+}
+
+async function finishLogin(env, url, provider, sub, clear) {
+  await ensureSchema(env);
+  const subHash = await sha256(provider + ':' + sub); // we store a hash, never the raw provider id
+  let p = await env.DB.prepare('SELECT id, banned FROM players WHERE provider = ? AND sub_hash = ?').bind(provider, subHash).first();
+  if (!p) {
+    await env.DB.prepare('INSERT INTO players(provider, sub_hash, created_at, last_seen) VALUES(?,?,?,?)').bind(provider, subHash, nowMs(), nowMs()).run();
+    p = await env.DB.prepare('SELECT id, banned FROM players WHERE provider = ? AND sub_hash = ?').bind(provider, subHash).first();
+  }
+  if (p.banned) return redirect('/?auth=banned', [clear]);
+  const tok = await newSession(env, p.id);
+  return redirect('/?auth=ok', [clear, setCookie(url, 'kr_session', tok, SESSION_MS / 1000)]);
+}
+
+/* ---- Sign in with Apple. The client secret is a short-lived ES256 JWT signed with the .p8 key. ---- */
+const appleReady = (env) => !!(env.APPLE_CLIENT_ID && env.APPLE_TEAM_ID && env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY);
+function b64urlEnc(buf) {
+  const b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  let s = ''; b.forEach((c) => { s += String.fromCharCode(c); });
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function appleSecret(env) {
+  const pem = String(env.APPLE_PRIVATE_KEY).replace(/\\n/g, '\n').replace(/-----[A-Z ]+-----/g, '').replace(/\s+/g, '');
+  const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const enc = (o) => b64urlEnc(new TextEncoder().encode(JSON.stringify(o)));
+  const now = Math.floor(nowMs() / 1000);
+  const head = enc({ alg: 'ES256', kid: env.APPLE_KEY_ID, typ: 'JWT' });
+  const body = enc({ iss: env.APPLE_TEAM_ID, iat: now, exp: now + 600, aud: 'https://appleid.apple.com', sub: env.APPLE_CLIENT_ID });
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(head + '.' + body));
+  return head + '.' + body + '.' + b64urlEnc(sig);
+}
+function appleStart(env, url) {
+  if (!appleReady(env)) return new Response('Apple sign-in is not configured on this site yet.', { status: 503 });
+  const state = rand(16);
+  const q = new URLSearchParams({
+    client_id: env.APPLE_CLIENT_ID,
+    redirect_uri: url.origin + '/auth/apple/callback',
+    response_type: 'code',
+    state, // no scope on purpose: only the stable account id, no name or email
+  });
+  return redirect('https://appleid.apple.com/auth/authorize?' + q, [setCookie(url, 'kr_oauth', state, 600)]);
+}
+async function appleCallback(req, env, url) {
+  const clear = setCookie(url, 'kr_oauth', '', 0);
+  const state = url.searchParams.get('state');
+  const code = url.searchParams.get('code');
+  if (!appleReady(env) || !code || !state || state !== parseCookies(req)[cname(url, 'kr_oauth')]) return redirect('/?auth=failed', [clear]);
+  try {
+    const r = await fetch('https://appleid.apple.com/auth/token', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: env.APPLE_CLIENT_ID,
+        client_secret: await appleSecret(env),
+        redirect_uri: url.origin + '/auth/apple/callback',
+        grant_type: 'authorization_code',
+      }),
+    });
+    if (!r.ok) return redirect('/?auth=failed', [clear]);
+    const { id_token } = await r.json(); // straight from Apple's token endpoint over TLS (OIDC Core 3.1.3.7)
+    const claims = JSON.parse(b64urlDecode(String(id_token).split('.')[1]));
+    if (claims.iss !== 'https://appleid.apple.com' || claims.aud !== env.APPLE_CLIENT_ID || !claims.sub || claims.exp * 1000 < nowMs()) return redirect('/?auth=failed', [clear]);
+    return await finishLogin(env, url, 'apple', claims.sub, clear);
   } catch (e) {
     return redirect('/?auth=failed', [clear]);
   }
@@ -557,7 +619,9 @@ export default {
       }
       if (path === '/auth/google' && req.method === 'GET') return googleStart(env, url);
       if (path === '/auth/google/callback' && req.method === 'GET') return googleCallback(req, env, url);
-      if (path === '/api/config') return json({ google: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) });
+      if (path === '/auth/apple' && req.method === 'GET') return appleStart(env, url);
+      if (path === '/auth/apple/callback' && req.method === 'GET') return appleCallback(req, env, url);
+      if (path === '/api/config') return json({ google: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), apple: appleReady(env) });
 
       await ensureSchema(env);
       const player = await getPlayer(req, env, url);
