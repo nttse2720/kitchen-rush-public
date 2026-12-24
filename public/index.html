@@ -1083,8 +1083,13 @@ const ACCS=[{id:'none',name:'None',cost:0},{id:'glasses',name:'Glasses',cost:40}
 const APRONS=[{id:'none',c:'',name:'None',cost:0},...COLORS];
 const WALLS=[{id:'none',name:'None',cost:0},{id:'plant',name:'🪴 Plant',cost:300},{id:'frames',name:'🖼️ Frames',cost:400},{id:'lights',name:'💡 Fairy lights',cost:700},{id:'neon',name:'Neon name sign',cost:1500,star:1},{id:'trophy',name:'🏆 Trophy shelf',cost:3000,star:3},{id:'stars',name:'⭐ Michelin plaque',cost:6500,star:6},{id:'chandel',name:'🕯️ Chandelier',cost:12000,star:12}];
 const PETS=[{id:'none',name:'None',cost:0},{id:'cat',name:'🐱 Cat',cost:600},{id:'dog',name:'🐶 Dog',cost:600},{id:'parrot',name:'🦜 Parrot',cost:900},{id:'robot',name:'🤖 Robo-pal',cost:2500,star:2},{id:'dragon',name:'🐲 Baby dragon',cost:8000,star:9},{id:'unicorn',name:'🦄 Unicorn',cost:16000,star:18}];
+const HSTYLES=[{id:'short',g:'m',name:'Short'},{id:'side',g:'m',name:'Side part'},{id:'spiky',g:'m',name:'Spiky'},{id:'curly',g:'m',name:'Curly'},{id:'buzz',g:'m',name:'Buzz'},
+  {id:'long',g:'f',name:'Long'},{id:'bob',g:'f',name:'Bob'},{id:'ponytail',g:'f',name:'Ponytail'},{id:'pigtails',g:'f',name:'Pigtails'},{id:'bun',g:'f',name:'Bun'}].map(x=>({...x,cost:0}));
+const GENDERS=[{id:'m',name:'👨 Male',cost:0},{id:'f',name:'👩 Female',cost:0}];
 const CATS={
-  skin:{label:'Skin tone',items:SKINS},hair:{label:'Hair color',items:HAIRS},hat:{label:'Hat style',items:HATS},
+  gender:{label:'Chef',items:GENDERS},
+  style:{label:'Hairstyle',get items(){return HSTYLES.filter(h=>h.g===(save.cfg.gender==='f'?'f':'m'))}},
+  skin:{label:'Skin tone',items:SKINS},hair:{label:'Hair colour',items:HAIRS},hat:{label:'Hat style',items:HATS},
   hatColor:{label:'Hat color',items:COLORS},jacket:{label:'Jacket color',items:COLORS},apron:{label:'Apron',items:APRONS},acc:{label:'Accessories',items:ACCS},
   wall:{label:'Wall décor',items:WALLS},pet:{label:'Kitchen pet',items:PETS}
 };
@@ -1121,7 +1126,7 @@ const ACH=[
    ========================================================= */
 const KEY='kitchen-rush-save-v1';
 const defSave=()=>({money:0,lv:{},dishes:{salad:1,eggs:1,soup:1},own:{},ach:{},
-  cfg:{skin:'s2',hair:'h2',hat:'toque',hatColor:'white',jacket:'white',apron:'none',acc:'none',patch:'',kitchen:'steel',wall:'none',pet:'none'},
+  cfg:{gender:'m',style:'short',skin:'s2',hair:'h2',hat:'toque',hatColor:'white',jacket:'white',apron:'none',acc:'none',patch:'',kitchen:'steel',wall:'none',pet:'none'},
   stats:{served:0,earned:0,burns:0,best:0,fast:0,clean:0,gourmet:0,perfect:0},shifts:0,seenHelp:false,seenGT:false,mute:false,hist:[],menu:null,dn:{},de:{},ds:{},dx:{}});
 let save=defSave();
 try{const raw=localStorage.getItem(KEY);if(raw){const s=JSON.parse(raw);const d=defSave();save={...d,...s,cfg:{...d.cfg,...s.cfg},stats:{...d.stats,...s.stats}}}}catch(e){}
@@ -1181,18 +1186,35 @@ function avatarInner(cfg,opt){opt=opt||{};
   if(ap)s+=`<path d="M42 110H78L84 124L90 140H30L36 124Z" fill="${ap}" stroke="${line}" stroke-width="2" stroke-linejoin="round"/><path d="M42 110H78L80 116H40Z" fill="${hi}"/>`;
   s+=`<circle cx="52" cy="119" r="3" fill="${btn}"/><circle cx="68" cy="119" r="3" fill="${btn}"/><circle cx="51" cy="118" r="1" fill="rgba(255,255,255,.7)"/>`;
   const bodyS=s;s='';let bd='';
+  const fem=cfg.gender==='f';
+  const sty=(HSTYLES.find(h=>h.id===cfg.style&&h.g===(fem?'f':'m'))||HSTYLES.find(h=>h.g===(fem?'f':'m'))).id;
+  const hs=`fill="${hair}" stroke="rgba(0,0,0,.25)" stroke-width="1.2" stroke-linejoin="round"`;
+  /* hair behind the head */
+  if(sty==='long')s+=`<path d="M24 58Q18 96 30 114Q46 108 48 92L72 92Q74 108 90 114Q102 96 96 58Z" ${hs}/>`;
+  if(sty==='bob')s+=`<path d="M23 56Q18 88 34 94Q44 90 46 80L74 80Q76 90 86 94Q102 88 97 56Z" ${hs}/>`;
+  if(sty==='ponytail')s+=`<path d="M86 44Q114 46 110 80Q108 96 98 102Q100 84 92 74Z" ${hs}/><circle cx="90" cy="46" r="4" fill="#e0457a" stroke="rgba(0,0,0,.25)"/>`;
+  if(sty==='pigtails')s+=`<path d="M30 52Q8 56 12 86Q14 98 24 102Q20 84 32 72Z" ${hs}/><path d="M90 52Q112 56 108 86Q106 98 96 102Q100 84 88 72Z" ${hs}/>`;
+  if(sty==='bun')s+=`<circle cx="60" cy="26" r="14" ${hs}/><path d="M50 22Q60 16 70 22" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-linecap="round"/>`;
+  if(sty==='curly')s+=[[28,52],[36,40],[48,33],[60,30],[72,33],[84,40],[92,52]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="10" ${hs}/>`).join('');
   /* ears + head */
   s+=`<ellipse cx="27" cy="68" rx="6" ry="7.5" fill="${sk}" stroke="${line}" stroke-width="1.6"/><ellipse cx="93" cy="68" rx="6" ry="7.5" fill="${sk}" stroke="${line}" stroke-width="1.6"/>`;
   s+=`<ellipse cx="27" cy="69" rx="2.6" ry="3.6" fill="${sh}"/><ellipse cx="93" cy="69" rx="2.6" ry="3.6" fill="${sh}"/>`;
   s+=`<ellipse cx="60" cy="64" rx="34" ry="30" fill="${sk}" stroke="${line}" stroke-width="2"/>`;
   s+=`<ellipse cx="46" cy="44" rx="14" ry="6" fill="${hi}" transform="rotate(-18 46 44)"/>`;
-  /* hair peeking out */
-  s+=`<path d="M27 62Q25 44 40 40Q50 50 60 46Q70 50 80 40Q95 44 93 62Q88 50 76 52Q60 58 44 52Q32 50 27 62Z" fill="${hair}" stroke="rgba(0,0,0,.25)" stroke-width="1.2"/>`;
+  /* hair in front */
+  const FR={short:'M27 62Q25 44 40 40Q50 50 60 46Q70 50 80 40Q95 44 93 62Q88 50 76 52Q60 58 44 52Q32 50 27 62Z',
+   side:'M26 64Q20 40 46 34Q74 28 95 54Q96 60 93 64Q92 50 70 48Q48 46 40 58Q34 60 26 64Z',
+   spiky:'M27 60Q24 42 30 32L38 42L42 26L50 40L58 22L66 40L76 26L80 42L90 32Q96 42 93 60Q86 50 76 52Q60 56 44 52Q34 50 27 60Z',
+   curly:'M27 62Q24 52 32 48Q40 42 50 44Q60 38 70 44Q80 42 88 48Q96 52 93 62Q88 52 76 52Q60 56 44 52Q32 52 27 62Z',
+   buzz:'M29 58Q26 44 42 38Q60 32 78 38Q94 44 91 58Q86 46 60 44Q34 46 29 58Z',
+   fem:'M26 66Q22 42 42 37Q54 44 60 39Q66 44 78 37Q98 42 94 66Q92 50 74 49Q62 54 52 49Q36 50 26 66Z'};
+  s+=`<path d="${FR[fem?'fem':sty]}" ${hs.replace('stroke-linejoin="round"','')}/>`;
   s+=`<path d="M36 46Q44 42 52 46" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-linecap="round"/>`;
   /* big shiny eyes */
   const eye=x=>`<g class="blink"><ellipse cx="${x}" cy="69" rx="8.6" ry="10.6" fill="#2a1710"/><ellipse cx="${x}" cy="71" rx="6.2" ry="7.8" fill="#6a3f2a"/><ellipse cx="${x}" cy="73" rx="3.6" ry="4.6" fill="#1a0d08"/><circle cx="${x-3.2}" cy="65" r="3.6" fill="#fff"/><circle cx="${x+3}" cy="74" r="1.8" fill="#fff"/><circle cx="${x+4.4}" cy="70" r=".9" fill="#fff" opacity=".8"/></g>`;
   s+=eye(45)+eye(75);
-  s+=`<path d="M36 55Q45 50 54 54M66 54Q75 50 84 55" fill="none" stroke="${hair}" stroke-width="2.8" stroke-linecap="round" opacity=".9"/>`;
+  s+=`<path d="M36 55Q45 50 54 54M66 54Q75 50 84 55" fill="none" stroke="${hair}" stroke-width="${fem?2:3.6}" stroke-linecap="round" opacity=".9"/>`;
+  if(fem)s+=`<path d="M37 62L31 59M39.5 59L35 53.5M83 62L89 59M80.5 59L85 53.5" fill="none" stroke="#2a1710" stroke-width="2.2" stroke-linecap="round"/>`;
   s+=`<ellipse cx="34" cy="80" rx="6.5" ry="4" fill="#ff5f86" opacity=".38"/><ellipse cx="86" cy="80" rx="6.5" ry="4" fill="#ff5f86" opacity=".38"/>`;
   s+=`<ellipse cx="60" cy="77" rx="2" ry="1.4" fill="${sh}"/>`;
   s+=`<path d="M52 82Q60 93 68 82Q60 85 52 82Z" fill="#6e2530" stroke="#4a1520" stroke-width="1.2" stroke-linejoin="round"/><path d="M56 87.5Q60 90.5 64 87.5Q60 85.5 56 87.5Z" fill="#ff8394"/>`;
@@ -1420,7 +1442,9 @@ hub.addEventListener('click',e=>{
       if(!canAfford(it.cost)){toast(`Need ${money(it.cost-save.money)} more`,'bad');sfx.bad();return}
       save.money-=it.cost;save.own[key]=1;sfx.cash();
     }
-    save.cfg[cat]=id;persist();applyKitchen();renderHub(true);return;
+    save.cfg[cat]=id;
+    if(cat==='gender'&&!HSTYLES.some(h=>h.id===save.cfg.style&&h.g===id))save.cfg.style=id==='f'?'long':'short';
+    persist();applyKitchen();renderHub(true);return;
   }
   if(act==='patch'){
     if(!save.ach[id]){const a=ACH.find(x=>x.id===id);toast('Locked: '+a.d);return}
@@ -2873,7 +2897,7 @@ checkAch();persist();
 renderHub();
 if(!save.seenHelp)startHubTour();
 initAccount();
-window.__KR={get G(){return G},fitKitchen,startHubTour,startGameTour,menuDish,registerDx,dxAdd,dailyLocal:()=>dailyLocal,spawnOrder,activeMenu,dishEcon,bestMenus,save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef,acct:()=>acct,syncNow,shareInfo,DAILY,dailyFor,fmtT,utcDay:localDay,avatar,toolSVG};
+window.__KR={avatar,get G(){return G},fitKitchen,startHubTour,startGameTour,menuDish,registerDx,dxAdd,dailyLocal:()=>dailyLocal,spawnOrder,activeMenu,dishEcon,bestMenus,save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef,acct:()=>acct,syncNow,shareInfo,DAILY,dailyFor,fmtT,utcDay:localDay,avatar,toolSVG};
 })();
 </script>
 </body>
