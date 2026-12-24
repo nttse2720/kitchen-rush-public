@@ -694,6 +694,8 @@ html.compact .cmdbar{padding-left:max(14px,env(safe-area-inset-left));padding-ri
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .tk.ready{touch-action:none}
 .touch .tk.ready .asm{animation:swipehint 1.1s ease-in-out infinite}@keyframes swipehint{50%{transform:translateY(-3px)}}
+.loginbtns{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.applebtn{background:#000!important;color:#fff!important;border-color:#000!important}
 </style>
 </head>
 <body>
@@ -1431,7 +1433,7 @@ hub.addEventListener('click',e=>{
   if(act==='dstart'||act==='dday'||act==='dscope'||act==='dboard'||act==='dcmp'||act==='dfadd'||act==='dfdel'){dailyAct(act,id,b);return}
   if(act==='acct'){tab='ranks';renderHub();loadBoard();return}
   if(act==='share'){openShare();return}
-  if(act==='login'){location.href='/auth/google';return}
+  if(act==='login'){location.href='/auth/'+(id==='apple'?'apple':'google');return}
   if(act==='logout'){api('/auth/logout',{method:'POST'}).catch(()=>{}).then(()=>{acct.in=false;acct.name=null;acct.rating=null;acct.pos=null;renderHub(true);toast('Signed out')});return}
   if(act==='rename'){promptName(!!acct.name);return}
   if(act==='board'){lbBoard=id;lbData=null;loadBoard();return}
@@ -2524,7 +2526,10 @@ function endShift(){
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rankOf=n=>{let r=0;RANKS.forEach((x,i)=>{if(n>=x.d)r=i});return r};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let acct={google:false,in:false,name:null,ver:0,rating:null,pos:null,syncing:false,err:false};
+function loginBtns(){
+  return `<div class="loginbtns">${acct.gg?'<button class="buy" data-act="login" data-id="google">Sign in with Google</button>':''}${acct.ap?'<button class="buy applebtn" data-act="login" data-id="apple">🍎 Sign in with Apple</button>':''}</div>`;
+}
+let acct={gg:false,ap:false,google:false,in:false,name:null,ver:0,rating:null,pos:null,syncing:false,err:false};
 let syncTimer=0;
 async function api(path,opt){
   const r=await fetch(path,{...opt,headers:{'content-type':'application/json'}});
@@ -2541,7 +2546,7 @@ function adopt(srv){
 }
 async function initAccount(){
   try{
-    const c=await api('/api/config');acct.google=!!c.j.google;
+    const c=await api('/api/config');acct.gg=!!c.j.google;acct.ap=!!c.j.apple;acct.google=acct.gg||acct.ap;
     const m=await api('/api/me');
     if(m.ok&&m.j.signedIn){acct.in=true;acct.name=m.j.name;acct.ver=m.j.ver||0;acct.rating=m.j.rating;acct.pos=m.j.pos;await reconcile(m.j);
       /* one-time: re-file old UTC-dated daily runs under the day they were played locally */
@@ -2656,7 +2661,7 @@ function tabRanks(){
   let ac;
   if(acct.in&&acct.name)ac=`<div class="item"><div class="ie">☁️</div><div class="im"><b>${esc(acct.name)}</b><small>${acct.err?'⚠️ Sync pending, will retry':'Chef saved to the cloud'}${acct.rating!=null?` · Rating ${acct.rating}${acct.pos?' · #'+acct.pos:''}`:''}</small></div><div class="col"><button class="buy" data-act="rename" style="min-width:0;font-size:13px;padding:6px 10px">Rename</button><button class="buy poor" data-act="logout" style="min-width:0;font-size:13px;padding:6px 10px">Sign out</button></div></div>`;
   else if(acct.in)ac=`<div class="item"><div class="ie">✍️</div><div class="im"><b>Pick a chef name</b><small>Your name is shown on the public leaderboard.</small></div><button class="buy" data-act="rename">Pick</button></div>`;
-  else if(acct.google)ac=`<div class="item"><div class="ie">🔐</div><div class="im"><b>Join the leaderboard</b><small>Sign in with Google to save your chef in the cloud, play on any device and rank against other chefs. We keep only a hashed account id, never your email.</small></div><button class="buy" data-act="login">Sign in</button></div>`;
+  else if(acct.google)ac=`<div class="item"><div class="ie">🔐</div><div class="im"><b>Join the leaderboard</b><small>Sign in with Google or Apple to save your chef in the cloud, play on any device and rank against other chefs. We keep only a hashed account id, never your email.</small></div>${loginBtns()}</div>`;
   else ac=`<p class="bdesc">Sign-in is not set up on this site yet. You can still browse the boards.</p>`;
   const roundBoard=lbBoard!=='rating'&&lbBoard!=='prestige';
   const chips=BOARDS.map(([id,e,l])=>`<button class="rc ${lbBoard===id?'on':''}" data-act="board" data-id="${id}">${e} ${l}</button>`).join('');
@@ -2749,7 +2754,7 @@ function tabDaily(){
     ${mine||dailyLocal[dDay]||dailyLocal[dDay+'~L']?`<div style="margin:8px 0">${dxButton(dDay)}</div>`:''}
     ${isToday?`<button class="buy dgo" data-act="dstart">${mine?'Try again for a better time':'Start the challenge'}</button><p class="bdesc" style="text-align:center">New recipe in ${untilReset()}</p>`:`<button class="buy dgo" data-act="dstart">${mine&&late?'Try again for a better late time':'Play this past challenge'}</button><p class="bdesc" style="text-align:center">This day has ended, so your time goes on the ⏰ Late leaderboard and never on the original board.</p>`}</div>`;
   let acctBox='';
-  if(!signed)acctBox=`<div class="item"><div class="ie">🔐</div><div class="im"><b>Save your time and compare with friends</b><small>${acct.in?'Pick a chef name on the Ranks tab first.':acct.google?'Sign in with Google (Ranks tab) to put your time on the board.':'Sign-in is not set up on this site yet.'}</small></div>${acct.google&&!acct.in?'<button class="buy" data-act="login">Sign in</button>':''}</div>`;
+  if(!signed)acctBox=`<div class="item"><div class="ie">🔐</div><div class="im"><b>Save your time and compare with friends</b><small>${acct.in?'Pick a chef name on the Ranks tab first.':acct.google?'Sign in (Ranks tab) to put your time on the board.':'Sign-in is not set up on this site yet.'}</small></div>${acct.google&&!acct.in?loginBtns():''}</div>`;
   const friends=(dData&&dData.friends)||[];
   const fr=signed?`<div class="sec">Friends</div>
     <div style="display:flex;gap:8px;margin-bottom:8px"><input id="friendIn" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Friend's exact chef name" class="finput"><button class="buy" data-act="dfadd" style="min-width:64px">Add</button></div>
