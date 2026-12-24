@@ -1085,14 +1085,14 @@ const WALLS=[{id:'none',name:'None',cost:0},{id:'plant',name:'🪴 Plant',cost:3
 const PETS=[{id:'none',name:'None',cost:0},{id:'cat',name:'🐱 Cat',cost:600},{id:'dog',name:'🐶 Dog',cost:600},{id:'parrot',name:'🦜 Parrot',cost:900},{id:'robot',name:'🤖 Robo-pal',cost:2500,star:2},{id:'dragon',name:'🐲 Baby dragon',cost:8000,star:9},{id:'unicorn',name:'🦄 Unicorn',cost:16000,star:18}];
 const HSTYLES=[{id:'short',g:'m',name:'Short'},{id:'side',g:'m',name:'Side part'},{id:'spiky',g:'m',name:'Spiky'},{id:'curly',g:'m',name:'Curly'},{id:'buzz',g:'m',name:'Buzz'},
   {id:'long',g:'f',name:'Long'},{id:'bob',g:'f',name:'Bob'},{id:'ponytail',g:'f',name:'Ponytail'},{id:'pigtails',g:'f',name:'Pigtails'},{id:'bun',g:'f',name:'Bun'},{id:'bouffant',g:'f',name:'Bouffant'}].map(x=>({...x,cost:0}));
-const GENDERS=[{id:'m',name:'👨 Male',cost:0},{id:'f',name:'👩 Female',cost:0}];
+const GENDERS=[{id:'m',name:'👨 Male',cost:0},{id:'f',name:'👩 Female',cost:0},{id:'n',name:'🧑 Non-binary',cost:0}];
 const mk=(id,c)=>({id,c,name:id,cost:0});
 const LASHES=[{id:'none',name:'No lashes',cost:0},{id:'natural',name:'Natural',cost:0},{id:'long',name:'Long',cost:0},{id:'wing',name:'Winged liner',cost:0}];
 const LIPS=[{id:'none',name:'No lipstick',cost:0},mk('red','#c8283c'),mk('rose','#e0457a'),mk('coral','#ff7f6b'),mk('pink','#ff8fc0'),mk('berry','#8e2a5e'),mk('plum','#5e2a6e'),mk('wine','#6e1f32'),mk('nude','#c98f7c')];
 const SHADOWS=[{id:'none',name:'No shadow',cost:0},mk('blue','#5b8ae6'),mk('purple','#9a6ad8'),mk('pink','#f08fc0'),mk('green','#4fae7a'),mk('teal','#3fb5b5'),mk('gold','#e0b040'),mk('bronze','#b07a48'),mk('smoky','#5a5560')];
 const CATS={
   gender:{label:'Chef',items:GENDERS},
-  style:{label:'Hairstyle',get items(){return HSTYLES.filter(h=>h.g===(save.cfg.gender==='f'?'f':'m'))}},
+  style:{label:'Hairstyle',get items(){return HSTYLES.filter(h=>save.cfg.gender==='n'||h.g===(save.cfg.gender==='f'?'f':'m'))}},
   skin:{label:'Skin tone',items:SKINS},hair:{label:'Hair colour',items:HAIRS},lashes:{label:'Eyelashes',items:LASHES},shadow:{label:'Eye shadow',items:SHADOWS},lip:{label:'Lipstick',items:LIPS},hat:{label:'Hat style',items:HATS},
   hatColor:{label:'Hat color',items:COLORS},jacket:{label:'Jacket color',items:COLORS},apron:{label:'Apron',items:APRONS},acc:{label:'Accessories',items:ACCS},
   wall:{label:'Wall décor',items:WALLS},pet:{label:'Kitchen pet',items:PETS}
@@ -1191,7 +1191,9 @@ function avatarInner(cfg,opt){opt=opt||{};
   s+=`<circle cx="52" cy="119" r="3" fill="${btn}"/><circle cx="68" cy="119" r="3" fill="${btn}"/><circle cx="51" cy="118" r="1" fill="rgba(255,255,255,.7)"/>`;
   const bodyS=s;s='';let bd='';
   const fem=cfg.gender==='f';
-  const sty=(HSTYLES.find(h=>h.id===cfg.style&&h.g===(fem?'f':'m'))||HSTYLES.find(h=>h.g===(fem?'f':'m'))).id;
+  const nb=cfg.gender==='n';
+  const sty=(HSTYLES.find(h=>h.id===cfg.style&&(nb||h.g===(fem?'f':'m')))||HSTYLES.find(h=>h.g===(fem?'f':'m'))).id;
+  const fsty=HSTYLES.find(h=>h.id===sty).g==='f';
   const hs=`fill="${hair}" stroke="rgba(0,0,0,.25)" stroke-width="1.2" stroke-linejoin="round"`;
   /* hair behind the head */
   if(sty==='long')s+=`<path d="M24 58Q18 96 30 114Q46 108 48 92L72 92Q74 108 90 114Q102 96 96 58Z" ${hs}/>`;
@@ -1214,13 +1216,13 @@ function avatarInner(cfg,opt){opt=opt||{};
    buzz:'M29 58Q26 44 42 38Q60 32 78 38Q94 44 91 58Q86 46 60 44Q34 46 29 58Z',
    bouffant:'M26 66Q22 40 44 33Q60 40 76 33Q98 40 94 66Q92 48 76 46Q60 52 44 46Q28 48 26 66Z',
    fem:'M26 66Q22 42 42 37Q54 44 60 39Q66 44 78 37Q98 42 94 66Q92 50 74 49Q62 54 52 49Q36 50 26 66Z'};
-  s+=`<path d="${FR[FR[sty]?sty:(fem?'fem':'short')]}" ${hs.replace('stroke-linejoin="round"','')}/>`;
+  s+=`<path d="${FR[FR[sty]?sty:(fsty?'fem':'short')]}" ${hs.replace('stroke-linejoin="round"','')}/>`;
   s+=`<path d="M36 46Q44 42 52 46" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-linecap="round"/>`;
   /* big shiny eyes */
   const eye=x=>`<g class="blink"><ellipse cx="${x}" cy="69" rx="8.6" ry="10.6" fill="#2a1710"/><ellipse cx="${x}" cy="71" rx="6.2" ry="7.8" fill="#6a3f2a"/><ellipse cx="${x}" cy="73" rx="3.6" ry="4.6" fill="#1a0d08"/><circle cx="${x-3.2}" cy="65" r="3.6" fill="#fff"/><circle cx="${x+3}" cy="74" r="1.8" fill="#fff"/><circle cx="${x+4.4}" cy="70" r=".9" fill="#fff" opacity=".8"/></g>`;
   if(cfg.shadow&&cfg.shadow!=='none'){const sc=(SHADOWS.find(x=>x.id===cfg.shadow)||{}).c;if(sc)s+=`<ellipse cx="45" cy="59" rx="11" ry="5.4" fill="${sc}" opacity=".7"/><ellipse cx="75" cy="59" rx="11" ry="5.4" fill="${sc}" opacity=".7"/>`}
   s+=eye(45)+eye(75);
-  s+=`<path d="M36 55Q45 50 54 54M66 54Q75 50 84 55" fill="none" stroke="${hair}" stroke-width="${fem?2:3.6}" stroke-linecap="round" opacity=".9"/>`;
+  s+=`<path d="M36 55Q45 50 54 54M66 54Q75 50 84 55" fill="none" stroke="${hair}" stroke-width="${fem?2:nb?2.8:3.6}" stroke-linecap="round" opacity=".9"/>`;
   const lz=cfg.lashes||(fem?'natural':'none'),lc='#2a1710';
   if(lz==='natural')s+=`<path d="M37 62L31 59M39.5 59L35 53.5M83 62L89 59M80.5 59L85 53.5" fill="none" stroke="${lc}" stroke-width="2.2" stroke-linecap="round"/>`;
   if(lz==='long')s+=`<path d="M36.5 64L28 62M37.5 61L29 56M40 58.5L34 51M43 57L40 49M83.5 64L92 62M82.5 61L91 56M80 58.5L86 51M77 57L80 49" fill="none" stroke="${lc}" stroke-width="2" stroke-linecap="round"/>`;
@@ -1454,7 +1456,7 @@ hub.addEventListener('click',e=>{
       save.money-=it.cost;save.own[key]=1;sfx.cash();
     }
     save.cfg[cat]=id;
-    if(cat==='gender'&&!HSTYLES.some(h=>h.id===save.cfg.style&&h.g===id))save.cfg.style=id==='f'?'long':'short';
+    if(cat==='gender'&&id!=='n'&&!HSTYLES.some(h=>h.id===save.cfg.style&&h.g===id))save.cfg.style=id==='f'?'long':'short';
     persist();applyKitchen();renderHub(true);return;
   }
   if(act==='patch'){
