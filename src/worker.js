@@ -195,7 +195,7 @@ function cleanSave(s) {
   if (!s || typeof s !== 'object') return null;
   const cfgIn = s.cfg && typeof s.cfg === 'object' ? s.cfg : {};
   const cfg = {};
-  ['gender', 'style', 'lashes', 'shadow', 'lip', 'skin', 'hair', 'hat', 'hatColor', 'jacket', 'apron', 'acc', 'patch', 'kitchen', 'wall', 'pet'].forEach((k) => {
+  ['gender', 'style', 'stache', 'beard', 'lashes', 'shadow', 'lip', 'skin', 'hair', 'hat', 'hatColor', 'jacket', 'apron', 'acc', 'patch', 'kitchen', 'wall', 'pet'].forEach((k) => {
     cfg[k] = typeof cfgIn[k] === 'string' && ID.test(cfgIn[k]) ? cfgIn[k] : '';
   });
   const st = s.stats && typeof s.stats === 'object' ? s.stats : {};

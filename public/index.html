@@ -1090,10 +1090,12 @@ const mk=(id,c)=>({id,c,name:id,cost:0});
 const LASHES=[{id:'none',name:'No lashes',cost:0},{id:'natural',name:'Natural',cost:0},{id:'long',name:'Long',cost:0},{id:'wing',name:'Winged liner',cost:0}];
 const LIPS=[{id:'none',name:'No lipstick',cost:0},mk('red','#c8283c'),mk('rose','#e0457a'),mk('coral','#ff7f6b'),mk('pink','#ff8fc0'),mk('berry','#8e2a5e'),mk('plum','#5e2a6e'),mk('wine','#6e1f32'),mk('nude','#c98f7c')];
 const SHADOWS=[{id:'none',name:'No shadow',cost:0},mk('blue','#5b8ae6'),mk('purple','#9a6ad8'),mk('pink','#f08fc0'),mk('green','#4fae7a'),mk('teal','#3fb5b5'),mk('gold','#e0b040'),mk('bronze','#b07a48'),mk('smoky','#5a5560')];
+const STACHES=[{id:'none',name:'No mustache'},{id:'classic',name:'Classic'},{id:'chevron',name:'Chevron'},{id:'pencil',name:'Pencil'},{id:'handlebar',name:'Handlebar'},{id:'walrus',name:'Walrus'},{id:'fumanchu',name:'Fu Manchu'}].map(x=>({...x,cost:0}));
+const BEARDS=[{id:'none',name:'No beard'},{id:'stubble',name:'Stubble'},{id:'soulpatch',name:'Soul patch'},{id:'goatee',name:'Goatee'},{id:'chinstrap',name:'Chin strap'},{id:'muttons',name:'Mutton chops'},{id:'shortbeard',name:'Short beard'},{id:'fullbeard',name:'Full beard'}].map(x=>({...x,cost:0}));
 const CATS={
   gender:{label:'Chef',items:GENDERS},
   style:{label:'Hairstyle',get items(){return HSTYLES.filter(h=>save.cfg.gender==='n'||h.g===(save.cfg.gender==='f'?'f':'m'))}},
-  skin:{label:'Skin tone',items:SKINS},hair:{label:'Hair colour',items:HAIRS},lashes:{label:'Eyelashes',items:LASHES},shadow:{label:'Eye shadow',items:SHADOWS},lip:{label:'Lipstick',items:LIPS},hat:{label:'Hat style',items:HATS},
+  skin:{label:'Skin tone',items:SKINS},hair:{label:'Hair colour',items:HAIRS},lashes:{label:'Eyelashes',items:LASHES},shadow:{label:'Eye shadow',items:SHADOWS},lip:{label:'Lipstick',items:LIPS},stache:{label:'Mustache',items:STACHES,only:g=>g!=='f'},beard:{label:'Beard',items:BEARDS,only:g=>g!=='f'},hat:{label:'Hat style',items:HATS},
   hatColor:{label:'Hat color',items:COLORS},jacket:{label:'Jacket color',items:COLORS},apron:{label:'Apron',items:APRONS},acc:{label:'Accessories',items:ACCS},
   wall:{label:'Wall décor',items:WALLS},pet:{label:'Kitchen pet',items:PETS}
 };
@@ -1130,7 +1132,7 @@ const ACH=[
    ========================================================= */
 const KEY='kitchen-rush-save-v1';
 const defSave=()=>({money:0,lv:{},dishes:{salad:1,eggs:1,soup:1},own:{},ach:{},
-  cfg:{gender:'m',style:'short',lashes:'',shadow:'none',lip:'none',skin:'s2',hair:'h2',hat:'toque',hatColor:'white',jacket:'white',apron:'none',acc:'none',patch:'',kitchen:'steel',wall:'none',pet:'none'},
+  cfg:{gender:'m',style:'short',stache:'none',beard:'none',lashes:'',shadow:'none',lip:'none',skin:'s2',hair:'h2',hat:'toque',hatColor:'white',jacket:'white',apron:'none',acc:'none',patch:'',kitchen:'steel',wall:'none',pet:'none'},
   stats:{served:0,earned:0,burns:0,best:0,fast:0,clean:0,gourmet:0,perfect:0},shifts:0,seenHelp:false,seenGT:false,mute:false,hist:[],menu:null,dn:{},de:{},ds:{},dx:{}});
 let save=defSave();
 try{const raw=localStorage.getItem(KEY);if(raw){const s=JSON.parse(raw);const d=defSave();save={...d,...s,cfg:{...d.cfg,...s.cfg},stats:{...d.stats,...s.stats}}}}catch(e){}
@@ -1230,7 +1232,26 @@ function avatarInner(cfg,opt){opt=opt||{};
   s+=`<ellipse cx="34" cy="80" rx="6.5" ry="4" fill="#ff5f86" opacity=".38"/><ellipse cx="86" cy="80" rx="6.5" ry="4" fill="#ff5f86" opacity=".38"/>`;
   const lipC=cfg.lip&&cfg.lip!=='none'?(LIPS.find(x=>x.id===cfg.lip)||{}).c:null;
   s+=`<ellipse cx="60" cy="77" rx="2" ry="1.4" fill="${sh}"/>`;
+  if(cfg.gender!=='f'&&cfg.beard&&cfg.beard!=='none'){
+    const bf=`fill="${hair}" stroke="rgba(0,0,0,.3)" stroke-width="1" stroke-linejoin="round"`;
+    s+={stubble:`<path d="M30 72Q34 94 60 95Q86 94 90 72Q82 80 74 80Q60 76 46 80Q38 80 30 72Z" fill="${hair}" opacity=".38"/>`,
+      soulpatch:`<path d="M55 90Q60 88 65 90Q65 97 60 98Q55 97 55 90Z" ${bf}/>`,
+      goatee:`<path d="M46 87Q60 83 74 87Q77 101 60 104Q43 101 46 87Z" ${bf}/>`,
+      chinstrap:`<path d="M27 66Q29 95 60 97Q91 95 93 66" fill="none" stroke="${hair}" stroke-width="5" stroke-linecap="round"/>`,
+      muttons:`<path d="M26 56Q23 82 40 92Q35 78 37 64Z" ${bf}/><path d="M94 56Q97 82 80 92Q85 78 83 64Z" ${bf}/>`,
+      shortbeard:`<path d="M27 70Q29 98 60 99Q91 98 93 70Q88 87 76 86Q60 81 44 86Q32 87 27 70Z" ${bf}/>`,
+      fullbeard:`<path d="M25 64Q22 102 60 110Q98 102 95 64Q90 84 76 84Q60 78 44 84Q30 84 25 64Z" ${bf}/><path d="M42 98Q60 106 78 98" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2.4" stroke-linecap="round"/>`}[cfg.beard]||'';
+  }
   s+=`<path d="M52 82Q60 93 68 82Q60 85 52 82Z" fill="#6e2530" stroke="${lipC||'#4a1520'}" stroke-width="${lipC?3.2:1.2}" stroke-linejoin="round"/><path d="M56 87.5Q60 90.5 64 87.5Q60 85.5 56 87.5Z" fill="#ff8394"/>`;
+  if(cfg.gender!=='f'&&cfg.stache&&cfg.stache!=='none'){
+    const sf=`fill="${hair}" stroke="rgba(0,0,0,.3)" stroke-width="1" stroke-linejoin="round"`,sl=`fill="none" stroke="${hair}" stroke-linecap="round"`;
+    s+={classic:`<path d="M46 80Q52 75 60 79Q68 75 74 80Q70 87 60 82Q50 87 46 80Z" ${sf}/>`,
+      chevron:`<path d="M42 79Q52 73 60 78Q68 73 78 79Q76 91 66 85Q60 83 54 85Q44 91 42 79Z" ${sf}/>`,
+      pencil:`<path d="M47 80Q60 76 73 80" ${sl} stroke-width="2.4"/>`,
+      handlebar:`<path d="M52 79Q60 75 68 79Q60 83 52 79Z" ${sf}/><path d="M52 80Q42 82 40 88Q38 92 35 88M68 80Q78 82 80 88Q82 92 85 88" ${sl} stroke-width="3.6"/>`,
+      walrus:`<path d="M40 78Q50 72 60 77Q70 72 80 78Q82 96 70 90Q60 85 50 90Q38 96 40 78Z" ${sf}/>`,
+      fumanchu:`<path d="M48 79Q60 74 72 79Q60 83 48 79Z" ${sf}/><path d="M47 80Q42 96 46 108M73 80Q78 96 74 108" ${sl} stroke-width="3.4"/>`}[cfg.stache]||'';
+  }
   /* accessories */
   if(cfg.acc==='aura')pre=`<g class="aura"><circle cx="60" cy="70" r="62" fill="rgba(255,214,80,.22)"/><circle cx="60" cy="70" r="50" fill="rgba(255,230,130,.25)"/>${[0,40,80,120,160,200,240,280,320].map(a=>`<path d="M60 70L${(60+70*Math.cos(a*Math.PI/180)).toFixed(1)} ${(70+70*Math.sin(a*Math.PI/180)).toFixed(1)}" stroke="rgba(255,225,110,.45)" stroke-width="7" stroke-linecap="round"/>`).join('')}</g>`;
   if(cfg.acc==='medal')bd+=`<path d="M52 100L58 116M68 100L62 116" stroke="#c8312a" stroke-width="4"/><circle cx="60" cy="121" r="8" fill="#ffd23d" stroke="#8a5600" stroke-width="1.8"/><text x="60" y="125" font-size="11" text-anchor="middle" fill="#8a5600">★</text>`;
@@ -1389,7 +1410,7 @@ function swatch(cat,it){
 }
 function tabStyle(){
   return goalBanner()+`<div class="preview"><div class="avbox">${avatar(save.cfg)}</div></div><div class="scenePrev">${chefScene(save.cfg,true).replace('id="prop"','')}</div>`+
-    Object.keys(CATS).map(cat=>`<div class="sec">${CATS[cat].label}</div><div class="opts" style="padding-bottom:8px">${CATS[cat].items.map(it=>swatch(cat,it)).join('')}</div>`).join('')+
+    Object.keys(CATS).filter(cat=>!CATS[cat].only||CATS[cat].only(save.cfg.gender)).map(cat=>`<div class="sec">${CATS[cat].label}</div><div class="opts" style="padding-bottom:8px">${CATS[cat].items.map(it=>swatch(cat,it)).join('')}</div>`).join('')+
     `<p class="mut" style="font-size:12px;text-align:center">Ranks add stars to your hat. Earn patches in Badges to pin on your jacket.</p>`;
 }
 function tabBadges(){
