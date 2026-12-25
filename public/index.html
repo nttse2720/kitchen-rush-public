@@ -1401,6 +1401,7 @@ function tabMenu(){
     else if(own)btn=`<button class="buy" disabled>✓ Open</button>`;
     else if(missing.length)btn=`<div class="btnstack"><button class="buy" disabled style="font-size:12px">Needs ${missing.map(t=>ST[t].e).join('')}</button><button class="buy sec3 tryb" data-act="tryD" data-id="${id}">👩‍🍳 Try</button></div>`;
     else btn=`<div class="btnstack"><button class="buy ${canAfford(d.unlock)?'':'poor'}" data-act="buyD" data-id="${id}">${money(d.unlock)}</button><button class="buy sec3 tryb" data-act="tryD" data-id="${id}">👩‍🍳 Try</button></div>`;
+    if(own)btn=`<div class="btnstack">${btn}<button class="buy sec3 tryb" data-act="tryD" data-id="${id}">👩‍🍳 Practice</button></div>`;
     return`<div class="item ${own?'':'locked'}"><div class="ie">${d.e}</div><div class="im"><b>${d.name}</b> <span class="lvl">${'★'.repeat(d.tier)}</span>
       <small>${d.dx?'📅 Daily dish · ':''}Pays ${money(d.price)} · plate with “${d.asm}”${d.simplified?' · simplified for normal shifts':''}</small>
       <details><summary>Recipe</summary><ul>${d.comps.map(c=>`<li>${c.e} <b>${c.label}</b>: ${stepText(c.steps)}</li>`).join('')}${d.fin?`<li>${d.fin.e} <b>${d.fin.label}</b> (after all of the above): ${stepText(d.fin.steps)}</li>`:''}</ul></details></div>${btn}</div>`;
@@ -1469,7 +1470,7 @@ hub.addEventListener('click',e=>{
     if(on&&cur.length<=1){toast('Keep at least 1 dish on the menu','bad');sfx.bad();return}
     save.menu=allDishIds().filter(d=>d===id?!on:cur.includes(d));persist();renderHub(true);return;
   }
-  if(act==='tryD'){const d=DISHES[id];if(!d||save.dishes[id])return;startShift({...d,id:'try'+id,daily:true,practice:true,price:0,patience:99999});return}
+  if(act==='tryD'){const d=DISHES[id];if(!d)return;startShift({...d,id:'try'+id,daily:true,practice:true,price:0,patience:99999});return}
   if(act==='buyD'){
     const d=DISHES[id];const miss=d.req.filter(t=>!stCount(t));if(miss.length){toast(`You need ${miss.map(t=>ST[t].name).join(' + ')} first`,'bad');sfx.bad();return}
     if(save.dishes[id])return;if(!canAfford(d.unlock)){toast(`Need ${money(d.unlock-save.money)} more`,'bad');sfx.bad();return}
