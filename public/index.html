@@ -694,6 +694,8 @@ html.compact .cmdbar{padding-left:max(14px,env(safe-area-inset-left));padding-ri
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .tk.ready{touch-action:none}
 .touch .tk.ready .asm{animation:swipehint 1.1s ease-in-out infinite}@keyframes swipehint{50%{transform:translateY(-3px)}}
+.btnstack{display:flex;flex-direction:column;gap:5px;align-items:stretch}
+.tryb{font-size:12px!important;min-width:74px}
 </style>
 </head>
 <body>
@@ -1397,8 +1399,8 @@ function tabMenu(){
     if(d.dx&&!save.lv.planner)btn=`<button class="buy sec3" data-act="dxrm" data-id="${id}" style="min-width:74px">Remove</button>`;
     else if(own&&save.lv.planner){const on=activeMenu().includes(id);btn=`<button class="buy ${on?'':'sec3'}" data-act="mtog" data-id="${id}" style="min-width:74px">${on?'✓ On':'Off'}</button>`}
     else if(own)btn=`<button class="buy" disabled>✓ Open</button>`;
-    else if(missing.length)btn=`<button class="buy" disabled style="font-size:12px">Needs ${missing.map(t=>ST[t].e).join('')}</button>`;
-    else btn=`<button class="buy ${canAfford(d.unlock)?'':'poor'}" data-act="buyD" data-id="${id}">${money(d.unlock)}</button>`;
+    else if(missing.length)btn=`<div class="btnstack"><button class="buy" disabled style="font-size:12px">Needs ${missing.map(t=>ST[t].e).join('')}</button><button class="buy sec3 tryb" data-act="tryD" data-id="${id}">👩‍🍳 Try</button></div>`;
+    else btn=`<div class="btnstack"><button class="buy ${canAfford(d.unlock)?'':'poor'}" data-act="buyD" data-id="${id}">${money(d.unlock)}</button><button class="buy sec3 tryb" data-act="tryD" data-id="${id}">👩‍🍳 Try</button></div>`;
     return`<div class="item ${own?'':'locked'}"><div class="ie">${d.e}</div><div class="im"><b>${d.name}</b> <span class="lvl">${'★'.repeat(d.tier)}</span>
       <small>${d.dx?'📅 Daily dish · ':''}Pays ${money(d.price)} · plate with “${d.asm}”${d.simplified?' · simplified for normal shifts':''}</small>
       <details><summary>Recipe</summary><ul>${d.comps.map(c=>`<li>${c.e} <b>${c.label}</b>: ${stepText(c.steps)}</li>`).join('')}${d.fin?`<li>${d.fin.e} <b>${d.fin.label}</b> (after all of the above): ${stepText(d.fin.steps)}</li>`:''}</ul></details></div>${btn}</div>`;
@@ -1467,6 +1469,7 @@ hub.addEventListener('click',e=>{
     if(on&&cur.length<=1){toast('Keep at least 1 dish on the menu','bad');sfx.bad();return}
     save.menu=allDishIds().filter(d=>d===id?!on:cur.includes(d));persist();renderHub(true);return;
   }
+  if(act==='tryD'){const d=DISHES[id];if(!d||save.dishes[id])return;startShift({...d,id:'try'+id,daily:true,practice:true,price:0,patience:99999});return}
   if(act==='buyD'){
     const d=DISHES[id];const miss=d.req.filter(t=>!stCount(t));if(miss.length){toast(`You need ${miss.map(t=>ST[t].name).join(' + ')} first`,'bad');sfx.bad();return}
     if(save.dishes[id])return;if(!canAfford(d.unlock)){toast(`Need ${money(d.unlock-save.money)} more`,'bad');sfx.bad();return}
@@ -1943,7 +1946,7 @@ function startShift(rec,day){
   closeModal();
   if(!rec&&(forceGT||(!save.seenGT&&save.shifts<3))){forceGT=false;startGameTour()}
   fitKitchen();
-  banner(rec?'Daily Challenge':'Shift '+(n+1));
+  banner(rec?(rec.practice?'Practice: '+rec.name:'Daily Challenge'):'Shift '+(n+1));
   if(rec)spawnOrder(rec);
   fitSoon();
   lastT=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
@@ -1969,7 +1972,7 @@ function spawnOrder(dish){
   const d=dish||(mk.length===1?variantOf(DISHES[id]):DISHES[id]),pat=dish?99999:d.patience*1.2*(1+.12*lv('rail'));
   const o={id:G.oid++,d,t0:null,total:pat,left:pat,comps:d.comps.map(c=>({c,step:0,state:'raw',age:0})).concat(d.fin?[{c:d.fin,step:0,state:'raw',age:0,fin:true}]:[]),ready:false,sig:''};
   const el=document.createElement('div');el.className='tk'+(d.daily?' daily':'');
-  el.innerHTML=`<div class="tkh"><span class="tke">${d.e}</span><div><b>${d.name}</b><small>${d.daily?'Daily Challenge':money(d.price)}${d.note?' · '+d.note:''}</small></div></div><div class="tbar"><i class="g"></i></div><div class="chips"></div><div class="asm">${TOUCH?'⬆️ <b>Swipe up to serve!</b>':`Type <b>${d.asm}</b>!`}</div>`;
+  el.innerHTML=`<div class="tkh"><span class="tke">${d.e}</span><div><b>${d.name}</b><small>${d.daily?(d.practice?'Practice · no rewards':'Daily Challenge'):money(d.price)}${d.note?' · '+d.note:''}</small></div></div><div class="tbar"><i class="g"></i></div><div class="chips"></div><div class="asm">${TOUCH?'⬆️ <b>Swipe up to serve!</b>':`Type <b>${d.asm}</b>!`}</div>`;
   o.el=el;o.bar=$('.tbar i',el);o.chips=$('.chips',el);
   rail.appendChild(el);G.orders.push(o);G.spawned++;
   sfx.order();
@@ -2085,7 +2088,7 @@ function failOrder(o){
   G.failed++;G.combo=0;sfx.bad();toast(`${o.d.e} order expired! -${money(pen)}`,'bad');persist();
 }
 function serve(o){
-  if(G.daily){finishDaily(o);return}
+  if(G.daily){if(G.daily.rec.practice)finishPractice(o);else finishDaily(o);return}
   const f=o.left/o.total,S=G.stat;
   const tip=o.d.price*.5*clamp((f-.2)/.8,0,1);
   const comboBonus=o.d.price*(.04+.02*lv('combo'))*Math.min(G.combo,10);
@@ -2798,6 +2801,24 @@ async function dailyAct(act,id,b){
     if(!r.ok){toast(r.j.msg||'Could not update friends','bad');return}
     toast(act==='dfadd'?`Following ${name}`:`Removed ${name}`,'good');loadDaily();
   }
+}
+function finishPractice(o){
+  const D0=G.daily,S=G.stat,id=D0.rec.id.replace(/^try/,''),d=DISHES[id];
+  G.over=true;cancelAnimationFrame(raf);
+  const secs=Math.round(G.clock*10)/10,burns=G.burns,cold=S.cold;
+  sfx.cash();celebrate(2,null);
+  const back=()=>{G=null;gameEl.hidden=true;hub.hidden=false;tab='menu';renderHub()};
+  const miss=d.req.filter(t=>!stCount(t)),can=!miss.length&&canAfford(d.unlock);
+  const buyBtn=save.dishes[id]?[]:[{t:miss.length?`Needs ${miss.map(t=>ST[t].name).join(' + ')}`:can?`Buy for ${money(d.unlock)}`:`Need ${money(d.unlock-save.money)} more`,fn:()=>{
+    if(!can){back();return}
+    save.money-=d.unlock;save.dishes[id]=1;sfx.cash();back();toast(`${d.name} added to the menu!`,'good');afterChange()}}];
+  modal(`<h2>${d.e} ${d.name} practice done!</h2>
+    <p class="mut">Practice runs pay nothing and do not count toward stats or leaderboards.</p>
+    <div class="row"><span>Your time</span><b>${fmtT(secs)}</b></div>
+    <div class="row"><span>Burns</span><b class="${burns?'neg':''}">${burns}</b></div>
+    <div class="row"><span>Cold dishes</span><b class="${cold?'neg':''}">${cold}</b></div>
+    <div class="row"><span>Pays per order</span><b>${money(d.price)}</b></div>`,
+    [{t:'Try again',cls:'sec2',fn:()=>{G=null;startShift({...d,id:'try'+id,daily:true,practice:true,price:0,patience:99999})}},...buyBtn,{t:'Back to menu',cls:'sec2',fn:back}]);
 }
 async function finishDaily(o){
   const D0=G.daily,S=G.stat;
