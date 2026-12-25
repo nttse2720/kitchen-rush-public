@@ -2747,7 +2747,7 @@ function tabDaily(){
     <p class="bdesc">Every tool in the kitchen is unlocked for this run. One order, no timer: your clock stops when the dish is served. Each burn adds ${BURN_PEN}s and each cold dish adds ${COLD_PEN}s. Everyone gets the same recipe.</p>
     ${best}
     ${mine||dailyLocal[dDay]||dailyLocal[dDay+'~L']?`<div style="margin:8px 0">${dxButton(dDay)}</div>`:''}
-    ${isToday?`<button class="buy dgo" data-act="dstart">${mine?'Try again for a better time':'Start the challenge'}</button><p class="bdesc" style="text-align:center">New recipe in ${untilReset()}</p>`:`<button class="buy dgo" data-act="dstart">${mine&&late?'Try again for a better late time':'Play this past challenge'}</button><p class="bdesc" style="text-align:center">This day has ended, so your time goes on the ⏰ Late leaderboard and never on the original board.</p>`}</div>`;
+    ${isToday?`<button class="buy dgo" data-act="dstart">${mine?'Try again for a better time':'Start the challenge'}</button>${mine?'':'<p class="bdesc" style="text-align:center;font-weight:700">💰 First finish pays $400 (+$100 clean run)</p>'}<p class="bdesc" style="text-align:center">New recipe in ${untilReset()}</p>`:`<button class="buy dgo" data-act="dstart">${mine&&late?'Try again for a better late time':'Play this past challenge'}</button>${mine?'':'<p class="bdesc" style="text-align:center;font-weight:700">💰 Late finish pays $120 (+$30 clean run)</p>'}<p class="bdesc" style="text-align:center">This day has ended, so your time goes on the ⏰ Late leaderboard and never on the original board.</p>`}</div>`;
   let acctBox='';
   if(!signed)acctBox=`<div class="item"><div class="ie">🔐</div><div class="im"><b>Save your time and compare with friends</b><small>${acct.in?'Pick a chef name on the Ranks tab first.':acct.google?'Sign in with Google (Ranks tab) to put your time on the board.':'Sign-in is not set up on this site yet.'}</small></div>${acct.google&&!acct.in?'<button class="buy" data-act="login">Sign in</button>':''}</div>`;
   const friends=(dData&&dData.friends)||[];
@@ -2807,6 +2807,9 @@ async function finishDaily(o){
   const res={rec:D0.rec.id,secs,burns,cold,score,cps:m.cps==null?null:+m.cps.toFixed(2),wpm:m.wpm==null?null:+m.wpm.toFixed(1),acc:m.acc==null?null:+m.acc.toFixed(1),apm:+m.apm.toFixed(1),actions:S.actions};
   const late=isLateDay(D0.day),lk=dKey(D0.day,late),prev=dailyLocal[lk],better=!prev||score<prev.score;
   if(better){dailyLocal[lk]=res;saveDailyLocal()}
+  /* cash reward, first finish of each day/board only */
+  let reward=0;
+  if(!prev){reward=(late?120:400)+(burns===0&&cold===0?(late?30:100):0);save.money+=reward;persist()}
   sfx.cash();celebrate(3,null);
   let srv=null,rejected='';
   if(acct.in&&acct.name){
@@ -2822,6 +2825,7 @@ async function finishDaily(o){
   else note=`<p style="margin:8px 0 0;color:#7a5a3b">Sign in (Ranks tab) to put this time on the board. It is saved on this device meanwhile.</p>`;
   const msg=late?`I cooked the ${dayLabel(D0.day)} Kitchen Rush Daily Challenge, ${rec.name}, in ${fmtT(score)}. Can you beat my time?`:`I cooked today's Kitchen Rush Daily Challenge, ${rec.name}, in ${fmtT(score)}. Can you beat my time?`;
   modal(`<h2>${rec.e} ${rec.name} served!</h2>
+    ${reward?`<div class="row" style="font-size:18px"><span>💰 ${late?'Late':'Daily'} challenge reward</span><b style="color:#1d6a3a">+${money(reward)}</b></div>${burns===0&&cold===0?'<p style="margin:0 0 6px;font-size:12px;color:#7a5a3b">Includes a clean-run bonus (no burns, no cold dishes).</p>':''}`:''}
     <div class="row"><span>Final time</span><b>${fmtT(score)}</b></div>
     <div class="row"><span>Cooking time</span><b>${fmtT(secs)}</b></div>
     <div class="row"><span>Burns (+${BURN_PEN}s each)</span><b class="${burns?'neg':''}">${burns}</b></div>
