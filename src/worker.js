@@ -242,7 +242,10 @@ function cleanRest(o) {
     };
   });
   const hn = o && typeof o.homeName === 'string' ? o.homeName.replace(/[^\p{L}\p{N} '\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 24) : '';
-  return { list, homeName: hn.length >= 2 ? hn : '', homeIcon: REST_ICONS.includes(o && o.homeIcon) ? o.homeIcon : '', land: Math.max(1, int(o && o.land, 0, 3) ?? 1, Math.ceil(list.length / 8)) };
+  const envs = (o && Array.isArray(o.envs) ? o.envs : []).slice(0, 3).map((e) => (REST_ENVS.includes(e) ? e : null));
+  while (envs.length && !envs[envs.length - 1]) envs.pop();
+  list.forEach((r, i) => { const e = envs[Math.floor(i / 8)]; if (e) r.env = e; });
+  return { list, envs, homeName: hn.length >= 2 ? hn : '', homeIcon: REST_ICONS.includes(o && o.homeIcon) ? o.homeIcon : '', land: Math.max(1, int(o && o.land, 0, 3) ?? 1, Math.ceil(list.length / 8)) };
 }
 
 /* ---------------- rounds: plausibility + scoring ---------------- */
