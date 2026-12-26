@@ -1528,7 +1528,9 @@ function tabRest(){
         ${bt('restWork','🎮 Work a shift here')}
       </div><small class="mut">${r.cash>=1?`Waiting: ${money(Math.floor(r.cash))} of ${money(Math.round(cap))} storage · `:''}Earned so far ${money(Math.round(r.tot||0))}</small></div>`;
   }).join('');
-  return pitch+`<button class="buy" data-act="restVisit" style="width:100%;margin-bottom:10px">🏙️ Visit your restaurants</button>`+cards+next;
+  const owed=list.reduce((a,r)=>a+Math.floor(r.cash),0),nOwed=list.filter(r=>r.cash>=1).length;
+  const all=`<button class="buy ${owed>0?'':'sec3 poor'}" data-act="restCollectAll" style="width:100%;margin-bottom:8px">${owed>0?`💰 Collect all ${money(owed)} (${nOwed} restaurant${nOwed>1?'s':''})`:'💰 Nothing to collect yet'}</button>`;
+  return pitch+all+`<button class="buy sec3" data-act="restVisit" style="width:100%;margin-bottom:10px">🏙️ Visit your restaurants</button>`+cards+next;
 }
 function openEnvPicker(){
   const n=restList().length;
@@ -1593,6 +1595,10 @@ modalEl.addEventListener('click',e=>{
 function restAct(act,id){
   catchUpAll();
   if(act==='restVisit'){restVisit();return}
+  if(act==='restCollectAll'){
+    let tot=0,n=0;restList().forEach(r=>{const c=Math.floor(r.cash);if(c<1)return;tot+=c;n++;r.tot=(r.tot||0)+c;r.cash-=c});
+    if(!tot)return;save.money+=tot;save.stats.earned+=tot;sfx.cash();celebrate(1,null);toast(`Collected ${money(tot)} from ${n} restaurant${n>1?'s':''} 💰`,'good');afterChange();return;
+  }
   if(act==='restLand'){
     const L=landOf();if(L>=LAND_MAX)return;
     if(!canAfford(landCost())){toast(`Need ${money(landCost()-save.money)} more`,'bad');sfx.bad();return}
