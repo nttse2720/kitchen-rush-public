@@ -760,6 +760,12 @@ const DISHES={
     comps:[C('Eggs','🥚',[prep('whisk',2),cook('stove','scramble',7,6)]),C('Bread','🍞',[chop(2)])]},
   soup:{name:'Tomato Soup',e:'🍲',price:18,patience:68,asm:'ladle',tier:1,unlock:0,
     comps:[C('Tomatoes','🍅',[chop(4),cook('pot','boil',8,6)]),C('Bread','🍞',[chop(2)])]},
+  smoothie:{name:'Fruit Smoothie',e:'🥤',price:20,patience:64,asm:'serve',tier:1,unlock:40,flav:'smoothie',
+    comps:[C('Strawberry','🍓',[chop(3)]),C('Banana','🍌',[chop(2)])],
+    fin:C('Blend it','🥤',[prep('blend',3)])},
+  sundae:{name:'Ice Cream Sundae',e:'🍨',price:24,patience:70,asm:'serve',tier:1,unlock:60,flav:'sundae',
+    comps:[C('Vanilla ice cream','🍦',[prep('churn',3)]),C('Berries','🍓',[chop(3)])],
+    fin:C('Scoop & top','🍨',[prep('scoop',2)])},
   burger:{name:'Cheeseburger',e:'🍔',price:30,patience:85,asm:'stack',tier:2,unlock:70,
     comps:[C('Patty','🥩',[prep('season'),cook('stove','sear',8,5,'flip')]),C('Bun','🍞',[chop(2)]),C('Lettuce','🥬',[chop(2)]),C('Tomato','🍅',[chop(3)])]},
   pasta:{name:'Pasta Marinara',e:'🍝',price:32,patience:88,asm:'swirl',tier:2,unlock:90,
@@ -796,6 +802,21 @@ const XT={
   meatball:{e:'🍖',make:()=>C('Meatballs','🍖',[prep('season'),cook('stove','saute',8,5,'stir')]),price:8},
   herbs:{e:'🌿',make:()=>C('Herbs','🌿',[chop(2)]),price:2}
 };
+/* ice cream and smoothies: every ticket picks its own flavour or fruits */
+const FRUITS=[['Strawberry','🍓',3],['Banana','🍌',2],['Mango','🥭',3],['Blueberry','🫐',2],['Pineapple','🍍',3],['Kiwi','🥝',2],['Peach','🍑',3]];
+const FLAVS=[['Vanilla','🍦'],['Chocolate','🍫'],['Strawberry','🍓'],['Mint','🌿'],['Mango','🥭'],['Cookie dough','🍪'],['Coffee','☕']];
+const TOPS=[['Berries','🍓',()=>[chop(3)]],['Banana slices','🍌',()=>[chop(2)]],['Cherries','🍒',()=>[chop(2)]],['Crushed nuts','🥜',()=>[chop(3)]],['Brownie bits','🍫',()=>[chop(4)]],['Peach','🍑',()=>[chop(3)]]];
+const shuf=a=>a.slice().sort(()=>Math.random()-.5);
+function flavorOf(d){
+  if(d.flav==='smoothie'){
+    const n=Math.random()<.3?3:2,fr=shuf(FRUITS).slice(0,n);
+    const comps=fr.map(f=>C(f[0],f[1],[chop(f[2])]));
+    return{...d,comps,fin:d.fin,e:'🥤',name:fr.map(f=>f[0]).join(' & ')+' Smoothie',price:d.price+(n-2)*5,patience:d.patience+8*(n-2),note:fr.map(f=>f[1]).join(' ')};
+  }
+  const fl=pick(FLAVS),tp=shuf(TOPS).slice(0,Math.random()<.35?2:1);
+  const comps=[C(fl[0]+' ice cream',fl[1],[prep('churn',3)])].concat(tp.map(t=>C(t[0],t[1],t[2]())));
+  return{...d,comps,e:fl[1]==='☕'?'🍨':'🍨',name:fl[0]+' Sundae',price:d.price+(tp.length-1)*4,patience:d.patience+6*(tp.length-1),note:fl[1]+' + '+tp.map(t=>t[1]).join(' ')};
+}
 const VARY={
   burger:{drop:['Lettuce','Tomato'],add:['cheese','bacon','onion']},
   salad:{drop:['Tomato'],add:['cheese','onion','bacon']},
@@ -1471,7 +1492,7 @@ hub.addEventListener('click',e=>{
     if(on&&cur.length<=1){toast('Keep at least 1 dish on the menu','bad');sfx.bad();return}
     save.menu=allDishIds().filter(d=>d===id?!on:cur.includes(d));persist();renderHub(true);return;
   }
-  if(act==='tryD'){const d=DISHES[id];if(!d)return;startShift({...d,id:'try'+id,daily:true,practice:true,price:0,patience:99999});return}
+  if(act==='tryD'){const d=DISHES[id];if(!d)return;startShift({...(d.flav?flavorOf(d):d),id:'try'+id,daily:true,practice:true,price:0,patience:99999});return}
   if(act==='buyD'){
     const d=DISHES[id];const miss=d.req.filter(t=>!stCount(t));if(miss.length){toast(`You need ${miss.map(t=>ST[t].name).join(' + ')} first`,'bad');sfx.bad();return}
     if(save.dishes[id])return;if(!canAfford(d.unlock)){toast(`Need ${money(d.unlock-save.money)} more`,'bad');sfx.bad();return}
@@ -1971,7 +1992,7 @@ function spawnOrder(dish){
   const mk=activeMenu(),okm=mk.filter(i=>DISHES[i].req.every(t=>stCount(t)>0)),pool=okm.length?okm:mk.filter(i=>!DISHES[i].req.length).length?mk.filter(i=>!DISHES[i].req.length):mk;
   let id=pick(pool);if(pool.length>1&&id===G.lastDish)id=pick(pool);
   G.lastDish=id;
-  const d=dish||(mk.length===1?variantOf(DISHES[id]):DISHES[id]),pat=dish?99999:d.patience*1.2*(1+.12*lv('rail'));
+  const base=DISHES[id],d=dish||(base.flav?flavorOf(base):mk.length===1?variantOf(base):base),pat=dish?99999:d.patience*1.2*(1+.12*lv('rail'));
   const o={id:G.oid++,d,t0:null,total:pat,left:pat,comps:d.comps.map(c=>({c,step:0,state:'raw',age:0})).concat(d.fin?[{c:d.fin,step:0,state:'raw',age:0,fin:true}]:[]),ready:false,sig:''};
   const el=document.createElement('div');el.className='tk'+(d.daily?' daily':'');
   el.innerHTML=`<div class="tkh"><span class="tke">${d.e}</span><div><b>${d.name}</b><small>${d.daily?(d.practice?'Practice · no rewards':'Daily Challenge'):money(d.price)}${d.note?' · '+d.note:''}</small></div></div><div class="tbar"><i class="g"></i></div><div class="chips"></div><div class="asm">${TOUCH?'⬆️ <b>Swipe up to serve!</b>':`Type <b>${d.asm}</b>!`}</div>`;
@@ -2229,7 +2250,7 @@ document.addEventListener('pointerdown',e=>{
 /* circle gesture: stir and whisk can be drawn on the station itself. Very lenient: any loose circle, either direction,
    about two thirds of a turn counts, and keep circling to repeat. */
 const CIRC=new Set(['stir','whisk']);
-const GEST={shake:['shake','saute','knead','stack'],tap:['mash','mince'],swipe:['flip','layer'],press:['sear'],circ:['rotate','assemble','roll'],dtap:['fry','grill','toast','bake','roast','rest']};
+const GEST={shake:['shake','saute','knead','stack'],tap:['mash','mince','scoop'],swipe:['flip','layer'],press:['sear'],circ:['rotate','assemble','roll','churn','blend'],dtap:['fry','grill','toast','bake','roast','rest']};
 const gestOf=cmd=>{for(const k in GEST)if(GEST[k].includes(cmd))return k;return ACT[cmd]&&CIRC.has(ACT[cmd][0])?'circ':''};
 const verbOf=cmd=>({circ:'↻ Circle',shake:'↕ Shake',tap:'👆 Tap',swipe:'↔ Swipe',press:'👇 Hold',dtap:'👆👆 Double tap'}[gestOf(cmd)]||'Place');
 function circHit(st){return awaiting().find(a=>a.kind==='type'&&a.el===st.el&&gestOf(a.cmd))}
@@ -2820,7 +2841,7 @@ function finishPractice(o){
     <div class="row"><span>Burns</span><b class="${burns?'neg':''}">${burns}</b></div>
     <div class="row"><span>Cold dishes</span><b class="${cold?'neg':''}">${cold}</b></div>
     <div class="row"><span>Pays per order</span><b>${money(d.price)}</b></div>`,
-    [{t:'Try again',cls:'sec2',fn:()=>{G=null;startShift({...d,id:'try'+id,daily:true,practice:true,price:0,patience:99999})}},...buyBtn,{t:'Back to menu',cls:'sec2',fn:back}]);
+    [{t:'Try again',cls:'sec2',fn:()=>{G=null;startShift({...(d.flav?flavorOf(d):d),id:'try'+id,daily:true,practice:true,price:0,patience:99999})}},...buyBtn,{t:'Back to menu',cls:'sec2',fn:back}]);
 }
 async function finishDaily(o){
   const D0=G.daily,S=G.stat;
