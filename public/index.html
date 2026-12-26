@@ -696,6 +696,9 @@ html.compact .cmdbar{padding-left:max(14px,env(safe-area-inset-left));padding-ri
 .touch .tk.ready .asm{animation:swipehint 1.1s ease-in-out infinite}@keyframes swipehint{50%{transform:translateY(-3px)}}
 .btnstack{display:flex;flex-direction:column;gap:5px;align-items:stretch}
 .tryb{font-size:12px!important;min-width:74px}
+.vkwrap{border-radius:18px;overflow:hidden;background:var(--k1)}
+.vkchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px;justify-content:center}
+.vkchip{background:rgba(0,0,0,.08);border-radius:999px;padding:4px 10px;font:700 13px 'Fredoka',system-ui,sans-serif;color:#5a3f26}
 </style>
 </head>
 <body>
@@ -1716,7 +1719,7 @@ function decor(cfg,tall){
     case'frames':d+=`<text x="84" y="40" font-size="26" text-anchor="middle">🖼️</text><text x="228" y="34" font-size="20" text-anchor="middle">🖼️</text>`;break;
     case'lights':d+=`<path d="M-20 6Q40 26 100 8T220 8T340 10" fill="none" stroke="#2a1a10" stroke-width="1.6"/>${[10,52,96,140,184,228,272,310].map((x,i)=>`<circle class="tw" style="animation-delay:${(i*.37).toFixed(2)}s" cx="${x}" cy="${i%2?19:15}" r="3.6" fill="${['#ffd23d','#ff7aa8','#7ee6e0','#ffa94d'][i%4]}" stroke="rgba(0,0,0,.3)" stroke-width=".8"/>`).join('')}`;break;
     case'neon':{
-      const nm=((typeof acct!=='undefined'&&acct.name)||'OPEN').toUpperCase().slice(0,18);
+      const nm=(window.__neon||(typeof acct!=='undefined'&&acct.name)||'OPEN').toUpperCase().slice(0,18);
       /* style preview: a big sign in the empty wall above the chef; in the game strip: a compact one in the right corner */
       const big=!!tall,H=big?50:22,Y=big?-88:3,maxT=big?262:100,cx=big?160:258,
         fs=Math.min(big?36:13,Math.max(big?16:7,Math.floor(maxT/(nm.length*.74)))),
@@ -2716,7 +2719,18 @@ async function showChef(name){
     <div class="row"><span>Best chop speed</span><b>${f(b.cps,v=>v.toFixed(1)+'/s')}</b></div>
     <div class="row"><span>Most orders at once</span><b>${f(b.peak_ord,v=>v)}</b></div>
     <div class="row"><span>Best combo</span><b>${f(b.combo,v=>'x'+v)}</b></div>
-    <div class="row"><span>Patches</span><b>${patches}</b></div>`,[{t:'Close'}]);
+    <div class="row"><span>Patches</span><b>${patches}</b></div>`,[{t:'Close',cls:'sec2'},{t:'🏠 Visit kitchen',fn:()=>visitKitchen(p)}]);
+}
+function visitKitchen(p){
+  const c=p.cfg||{},ri=clamp(p.ri|0,0,RANKS.length-1);
+  const nm=(list,id)=>{const it=(list.items||list).find(x=>x.id===id);return it&&it.id!=='none'?it.name:null};
+  const kid=KITCHENS.some(k=>k.id===c.kitchen)?c.kitchen:'steel';
+  const bits=[['🎨',nm(KC,kid)],['🖼️',nm(CATS.wall,c.wall)],['🐾',nm(CATS.pet,c.pet)]].filter(x=>x[1]).map(x=>`<span class="vkchip">${x[0]} ${esc(x[1])}</span>`).join('');
+  window.__neon=p.name;const sceneH=chefScene(c,true).replace('id="prop"','');window.__neon=null;
+  modal(`<h2 style="margin:0 0 8px">${esc(p.name)}'s kitchen</h2>
+    <div data-kitchen="${kid}" class="vkwrap"><div class="scenePrev" style="margin:0">${sceneH}</div></div>
+    <div class="vkchips">${bits||'<span class="vkchip">A classic stainless kitchen</span>'}</div>`,
+    [{t:'Back to chef',cls:'sec2',fn:()=>showChef(p.name)},{t:'Close'}]);
 }
 
 
@@ -2982,7 +2996,7 @@ checkAch();persist();
 renderHub();
 if(!save.seenHelp)startHubTour();
 initAccount();
-window.__KR={avatar,get G(){return G},fitKitchen,startHubTour,startGameTour,menuDish,registerDx,dxAdd,dailyLocal:()=>dailyLocal,spawnOrder,activeMenu,dishEcon,bestMenus,save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef,acct:()=>acct,syncNow,shareInfo,DAILY,dailyFor,fmtT,utcDay:localDay,avatar,toolSVG};
+window.__KR={visitKitchen,avatar,get G(){return G},fitKitchen,startHubTour,startGameTour,menuDish,registerDx,dxAdd,dailyLocal:()=>dailyLocal,spawnOrder,activeMenu,dishEcon,bestMenus,save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef,acct:()=>acct,syncNow,shareInfo,DAILY,dailyFor,fmtT,utcDay:localDay,avatar,toolSVG};
 })();
 </script>
 </body>
