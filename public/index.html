@@ -699,6 +699,15 @@ html.compact .cmdbar{padding-left:max(14px,env(safe-area-inset-left));padding-ri
 .vkwrap{border-radius:18px;overflow:hidden;background:var(--k1)}
 .vkchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px;justify-content:center}
 .vkchip{background:rgba(0,0,0,.08);border-radius:999px;padding:4px 10px;font:700 13px 'Fredoka',system-ui,sans-serif;color:#5a3f26}
+.rpitch{background:color-mix(in srgb,var(--panel) 90%,#000);border:2px dashed rgba(255,255,255,.2);border-radius:16px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:3px}.rpitch small{color:var(--mut);font-size:12.5px}
+.rcard{background:var(--panel);border-radius:18px;padding:12px;margin-bottom:10px;border:2px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px}
+.rcard.bad{border-color:#d4453d}.rcard.ok{border-color:#43b65e55}
+.rtop{display:flex;gap:10px;align-items:center}.re{font-size:32px}.rt{flex:1;min-width:0;display:flex;flex-direction:column}.rt small{color:var(--mut);font-size:12px}.rrate{font:700 16px 'Fredoka',system-ui,sans-serif;color:var(--acc)}
+.rbar{height:8px;border-radius:5px;background:rgba(0,0,0,.35);overflow:hidden}.rbar i{display:block;height:100%}
+.rev{background:rgba(212,69,61,.15);border:1px solid #d4453d;border-radius:12px;padding:8px;font-size:13px}.rbtns{display:flex;gap:6px;margin-top:6px}.rbtns .buy{flex:1;min-width:0}
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.rgrid .buy{min-width:0;font-size:12.5px;padding:9px 6px}
+.rmenu{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:50vh;overflow:auto}
+.rm{display:flex;flex-direction:column;align-items:center;gap:1px;border:3px solid #d9c299;background:#fff;border-radius:12px;padding:6px;font-family:inherit;color:#3b2a1a}.rm span{font-size:22px}.rm b{font-size:12px}.rm small{font-size:11px;color:#7a5a3b}.rm.on{border-color:#43b65e;background:#e6f7ea}
 </style>
 </head>
 <body>
@@ -856,6 +865,7 @@ const ownedDishes=()=>DISH_ORDER.filter(i=>save.dishes[i]).concat(dxIds());
 const allDishIds=()=>DISH_ORDER.concat(dxIds());
 function activeMenu(){
   const o=ownedDishes();
+  if(G&&G.venue){const r=restById(G.venue),m=r?r.menu.filter(i=>o.includes(i)):[];if(m.length)return m}
   if(!save.lv.planner||!Array.isArray(save.menu))return o;
   const m=o.filter(i=>save.menu.includes(i));
   return m.length>=1?m:o;
@@ -1160,7 +1170,7 @@ const ACH=[
 const KEY='kitchen-rush-save-v1';
 const defSave=()=>({money:0,lv:{},dishes:{salad:1,eggs:1,soup:1},own:{},ach:{},
   cfg:{gender:'m',style:'short',stache:'none',beard:'none',lashes:'',shadow:'none',lip:'none',skin:'s2',hair:'h2',hat:'toque',hatColor:'white',jacket:'white',apron:'none',acc:'none',patch:'',kitchen:'steel',wall:'none',pet:'none'},
-  stats:{served:0,earned:0,burns:0,best:0,fast:0,clean:0,gourmet:0,perfect:0},shifts:0,seenHelp:false,seenGT:false,mute:false,hist:[],menu:null,dn:{},de:{},ds:{},dx:{}});
+  stats:{served:0,earned:0,burns:0,best:0,fast:0,clean:0,gourmet:0,perfect:0},shifts:0,seenHelp:false,seenGT:false,mute:false,hist:[],menu:null,dn:{},de:{},ds:{},dx:{},rest:{list:[]}});
 let save=defSave();
 try{const raw=localStorage.getItem(KEY);if(raw){const s=JSON.parse(raw);const d=defSave();save={...d,...s,cfg:{...d.cfg,...s.cfg},stats:{...d.stats,...s.stats}}}}catch(e){}
 /* the Extended Hours upgrade was retired: give back whatever was spent on it */
@@ -1360,7 +1370,7 @@ function renderHub(keepScroll){
   const sc=keepScroll&&$('#tabbody')?$('#tabbody').scrollTop:0;
   const ri=rankIdx(),r=RANKS[ri],nx=RANKS[ri+1];
   const pct=nx?clamp((save.stats.served-r.d)/(nx.d-r.d)*100,0,100):100;
-  const tabs=[['kitchen','🛠️','Shop'],['daily','📅','Daily'],['menu','📖','Menu'],['style','👕','Style'],['badges','🏅','Badges'],['stats','📊','Stats'],['ranks','🏆','Ranks']];
+  const tabs=[['kitchen','🛠️','Shop'],['daily','📅','Daily'],['menu','📖','Menu'],['rest','🏪','Venues'+(restAlert()?' ❗':'')],['style','👕','Style'],['badges','🏅','Badges'],['stats','📊','Stats'],['ranks','🏆','Ranks']];
   hub.innerHTML=`
   <header class="hh">
     <div class="avwrap">${avatar(save.cfg)}</div>
@@ -1370,7 +1380,7 @@ function renderHub(keepScroll){
     <div class="col"><div class="cash">${money(save.money)}</div>${acct.in&&acct.name?`<button class="link" data-act="acct">☁️ ${esc(acct.name)}</button>`:acct.google?`<button class="link" data-act="acct">Sign in to rank</button>`:''}</div>
   </header>
   <nav class="tabs">${tabs.map(t=>`<button class="tab ${tab===t[0]?'on':''}" data-act="tab" data-id="${t[0]}"><span>${t[1]}</span>${t[2]}</button>`).join('')}</nav>
-  <main id="tabbody">${tab==='kitchen'?tabKitchen():tab==='daily'?tabDaily():tab==='menu'?tabMenu():tab==='style'?tabStyle():tab==='stats'?tabStats():tab==='ranks'?tabRanks():tabBadges()}</main>
+  <main id="tabbody">${tab==='kitchen'?tabKitchen():tab==='daily'?tabDaily():tab==='menu'?tabMenu():tab==='rest'?tabRest():tab==='style'?tabStyle():tab==='stats'?tabStats():tab==='ranks'?tabRanks():tabBadges()}</main>
   <footer class="startbar">
     <button class="ib" data-act="help" aria-label="How to play">?</button>
     <button class="ib" data-act="mute" aria-label="Sound">${save.mute?'🔇':'🔊'}</button>
@@ -1415,6 +1425,113 @@ function plannerItem(){
   const have=save.lv.planner,ok=menuUnlocked();
   const btn=have?`<button class="buy" disabled>✓ Owned</button>`:ok?`<button class="buy ${canAfford(PLANNER_COST)?'':'poor'}" data-act="buyPlan">${money(PLANNER_COST)}</button>`:`<button class="buy" disabled style="font-size:12px">Unlock every dish</button>`;
   return`<div class="item ${ok||have?'':'locked'}"><div class="ie">📋</div><div class="im"><b>Menu Planner</b><small>Choose which dishes customers can order (2 or more). Use the Stats tab to find the most profitable menu.</small></div>${btn}</div>`;
+}
+/* =========================================================
+   Restaurants (tycoon mode): extra locations that run while you are away
+   ========================================================= */
+const REST_MAX=5,REST_NAMES=['Rush Bistro','Rush Diner','Rush Café','Rush Grill','Rush Trattoria'],REST_E=['🍽️','🍔','☕','🥩','🍝'];
+const restCost=n=>6000*Math.pow(2,n),CHEF_COST=[2500,5000,9000,15000,25000],EQ_COST=[4000,8000,14000];
+const CAP_H=8,WEAR=5,MISHAP=.07;
+const CHEF_N=['No chef','Sous chef','Head chef','Executive chef','Star chef','Legend'];
+const EVENTS=[{k:'fire',e:'🔥',n:'Kitchen fire!',fee:600,dmg:20},{k:'inspect',e:'🧐',n:'Health inspector visit',fee:400,dmg:0},{k:'fridge',e:'🧊',n:'The freezer broke down',fee:500,dmg:10},{k:'pipe',e:'🚰',n:'A pipe burst',fee:450,dmg:15}];
+const restList=()=>(save.rest&&save.rest.list)||[];
+const restById=id=>restList().find(r=>r.id===id);
+const restIdx=r=>restList().indexOf(r);
+const restSlots=r=>2+r.eq;
+const restMenu=r=>r.menu.filter(i=>DISHES[i]&&ownedDishes().includes(i));
+const restRunning=r=>r.chef>0&&!r.ev&&r.cond>0&&restMenu(r).length>0;
+function restRate(r){
+  const m=restMenu(r);if(!m.length)return 0;
+  const avg=m.reduce((a,i)=>a+DISHES[i].price,0)/m.length;
+  return avg*12*(1+.1*(m.length-1))*(1+.35*r.chef)*(1+.12*r.eq)*(r.cond<=0?0:.35+.65*r.cond/100);
+}
+const restFee=(r,ev)=>Math.round(ev.fee*(1+.4*restIdx(r))/10)*10;
+const restRepairCost=r=>Math.ceil((100-r.cond)/100*(700+400*restIdx(r))/10)*10;
+function catchUp(r,now){
+  const dt=Math.max(0,now-r.t);r.t=now;
+  if(r.ev||!restRunning(r))return;
+  let h=Math.min(dt/36e5,CAP_H);
+  while(h>1e-6){
+    const c=Math.min(h,.25);h-=c;
+    const cap=restRate(r)*CAP_H;
+    r.cash=Math.min(cap,r.cash+restRate(r)*c);
+    r.cond=Math.max(0,r.cond-WEAR*(1-.2*r.eq)*c);
+    if(r.cond<=0)break;
+    if(Math.random()<MISHAP*(1-.15*r.eq)*c){const ev=pick(EVENTS);r.ev={k:ev.k,at:now};r.cond=Math.max(0,r.cond-ev.dmg);break}
+  }
+}
+function catchUpAll(){const now=Date.now();let ch=false;restList().forEach(r=>{const a=r.cash,b=r.cond,e=r.ev;catchUp(r,now);if(r.cash!==a||r.cond!==b||r.ev!==e)ch=true});if(ch)localSave();return ch}
+const restAlert=()=>restList().some(r=>r.ev||r.cash>=1);
+function restStatus(r){
+  if(r.ev){const ev=EVENTS.find(x=>x.k===r.ev.k)||EVENTS[0];return{t:`${ev.e} ${ev.n}`,c:'bad'}}
+  if(r.cond<=0)return{t:'🔧 Closed: needs repairs',c:'bad'};
+  if(r.chef<=0)return{t:'😴 Closed: hire a chef or work a shift',c:'idle'};
+  if(!restMenu(r).length)return{t:'📖 Closed: pick a menu',c:'idle'};
+  return{t:'✅ Open and serving',c:'ok'};
+}
+function tabRest(){
+  catchUpAll();
+  const list=restList();
+  const pitch=`<div class="rpitch"><b>🏪 Open more restaurants</b><small>Buy a second location, choose its menu and hire an executive chef to run it. It earns money in real time, even while you are away (up to ${CAP_H} hours stored). Equipment wears down and mishaps happen, so keep it in shape, or work a shift there yourself to fix things.</small></div>`;
+  if(!list.length)return pitch+`<button class="buy ${canAfford(restCost(0))?'':'poor'}" data-act="restBuy" style="width:100%;margin-top:10px">Open restaurant #2 · ${money(restCost(0))}</button>`;
+  const cards=list.map(r=>{
+    const st=restStatus(r),rate=restRunning(r)?restRate(r):0,m=restMenu(r),cap=restRate(r)*CAP_H;
+    const ev=r.ev&&(EVENTS.find(x=>x.k===r.ev.k)||EVENTS[0]);
+    const ci=r.chef,cc=ci>=CHEF_COST.length?null:CHEF_COST[ci],ec=r.eq>=EQ_COST.length?null:EQ_COST[r.eq];
+    const bt=(act,t,ok=true,cls='sec3')=>`<button class="buy ${cls} ${ok?'':'poor'}" data-act="${act}" data-id="${r.id}">${t}</button>`;
+    return`<div class="rcard ${st.c}"><div class="rtop"><span class="re">${REST_E[restIdx(r)%REST_E.length]}</span><div class="rt"><b>${esc(r.name)}</b><small>${st.t}</small></div><div class="rrate">${rate?money(Math.round(rate))+'/h':'—'}</div></div>
+      <div class="rbar"><i style="width:${Math.round(r.cond)}%;background:${r.cond>60?'#43b65e':r.cond>30?'#e7a82e':'#d4453d'}"></i></div>
+      <small class="mut">Condition ${Math.round(r.cond)}% · ${CHEF_N[ci]} · Equipment Lv ${r.eq} · Menu ${m.length}/${restSlots(r)}</small>
+      ${ev?`<div class="rev">${ev.e} <b>${ev.n}</b> Income is paused.<div class="rbtns">${bt('restFix',`Pay ${money(restFee(r,ev))}`,canAfford(restFee(r,ev)),'')}${bt('restWork','Work it off 🎮',true)}</div></div>`:''}
+      <div class="rgrid">
+        ${bt('restCollect',r.cash>=1?`💰 Collect ${money(Math.floor(r.cash))}`:'💰 Nothing yet',r.cash>=1,r.cash>=1?'':'sec3')}
+        ${bt('restRepair',r.cond>=99?'🔧 No repairs needed':`🔧 Repair ${money(restRepairCost(r))}`,r.cond<99&&canAfford(restRepairCost(r)))}
+        ${bt('restChef',cc==null?'👩‍🍳 Chef maxed':ci?`👩‍🍳 ${CHEF_N[ci+1]} ${money(cc)}`:`👩‍🍳 Hire a chef ${money(cc)}`,cc!=null&&canAfford(cc))}
+        ${bt('restEq',ec==null?'🛠️ Equipment maxed':`🛠️ Upgrade ${money(ec)}`,ec!=null&&canAfford(ec))}
+        ${bt('restMenu','📖 Menu')}
+        ${bt('restWork','🎮 Work a shift here')}
+      </div><small class="mut">${r.cash>=1?`Waiting: ${money(Math.floor(r.cash))} of ${money(Math.round(cap))} storage · `:''}Earned so far ${money(Math.round(r.tot||0))}</small></div>`;
+  }).join('');
+  const n=list.length,next=n<REST_MAX?`<button class="buy ${canAfford(restCost(n))?'':'poor'}" data-act="restBuy" style="width:100%;margin-top:10px">Open restaurant #${n+2} · ${money(restCost(n))}</button>`:'<p class="bdesc" style="text-align:center">You own the full chain. 🏆</p>';
+  return pitch+cards+next;
+}
+function openRestMenu(id){
+  const r=restById(id);if(!r)return;
+  const own=ownedDishes().filter(i=>DISHES[i]);
+  modal(`<h2>📖 ${esc(r.name)} menu</h2><p class="mut" style="font-size:13px">Pick up to ${restSlots(r)} dishes (more with equipment upgrades). Higher-priced dishes earn more, and a bigger menu adds a variety bonus.</p>
+    <div class="rmenu">${own.map(i=>`<button class="rm ${r.menu.includes(i)?'on':''}" data-rm="${i}" data-rid="${r.id}"><span>${DISHES[i].e}</span><b>${DISHES[i].name}</b><small>${money(DISHES[i].price)}</small></button>`).join('')}</div>`,
+    [{t:'Done',fn:()=>renderHub(true)}]);
+}
+modalEl.addEventListener('click',e=>{
+  const b=e.target.closest('[data-rm]');if(!b)return;
+  const r=restById(b.dataset.rid);if(!r)return;catchUp(r,Date.now());
+  const i=b.dataset.rm,at=r.menu.indexOf(i);
+  if(at>=0)r.menu.splice(at,1);
+  else if(r.menu.length>=restSlots(r)){toast(`This restaurant has ${restSlots(r)} menu slots`,'bad');return}
+  else r.menu.push(i);
+  persist();openRestMenu(r.id);
+});
+function restAct(act,id){
+  catchUpAll();
+  if(act==='restBuy'){
+    const n=restList().length;if(n>=REST_MAX)return;
+    if(!canAfford(restCost(n))){toast(`Need ${money(restCost(n)-save.money)} more`,'bad');sfx.bad();return}
+    save.money-=restCost(n);
+    const base=ownedDishes().slice(0,2);
+    save.rest.list.push({id:'r'+(Date.now()%1e7).toString(36)+n,name:REST_NAMES[n],menu:base,chef:0,eq:0,cond:100,t:Date.now(),cash:0,tot:0,shifts:0,ev:null});
+    sfx.cash();celebrate(2,null);toast(n?'New restaurant opened! 🏪':'Your first extra restaurant is open! 🏪 Hire a chef to run it.','good');afterChange();return;
+  }
+  const r=restById(id);if(!r)return;
+  if(act==='restCollect'){const c=Math.floor(r.cash);if(c<1)return;save.money+=c;save.stats.earned+=c;r.tot=(r.tot||0)+c;r.cash-=c;sfx.cash();toast(`Collected ${money(c)} from ${r.name}`,'good');afterChange();return}
+  if(act==='restRepair'){const c=restRepairCost(r);if(r.cond>=99)return;if(!canAfford(c)){toast(`Need ${money(c-save.money)} more`,'bad');sfx.bad();return}save.money-=c;r.cond=100;r.t=Date.now();sfx.cash();toast('Equipment repaired 🔧','good');afterChange();return}
+  if(act==='restChef'){const c=CHEF_COST[r.chef];if(c==null)return;if(!canAfford(c)){toast(`Need ${money(c-save.money)} more`,'bad');sfx.bad();return}save.money-=c;r.chef++;r.t=Date.now();sfx.cash();toast(`${CHEF_N[r.chef]} hired 👩‍🍳`,'good');afterChange();return}
+  if(act==='restEq'){const c=EQ_COST[r.eq];if(c==null)return;if(!canAfford(c)){toast(`Need ${money(c-save.money)} more`,'bad');sfx.bad();return}save.money-=c;r.eq++;sfx.cash();toast('Equipment upgraded 🛠️ more menu slots, slower wear','good');afterChange();return}
+  if(act==='restMenu'){openRestMenu(id);return}
+  if(act==='restFix'){const ev=EVENTS.find(x=>x.k===(r.ev&&r.ev.k));if(!ev)return;const c=restFee(r,ev);if(!canAfford(c)){toast(`Need ${money(c-save.money)} more`,'bad');sfx.bad();return}save.money-=c;r.ev=null;r.t=Date.now();sfx.cash();toast('Sorted out. Back to business!','good');afterChange();return}
+  if(act==='restWork'){
+    if(!restMenu(r).length){toast('Pick a menu for this restaurant first','bad');return}
+    startShift(null,null,r.id);return;
+  }
 }
 function tabMenu(){
   const head=save.lv.planner?`<div class="item"><div class="ie">📋</div><div class="im"><b>Your menu: ${activeMenu().length} dish${activeMenu().length===1?'':'es'}</b><small>Tap On/Off to choose what customers order (keep at least 1; with a single dish every ticket gets different extras). Compare profits in Stats.</small></div></div>`:menuUnlocked()?`<div class="item"><div class="ie">📋</div><div class="im"><b>Every dish is unlocked!</b><small>Buy the Menu Planner in the Shop to choose your own menu.</small></div></div>`:'';
@@ -1495,6 +1612,7 @@ hub.addEventListener('click',e=>{
     if(on&&cur.length<=1){toast('Keep at least 1 dish on the menu','bad');sfx.bad();return}
     save.menu=allDishIds().filter(d=>d===id?!on:cur.includes(d));persist();renderHub(true);return;
   }
+  if(act&&act.startsWith('rest')){restAct(act,id);return}
   if(act==='tryD'){const d=DISHES[id];if(!d)return;startShift({...(d.flav?flavorOf(d):d),id:'try'+id,daily:true,practice:true,price:0,patience:99999});return}
   if(act==='buyD'){
     const d=DISHES[id];const miss=d.req.filter(t=>!stCount(t));if(miss.length){toast(`You need ${miss.map(t=>ST[t].name).join(' + ')} first`,'bad');sfx.bad();return}
@@ -1949,10 +2067,10 @@ let fitRaf=0;const fitSoon=()=>{cancelAnimationFrame(fitRaf);fitRaf=requestAnima
 window.addEventListener('resize',fitSoon);window.addEventListener('orientationchange',()=>setTimeout(fitSoon,250));
 if(window.visualViewport)window.visualViewport.addEventListener('resize',fitSoon);
 let forceGT=false;
-function startShift(rec,day){
+function startShift(rec,day,venue){
   const n=save.shifts;
   const len=rec?0:90;
-  G={t:len,len,clock:0,stat:newStat(),spawn:0.4,spawned:0,orders:[],stations:[],oid:1,served:0,failed:0,burns:0,earned:0,combo:0,best:0,fast:0,paused:false,over:false,last:false,lastDish:'',porterT:0,startRank:rankIdx(),revenue:0,penalties:0,gourmet:0,daily:rec?{rec,day:day||localDay(),pen:0}:null};
+  G={t:len,len,clock:0,stat:newStat(),spawn:0.4,spawned:0,orders:[],stations:[],oid:1,served:0,failed:0,burns:0,earned:0,combo:0,best:0,fast:0,paused:false,over:false,last:false,lastDish:'',porterT:0,startRank:rankIdx(),revenue:0,penalties:0,gourmet:0,daily:rec?{rec,day:day||localDay(),pen:0}:null,venue:venue||null};
   gameEl.classList.toggle('daily',!!rec);
   hub.hidden=true;gameEl.hidden=false;
   rail.innerHTML='';stationsEl.innerHTML='';
@@ -1972,7 +2090,7 @@ function startShift(rec,day){
   closeModal();
   if(!rec&&(forceGT||(!save.seenGT&&save.shifts<3))){forceGT=false;startGameTour()}
   fitKitchen();
-  banner(rec?(rec.practice?'Practice: '+rec.name:'Daily Challenge'):'Shift '+(n+1));
+  banner(rec?(rec.practice?'Practice: '+rec.name:'Daily Challenge'):venue&&restById(venue)?restById(venue).name:'Shift '+(n+1));
   if(rec)spawnOrder(rec);
   fitSoon();
   lastT=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
@@ -2518,6 +2636,8 @@ function endShift(){
   if(G.burns===0&&G.served>=4)save.stats.clean++;
   const m=computeMetrics(stars);
   save.hist.push(m);if(save.hist.length>40)save.hist.shift();
+  let venueMsg='';
+  if(G.venue){const r=restById(G.venue);if(r){r.ev=null;r.cond=Math.min(100,r.cond+25);r.t=Date.now();r.shifts=(r.shifts||0)+1;venueMsg=`<p>🏪 <b>${esc(r.name)}</b> is back in shape: mishaps cleared and condition +25%.</p>`}}
   const fresh=checkAch();
   const rankUp=rankIdx()>G.startRank;
   persist();
@@ -2535,10 +2655,12 @@ function endShift(){
     <div class="row"><span>Typing</span><b>${m.wpm==null?'—':Math.round(m.wpm)+' WPM'} · ${m.acc==null?'—':Math.round(m.acc)+'%'}</b></div>
     <div class="row"><span>Chop speed</span><b>${m.cps==null?'—':m.cps.toFixed(1)+'/s'}</b></div>
     <div class="row"><span>Most orders at once</span><b>${m.peakOrd}</b></div>
+    ${venueMsg}
     ${rankUp?`<p><b>🎉 Promoted to ${RANKS[rankIdx()].n}!</b> New stars on your hat.</p>`:''}
     ${fresh.length?`<p><b>🏅 New patch${fresh.length>1?'es':''}:</b> ${fresh.map(a=>a.e+' '+a.n).join(', ')}</p>`:''}
     <p id="lbline" class="mut" style="font-size:13px">${acct.in&&acct.name?'Sending your round to the leaderboard…':acct.google?'Sign in from the Ranks tab to put your chef on the leaderboard.':''}</p>`,
     [{t:'Full stats',cls:'sec2',fn:goHub('stats')},{t:'Share',cls:'sec2',fn:()=>{goHub('kitchen')();openShare(`I just served ${m.served} dishes in Kitchen Rush at ${m.opm.toFixed(1)} orders a minute${m.wpm?' and '+Math.round(m.wpm)+' WPM':''}. Can you beat that?`)}},{t:'To the shop',fn:goHub('kitchen')}]);
+  if(s.venue){if(acct.in&&acct.name)syncNow();const el=$('#lbline');if(el)el.textContent='Restaurant shifts are not sent to the leaderboard.';return}
   if(acct.in&&acct.name)syncNow(m).then(o=>{
     const el=$('#lbline');if(!el)return;
     if(!o)el.textContent='Could not reach the leaderboard. Your chef is saved on this device and will sync later.';
@@ -2563,7 +2685,7 @@ async function api(path,opt){
 function stripSave(){const{mute,seenHelp,seenGT,...rest}=save;return rest}
 function adopt(srv){
   const d=defSave();
-  save={...d,...srv,cfg:{...d.cfg,...srv.cfg},stats:{...d.stats,...srv.stats},hist:srv.hist||[],mute:save.mute,seenHelp:save.seenHelp,seenGT:save.seenGT};
+  save={...d,...srv,cfg:{...d.cfg,...srv.cfg},stats:{...d.stats,...srv.stats},hist:srv.hist||[],rest:srv.rest&&srv.rest.list?srv.rest:{list:[]},mute:save.mute,seenHelp:save.seenHelp,seenGT:save.seenGT};
   retireHours();registerDx();checkAch();localSave();
   if(!hub.hidden)renderHub(true);
   toast('Loaded your cloud chef','good');
@@ -2996,7 +3118,9 @@ checkAch();persist();
 renderHub();
 if(!save.seenHelp)startHubTour();
 initAccount();
-window.__KR={visitKitchen,avatar,get G(){return G},fitKitchen,startHubTour,startGameTour,menuDish,registerDx,dxAdd,dailyLocal:()=>dailyLocal,spawnOrder,activeMenu,dishEcon,bestMenus,save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef,acct:()=>acct,syncNow,shareInfo,DAILY,dailyFor,fmtT,utcDay:localDay,avatar,toolSVG};
+setInterval(()=>{if(catchUpAll()&&!hub.hidden&&tab==='rest'&&modalEl.hidden)renderHub(true)},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&catchUpAll()&&!hub.hidden)renderHub(true)});
+window.__KR={restAct,catchUp,restById,visitKitchen,avatar,get G(){return G},fitKitchen,startHubTour,startGameTour,menuDish,registerDx,dxAdd,dailyLocal:()=>dailyLocal,spawnOrder,activeMenu,dishEcon,bestMenus,save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef,acct:()=>acct,syncNow,shareInfo,DAILY,dailyFor,fmtT,utcDay:localDay,avatar,toolSVG};
 })();
 </script>
 </body>

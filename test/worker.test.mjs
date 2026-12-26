@@ -268,3 +268,10 @@ test('old UTC-dated daily runs are moved to the local play date', async () => {
   assert.ok((await a.json('/api/daily?day=' + dayFor(tz) + '&tz=' + tz)).j.me);
   assert.equal((await a.json('/api/daily/migrate', { method: 'POST', body: { tz } })).j.moved, 0);
 });
+
+test('restaurants survive save cleaning', async () => {
+  const { cleanSave } = await import('../src/worker.js');
+  const r = cleanSave({ money: 5, rest: { list: [{ id: 'r1abc', name: 'Rush <b>Bistro</b>', menu: ['salad', 'x y'], chef: 9, eq: 2, cond: 50.5, t: 1700000000000, cash: 12.5, tot: 100, ev: { k: 'fire', at: 5 } }] } }).rest.list[0];
+  assert.equal(r.name, 'Rush bBistrob'); assert.deepEqual(r.menu, ['salad']); assert.equal(r.chef, 5); assert.equal(r.eq, 2); assert.equal(r.ev.k, 'fire');
+  assert.deepEqual(cleanSave({ money: 1 }).rest, { list: [] });
+});
