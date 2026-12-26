@@ -708,6 +708,7 @@ html.compact .cmdbar{padding-left:max(14px,env(safe-area-inset-left));padding-ri
 .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.rgrid .buy{min-width:0;font-size:12.5px;padding:9px 6px}
 .rmenu{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:50vh;overflow:auto}
 .rm{display:flex;flex-direction:column;align-items:center;gap:1px;border:3px solid #d9c299;background:#fff;border-radius:12px;padding:6px;font-family:inherit;color:#3b2a1a}.rm span{font-size:22px}.rm b{font-size:12px}.rm small{font-size:11px;color:#7a5a3b}.rm.on{border-color:#43b65e;background:#e6f7ea}
+.ren{border:0;background:transparent;font-size:14px;padding:0 4px;opacity:.75;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1479,7 +1480,7 @@ function tabRest(){
     const ev=r.ev&&(EVENTS.find(x=>x.k===r.ev.k)||EVENTS[0]);
     const ci=r.chef,cc=ci>=CHEF_COST.length?null:CHEF_COST[ci],ec=r.eq>=EQ_COST.length?null:EQ_COST[r.eq];
     const bt=(act,t,ok=true,cls='sec3')=>`<button class="buy ${cls} ${ok?'':'poor'}" data-act="${act}" data-id="${r.id}">${t}</button>`;
-    return`<div class="rcard ${st.c}"><div class="rtop"><span class="re">${REST_E[restIdx(r)%REST_E.length]}</span><div class="rt"><b>${esc(r.name)}</b><small>${st.t}</small></div><div class="rrate">${rate?money(Math.round(rate))+'/h':'—'}</div></div>
+    return`<div class="rcard ${st.c}"><div class="rtop"><span class="re">${REST_E[restIdx(r)%REST_E.length]}</span><div class="rt"><b>${esc(r.name)} <button class="ren" data-act="restName" data-id="${r.id}" aria-label="Rename">✏️</button></b><small>${st.t}</small></div><div class="rrate">${rate?money(Math.round(rate))+'/h':'—'}</div></div>
       <div class="rbar"><i style="width:${Math.round(r.cond)}%;background:${r.cond>60?'#43b65e':r.cond>30?'#e7a82e':'#d4453d'}"></i></div>
       <small class="mut">Condition ${Math.round(r.cond)}% · ${CHEF_N[ci]} · Equipment Lv ${r.eq} · Menu ${m.length}/${restSlots(r)}</small>
       ${ev?`<div class="rev">${ev.e} <b>${ev.n}</b> Income is paused.<div class="rbtns">${bt('restFix',`Pay ${money(restFee(r,ev))}`,canAfford(restFee(r,ev)),'')}${bt('restWork','Work it off 🎮',true)}</div></div>`:''}
@@ -1494,6 +1495,16 @@ function tabRest(){
   }).join('');
   const n=list.length,next=n<REST_MAX?`<button class="buy ${canAfford(restCost(n))?'':'poor'}" data-act="restBuy" style="width:100%;margin-top:10px">Open restaurant #${n+2} · ${money(restCost(n))}</button>`:'<p class="bdesc" style="text-align:center">You own the full chain. 🏆</p>';
   return pitch+cards+next;
+}
+function nameRest(id){
+  const r=restById(id);if(!r)return;
+  modal(`<h2>Name your restaurant</h2><p class="mut" style="font-size:13px">2 to 24 letters, numbers, spaces, - or '.</p>
+    <input id="restNameIn" maxlength="24" autocomplete="off" spellcheck="false" value="${esc(r.name)}" style="width:100%;font:600 20px 'Fredoka',system-ui,sans-serif;padding:10px 12px;border-radius:12px;border:3px solid #d9c299;background:#fffaf0;color:#3b2a1a">`,
+    [{t:'Cancel',cls:'sec2'},{t:'Save',keep:true,fn:()=>{
+      const v=($('#restNameIn').value||'').replace(/[^\p{L}\p{N} '\-]/gu,'').replace(/\s+/g,' ').trim();
+      if(v.length<2){toast('Name needs at least 2 characters','bad');return}
+      r.name=v.slice(0,24);closeModal();afterChange()}}]);
+  setTimeout(()=>{const i=$('#restNameIn');if(i){i.focus();i.select()}},60);
 }
 function openRestMenu(id){
   const r=restById(id);if(!r)return;
@@ -1517,9 +1528,9 @@ function restAct(act,id){
     const n=restList().length;if(n>=REST_MAX)return;
     if(!canAfford(restCost(n))){toast(`Need ${money(restCost(n)-save.money)} more`,'bad');sfx.bad();return}
     save.money-=restCost(n);
-    const base=ownedDishes().slice(0,2);
-    save.rest.list.push({id:'r'+(Date.now()%1e7).toString(36)+n,name:REST_NAMES[n],menu:base,chef:0,eq:0,cond:100,t:Date.now(),cash:0,tot:0,shifts:0,ev:null});
-    sfx.cash();celebrate(2,null);toast(n?'New restaurant opened! 🏪':'Your first extra restaurant is open! 🏪 Hire a chef to run it.','good');afterChange();return;
+    const base=ownedDishes().slice(0,2),nid='r'+(Date.now()%1e7).toString(36)+n;
+    save.rest.list.push({id:nid,name:REST_NAMES[n],menu:base,chef:0,eq:0,cond:100,t:Date.now(),cash:0,tot:0,shifts:0,ev:null});
+    sfx.cash();celebrate(2,null);toast(n?'New restaurant opened! 🏪':'Your first extra restaurant is open! 🏪 Hire a chef to run it.','good');afterChange();setTimeout(()=>nameRest(nid),700);return;
   }
   const r=restById(id);if(!r)return;
   if(act==='restCollect'){const c=Math.floor(r.cash);if(c<1)return;save.money+=c;save.stats.earned+=c;r.tot=(r.tot||0)+c;r.cash-=c;sfx.cash();toast(`Collected ${money(c)} from ${r.name}`,'good');afterChange();return}
@@ -1527,6 +1538,7 @@ function restAct(act,id){
   if(act==='restChef'){const c=CHEF_COST[r.chef];if(c==null)return;if(!canAfford(c)){toast(`Need ${money(c-save.money)} more`,'bad');sfx.bad();return}save.money-=c;r.chef++;r.t=Date.now();sfx.cash();toast(`${CHEF_N[r.chef]} hired 👩‍🍳`,'good');afterChange();return}
   if(act==='restEq'){const c=EQ_COST[r.eq];if(c==null)return;if(!canAfford(c)){toast(`Need ${money(c-save.money)} more`,'bad');sfx.bad();return}save.money-=c;r.eq++;sfx.cash();toast('Equipment upgraded 🛠️ more menu slots, slower wear','good');afterChange();return}
   if(act==='restMenu'){openRestMenu(id);return}
+  if(act==='restName'){nameRest(r.id);return}
   if(act==='restFix'){const ev=EVENTS.find(x=>x.k===(r.ev&&r.ev.k));if(!ev)return;const c=restFee(r,ev);if(!canAfford(c)){toast(`Need ${money(c-save.money)} more`,'bad');sfx.bad();return}save.money-=c;r.ev=null;r.t=Date.now();sfx.cash();toast('Sorted out. Back to business!','good');afterChange();return}
   if(act==='restWork'){
     if(!restMenu(r).length){toast('Pick a menu for this restaurant first','bad');return}
