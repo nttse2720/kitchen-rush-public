@@ -222,6 +222,8 @@ function cleanSave(s) {
     rest: cleanRest(s.rest),
   };
 }
+const REST_ENVS = ['downtown', 'beach', 'farmland', 'desert', 'mountain'];
+const REST_ADS = ['flyers', 'social', 'radio', 'billboard', 'event'];
 function cleanRest(o) {
   const list = (o && Array.isArray(o.list) ? o.list : []).slice(0, 24).map((r, i) => {
     r = r && typeof r === 'object' ? r : {};
@@ -233,6 +235,8 @@ function cleanRest(o) {
       chef: int(r.chef, 0, 5) ?? 0, eq: int(r.eq, 0, 3) ?? 0,
       cond: num(r.cond, 0, 100) ?? 100, t: int(r.t, 0, 4e12) ?? 0, cash: num(r.cash, 0, 1e7) ?? 0,
       tot: num(r.tot, 0, 1e9) ?? 0, shifts: int(r.shifts, 0, 99999) ?? 0, ev,
+      env: REST_ENVS.includes(r.env) ? r.env : 'downtown', am: int(r.am, 0, 3) ?? 0,
+      mk: Object.fromEntries(REST_ADS.filter((k) => r.mk && typeof r.mk === 'object' && int(r.mk[k], 0, 4e12)).map((k) => [k, int(r.mk[k], 0, 4e12)])),
     };
   });
   return { list, land: Math.max(1, int(o && o.land, 0, 3) ?? 1, Math.ceil(list.length / 8)) };
