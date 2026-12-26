@@ -713,7 +713,11 @@ html.compact .cmdbar{padding-left:max(14px,env(safe-area-inset-left));padding-ri
 .ren{border:0;background:transparent;font-size:14px;padding:0 4px;opacity:.75;cursor:pointer}
 .visit{position:absolute;inset:0;z-index:40;background:#223;display:flex;flex-direction:column}
 .vhead{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;color:#fff;font:700 18px 'Fredoka',system-ui,sans-serif;padding-top:calc(10px + env(safe-area-inset-top))}
-.vhead b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#vclose{flex:none;width:auto;min-width:96px;min-height:40px;margin-left:10px;padding:8px 16px;border:0;border-radius:20px;background:#fff;color:#2b2118;font:700 15px 'Fredoka',system-ui,sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.3);cursor:pointer}#vclose:active{transform:translateY(1px)}
+.vhead b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#vmapb{flex:none;min-height:40px;padding:8px 14px;border:0;border-radius:20px;background:#ffd86b;color:#2b2118;font:700 15px 'Fredoka',system-ui,sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.3);cursor:pointer}
+.vmapbody{flex:1;overflow:auto;padding:22px 14px 30px;background:#7fbf6a;display:flex;flex-direction:column;gap:26px;position:relative}.vmapbody:before{content:'';position:absolute;left:50%;top:0;bottom:0;width:16px;margin-left:-8px;background:repeating-linear-gradient(#5a5a60 0 18px,#6a6a70 18px 22px)}
+.vplot{position:relative;z-index:1;width:84%;display:flex;gap:12px;align-items:center;text-align:left;padding:14px;border-radius:20px;border:3px solid rgba(255,255,255,.75);box-shadow:0 5px 0 rgba(0,0,0,.22);font:600 15px 'Fredoka',system-ui,sans-serif;cursor:pointer}.vplot .ve{font-size:40px}.vplot small{display:block;font-weight:600;font-size:13px;color:inherit;opacity:.8}.vplot.lock{background:rgba(255,255,255,.25);border-style:dashed;color:#2b4a1f;cursor:default;box-shadow:none}
+.vbs{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.vb{background:rgba(0,0,0,.18);padding:3px 8px;border-radius:10px;font-size:12px;font-weight:600}.vb.bad{background:#d4453d;color:#fff}
+#vclose{flex:none;width:auto;min-width:96px;min-height:40px;margin-left:10px;padding:8px 16px;border:0;border-radius:20px;background:#fff;color:#2b2118;font:700 15px 'Fredoka',system-ui,sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.3);cursor:pointer}#vclose:active{transform:translateY(1px)}
 .vwrap{flex:1;overflow:auto;background:#7fbf6a}.vwrap canvas{display:block;width:100%}
 .kinfo{padding:12px 14px;color:#fff;font:600 14px 'Fredoka',system-ui,sans-serif;background:#2a2620}.kinfo .mut{color:#c9bfa8;font-weight:500}.vtip .buy{margin:0 6px 6px 0;display:inline-block;width:auto;min-width:0;padding:10px 14px}.vtip .buy:first-child:last-child{width:100%}
 .vtip{padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:#2b2f45;color:#fff;font:600 14px 'Fredoka',system-ui,sans-serif;min-height:52px}.vtip small{color:#c9cde6}
@@ -1869,13 +1873,37 @@ function openKCam(id){
 }
 let visitRaf=0,visitEl=null;
 function closeVisit(){closeKCam();cancelAnimationFrame(visitRaf);visitRaf=0;if(visitEl){visitEl.remove();visitEl=null}if(!hub.hidden)renderHub(true)}
-function restVisit(focusId){
+let vmapEl=null;
+function closeVisitMap(){if(vmapEl){vmapEl.remove();vmapEl=null}}
+function openVisitMap(){
+  catchUpAll();closeVisitMap();
+  const list=restList(),L=landOf(),now=Date.now();
+  const BG={downtown:['#9fb4c9','#5f7893','#fff'],beach:['#f7e6ae','#e0c26e','#4a3512'],farmland:['#c8d98a','#97b255','#2b3a10'],desert:['#f0d5a0','#dbb06b','#4a2f10'],mountain:['#e4eef3','#a9c3cf','#1e3340']};
+  const cards=Array.from({length:L},(_,p)=>{
+    const rs=list.slice(p*PLOT_CAP,(p+1)*PLOT_CAP),e=plotEnv(p)||'downtown',E=ENVS[e],bg=BG[e];
+    const evn=rs.filter(r=>r.ev).length,wornN=rs.filter(r=>!r.ev&&r.cond<35).length,cash=rs.reduce((a,r)=>a+Math.floor(r.cash),0),run=rs.filter(restRunning).length;
+    const chips=[evn?`<span class="vb bad">🔥 ${evn} mishap${evn>1?'s':''}</span>`:'',wornN?`<span class="vb bad">🔧 ${wornN} need repair</span>`:'',cash>=1?`<span class="vb">💰 ${money(cash)}</span>`:'',rs.length?`<span class="vb">✅ ${run}/${rs.length} open</span>`:''].join('');
+    return`<button class="vplot" data-plot="${p}" style="background:linear-gradient(160deg,${bg[0]},${bg[1]});color:${bg[2]};align-self:${p%2?'flex-end':'flex-start'}"><span class="ve">${E.e}</span><div><b>Plot ${p+1} · ${p?E.n:(plotEnv(0)?E.n:'Home plot')}</b><small>${rs.length}/${PLOT_CAP} restaurants${p===0?' · your kitchen is here':''}</small><div class="vbs">${chips}</div></div></button>`;
+  }).join('');
+  const more=L<LAND_MAX?`<div class="vplot lock" style="align-self:${L%2?'flex-end':'flex-start'}"><span class="ve">🌱</span><div><b>Unclaimed land</b><small>Buy more land in the Venues tab</small></div></div>`:'';
+  vmapEl=document.createElement('div');vmapEl.className='visit vmap';
+  vmapEl.innerHTML=`<div class="vhead"><b>🗺️ Choose where to visit</b><button id="vclose" aria-label="Close">✕ Close</button></div><div class="vmapbody">${cards}${more}</div>`;
+  (document.getElementById('app')||document.body).appendChild(vmapEl);
+  vmapEl.querySelector('#vclose').onclick=closeVisitMap;
+  vmapEl.querySelector('.vmapbody').onclick=e=>{const b=e.target.closest('[data-plot]');if(!b)return;const pl=+b.dataset.plot;closeVisitMap();restVisit(null,pl)};
+}
+function restVisit(focusId,plotArg){
   catchUpAll();
+  let curPlot=plotArg||0;
+  if(focusId){const fr=restById(focusId);if(fr)curPlot=Math.floor(restIdx(fr)/PLOT_CAP)}
+  else if(plotArg==null&&landOf()>1){openVisitMap();return}
+  closeVisitMap();
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   visitEl=document.createElement('div');visitEl.className='visit';
-  visitEl.innerHTML=`<div class="vhead"><b>🏙️ Your restaurants</b><button id="vclose" aria-label="Close">✕ Close</button></div><div class="vwrap"><canvas id="vcv"></canvas></div><div class="vtip" id="vtip">Tap a building to see how it is doing.</div>`;
+  visitEl.innerHTML=`<div class="vhead"><b>${landOf()>1?`🏙️ Plot ${curPlot+1}`:'🏙️ Your restaurants'}</b><span style="display:flex;gap:8px">${landOf()>1?'<button id="vmapb" aria-label="Map">🗺️ Map</button>':''}<button id="vclose" aria-label="Close">✕ Close</button></span></div><div class="vwrap"><canvas id="vcv"></canvas></div><div class="vtip" id="vtip">Tap a building to see how it is doing.</div>`;
   (document.getElementById('app')||document.body).appendChild(visitEl);
   $('#vclose').onclick=closeVisit;
+  const mb=$('#vmapb');if(mb)mb.onclick=()=>{closeVisit();openVisitMap()};
   const cv=$('#vcv'),ctx=cv.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1);
   const PAL=[['#e9a15b','#a8612a'],['#8bb9e8','#456f9e'],['#c9a3e8','#7c55a3'],['#9fd48a','#4f8a3c'],['#f0c75e','#a8841c'],['#e88aa0','#a14a62'],['#7fd0c8','#3a8c85']];
   let W=0,H=0,Hp=600,G=[0,0,0],VX=[0,0],cars=[],cells=[],people=[],parts=[],tk=0,hit=[],selected=-1,lastCU=0;
@@ -1885,8 +1913,8 @@ function restVisit(focusId){
     for(let i=list.length;i<slotsOf();i++)cells.push({lot:true,name:'Empty lot',idx:i+1,r:null});
     for(let p=1;p<landOf();p++)cells.push({plaza:true,name:'Plaza',idx:-p,r:null});
     cells.forEach((c,i)=>{c.pal=PAL[i%PAL.length];c.acc=0;c.inside=0});
-    W=cv.parentElement.clientWidth;Hp=Math.max(520,cv.parentElement.clientHeight);H=Hp*landOf();
-    cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
+    W=cv.parentElement.clientWidth;Hp=Math.max(520,cv.parentElement.clientHeight);H=Hp;
+    cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,-curPlot*Hp*dpr);
     G=[112,(112+Hp-58)/2,Hp-58];VX=[W/3,2*W/3];
     const ORD=[[0,0],[0,1],[0,2],[1,2],[2,2],[2,1],[2,0],[1,0]];
     cells.forEach((c,i)=>{
@@ -2064,10 +2092,11 @@ function restVisit(focusId){
   function frame(now){
     const dt=Math.min(.05,(now-(frame.l||now))/1000);frame.l=now;tk+=dt;const t=tk;
     if(now-lastCU>8000){lastCU=now;if(catchUpAll()){const keep=cells.length;if(slotsOf()+landOf()!==keep){build()}else cells.forEach(c=>{if(c.r)c.r=restById(c.r.id)||c.r})}}
-    ctx.clearRect(0,0,W,H);
-    for(let pl=0;pl<landOf();pl++)town(pl,t);
+    ctx.clearRect(0,curPlot*Hp,W,Hp);
+    town(curPlot,t);
     hit=[];
     cells.slice().sort((a,b)=>a.gy-b.gy).forEach(c=>{
+      if(c.plot!==curPlot)return;
       if(c.plaza){ctx.fillStyle='#cfc6ad';ctx.beginPath();ctx.ellipse(c.cx,c.gy-6,52,20,0,0,7);ctx.fill();ctx.fillStyle='#6cc3e8';ctx.beginPath();ctx.ellipse(c.cx,c.gy-8,36,13,0,0,7);ctx.fill();ctx.font='26px system-ui';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText('⛲',c.cx,c.gy-12+Math.sin(t*3)*1.5);return}
       const st=stateOf(c);c.st=st;
       ctx.fillStyle=c.r?envOf(c.r).walk:'#d9d0b8';ctx.fillRect(c.cx-56,c.gy,112,15);ctx.fillStyle='rgba(0,0,0,.1)';ctx.fillRect(c.cx-56,c.gy+15,112,2);
@@ -2075,7 +2104,7 @@ function restVisit(focusId){
       if(selected===c.idx){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.strokeRect(c.cx-54,c.gy-74,108,90);ctx.setLineDash([])}
       if(st.rate){c.acc+=dt*st.rate*.5;while(c.acc>=1){c.acc-=1;if(people.filter(p=>p.c===c).length<7)spawnIn(c)}}
     });
-    cars.forEach(k=>{k.x+=k.sp*dt;if(k.x>W+30)k.x=-30;if(k.x<-30)k.x=W+30;const y=k.pl*Hp+G[k.r]+(k.l?31:23);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(k.x-11,y+5,22,2);ctx.fillStyle=k.col;ctx.beginPath();ctx.roundRect(k.x-11,y-2,22,8,3);ctx.fill();ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillRect(k.x-4,y-4,8,3)});
+    cars.forEach(k=>{if(k.pl!==curPlot)return;k.x+=k.sp*dt;if(k.x>W+30)k.x=-30;if(k.x<-30)k.x=W+30;const y=k.pl*Hp+G[k.r]+(k.l?31:23);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(k.x-11,y+5,22,2);ctx.fillStyle=k.col;ctx.beginPath();ctx.roundRect(k.x-11,y-2,22,8,3);ctx.fill();ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillRect(k.x-4,y-4,8,3)});
     for(let i=people.length-1;i>=0;i--){
       const p=people[i],c=p.c;
       if(p.a<1)p.a=Math.min(1,p.a+dt*3);
@@ -2105,10 +2134,10 @@ function restVisit(focusId){
     const up=[r.chef?CHEF_N[r.chef]:'',r.eq?`Equipment Lv ${r.eq}`:'',r.am?`${envOf(r).am.e} ${envOf(r).am.n} Lv ${r.am}`:''].filter(Boolean).join(' · ');
     el.innerHTML=`<b>${esc(r.name)}</b> ${envOf(r).e} · ${s.t}<br><small>${up?up+'<br>':''}Condition ${Math.round(r.cond)}% · ${restRunning(r)?money(Math.round(restRate(r)))+'/h':'not earning'}${r.cash>=1?` · 💰 ${money(Math.floor(r.cash))} waiting`:''}</small>`;
   }
-  cv.addEventListener('pointerdown',e=>{const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;const h=hit.find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h);if(h){tip(h.c);if(!h.c.lot)openKCam(h.c.home?'home':h.c.r.id)}});
+  cv.addEventListener('pointerdown',e=>{const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top+curPlot*Hp;const h=hit.find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h);if(h){tip(h.c);if(!h.c.lot)openKCam(h.c.home?'home':h.c.r.id)}});
   build();
   const fc=focusId&&cells.find(c=>c.r&&c.r.id===focusId);
-  if(fc){tip(fc);const w=cv.parentElement;w.scrollTop=Math.max(0,fc.gy-w.clientHeight*.55)}
+  if(fc)tip(fc);
   if(reduce){frame(performance.now());visitRaf=0}else visitRaf=requestAnimationFrame(frame);
   window.addEventListener('resize',function rs(){if(!visitEl){window.removeEventListener('resize',rs);return}build()});
 }
