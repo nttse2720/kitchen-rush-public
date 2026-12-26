@@ -223,7 +223,7 @@ function cleanSave(s) {
   };
 }
 function cleanRest(o) {
-  const list = (o && Array.isArray(o.list) ? o.list : []).slice(0, 5).map((r, i) => {
+  const list = (o && Array.isArray(o.list) ? o.list : []).slice(0, 12).map((r, i) => {
     r = r && typeof r === 'object' ? r : {};
     const ev = r.ev && typeof r.ev === 'object' && ID.test(String(r.ev.k || '')) ? { k: String(r.ev.k), at: int(r.ev.at, 0, 4e12) ?? 0 } : null;
     return {
@@ -235,7 +235,7 @@ function cleanRest(o) {
       tot: num(r.tot, 0, 1e9) ?? 0, shifts: int(r.shifts, 0, 99999) ?? 0, ev,
     };
   });
-  return { list };
+  return { list, land: Math.max(1, int(o && o.land, 0, 3) ?? 1, Math.ceil(list.length / 4)) };
 }
 
 /* ---------------- rounds: plausibility + scoring ---------------- */

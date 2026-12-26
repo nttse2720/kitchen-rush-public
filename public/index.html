@@ -1175,7 +1175,7 @@ const ACH=[
 const KEY='kitchen-rush-save-v1';
 const defSave=()=>({money:0,lv:{},dishes:{salad:1,eggs:1,soup:1},own:{},ach:{},
   cfg:{gender:'m',style:'short',stache:'none',beard:'none',lashes:'',shadow:'none',lip:'none',skin:'s2',hair:'h2',hat:'toque',hatColor:'white',jacket:'white',apron:'none',acc:'none',patch:'',kitchen:'steel',wall:'none',pet:'none'},
-  stats:{served:0,earned:0,burns:0,best:0,fast:0,clean:0,gourmet:0,perfect:0},shifts:0,seenHelp:false,seenGT:false,mute:false,hist:[],menu:null,dn:{},de:{},ds:{},dx:{},rest:{list:[]}});
+  stats:{served:0,earned:0,burns:0,best:0,fast:0,clean:0,gourmet:0,perfect:0},shifts:0,seenHelp:false,seenGT:false,mute:false,hist:[],menu:null,dn:{},de:{},ds:{},dx:{},rest:{list:[],land:1}});
 let save=defSave();
 try{const raw=localStorage.getItem(KEY);if(raw){const s=JSON.parse(raw);const d=defSave();save={...d,...s,cfg:{...d.cfg,...s.cfg},stats:{...d.stats,...s.stats}}}}catch(e){}
 /* the Extended Hours upgrade was retired: give back whatever was spent on it */
@@ -1434,11 +1434,12 @@ function plannerItem(){
 /* =========================================================
    Restaurants (tycoon mode): extra locations that run while you are away
    ========================================================= */
-const REST_MAX=5,REST_NAMES=['Rush Bistro','Rush Diner','Rush Café','Rush Grill','Rush Trattoria'],REST_E=['🍽️','🍔','☕','🥩','🍝'];
-const restCost=n=>6000*Math.pow(2,n),CHEF_COST=[2500,5000,9000,15000,25000],EQ_COST=[4000,8000,14000];
+const REST_MAX=12,PLOT_CAP=4,LAND_MAX=3,REST_NAMES=['Rush Bistro','Rush Diner','Rush Café','Rush Grill','Rush Trattoria'],REST_E=['🍽️','🍔','☕','🥩','🍝'];
+const restCost=n=>Math.round(6000*Math.pow(1.5,n)/100)*100,CHEF_COST=[2500,5000,9000,15000,25000],EQ_COST=[4000,8000,14000];
 const CAP_H=8,WEAR=5,MISHAP=.07;
 const CHEF_N=['No chef','Sous chef','Head chef','Executive chef','Star chef','Legend'];
 const EVENTS=[{k:'fire',e:'🔥',n:'Kitchen fire!',fee:600,dmg:20},{k:'inspect',e:'🧐',n:'Health inspector visit',fee:400,dmg:0},{k:'fridge',e:'🧊',n:'The freezer broke down',fee:500,dmg:10},{k:'pipe',e:'🚰',n:'A pipe burst',fee:450,dmg:15}];
+const LAND_COST=[0,25000,80000],landOf=()=>Math.min(LAND_MAX,Math.max(1,(save.rest&&save.rest.land)||0,Math.ceil(restList().length/PLOT_CAP))),landCost=()=>LAND_COST[landOf()],slotsOf=()=>landOf()*PLOT_CAP;
 const restList=()=>(save.rest&&save.rest.list)||[];
 const restById=id=>restList().find(r=>r.id===id);
 const restIdx=r=>restList().indexOf(r);
@@ -1478,7 +1479,12 @@ function tabRest(){
   catchUpAll();
   const list=restList();
   const pitch=`<div class="rpitch"><b>🏪 Open more restaurants</b><small>Buy a second location, choose its menu and hire an executive chef to run it. It earns money in real time, even while you are away (up to ${CAP_H} hours stored). Equipment wears down and mishaps happen, so keep it in shape, or work a shift there yourself to fix things.</small></div>`;
-  if(!list.length)return pitch+`<button class="buy ${canAfford(restCost(0))?'':'poor'}" data-act="restBuy" style="width:100%;margin-top:10px">Open restaurant #2 · ${money(restCost(0))}</button>`;
+  const land=landOf(),cap=slotsOf(),free=cap-list.length,n=list.length;
+  const landBox=`<div class="rpitch"><b>🌱 Land: ${land}/${LAND_MAX} plots · ${list.length}/${cap} restaurants</b><small>Each plot of land fits ${PLOT_CAP} restaurants. ${free>0?`There is room for ${free} more on your land.`:land<LAND_MAX?'Your land is full. Buy another plot to keep expanding.':'Your land is full. This is the biggest chain you can build.'}</small></div>`;
+  const buyLand=land<LAND_MAX?`<button class="buy sec3 ${canAfford(landCost())?'':'poor'}" data-act="restLand" style="width:100%;margin-top:10px">🌱 Buy plot #${land+1} (+${PLOT_CAP} restaurants) · ${money(landCost())}</button>`:'';
+  const buyRest=free>0?`<button class="buy ${canAfford(restCost(n))?'':'poor'}" data-act="restBuy" style="width:100%;margin-top:10px">Open restaurant #${n+2} · ${money(restCost(n))}</button>`:'';
+  const next=landBox+buyRest+buyLand;
+  if(!list.length)return pitch+next;
   const cards=list.map(r=>{
     const st=restStatus(r),rate=restRunning(r)?restRate(r):0,m=restMenu(r),cap=restRate(r)*CAP_H;
     const ev=r.ev&&(EVENTS.find(x=>x.k===r.ev.k)||EVENTS[0]);
@@ -1497,7 +1503,6 @@ function tabRest(){
         ${bt('restWork','🎮 Work a shift here')}
       </div><small class="mut">${r.cash>=1?`Waiting: ${money(Math.floor(r.cash))} of ${money(Math.round(cap))} storage · `:''}Earned so far ${money(Math.round(r.tot||0))}</small></div>`;
   }).join('');
-  const n=list.length,next=n<REST_MAX?`<button class="buy ${canAfford(restCost(n))?'':'poor'}" data-act="restBuy" style="width:100%;margin-top:10px">Open restaurant #${n+2} · ${money(restCost(n))}</button>`:'<p class="bdesc" style="text-align:center">You own the full chain. 🏆</p>';
   return pitch+`<button class="buy" data-act="restVisit" style="width:100%;margin-bottom:10px">🏙️ Visit your restaurants</button>`+cards+next;
 }
 function nameRest(id){
@@ -1529,12 +1534,18 @@ modalEl.addEventListener('click',e=>{
 function restAct(act,id){
   catchUpAll();
   if(act==='restVisit'){restVisit();return}
+  if(act==='restLand'){
+    const L=landOf();if(L>=LAND_MAX)return;
+    if(!canAfford(landCost())){toast(`Need ${money(landCost()-save.money)} more`,'bad');sfx.bad();return}
+    save.money-=landCost();save.rest.land=L+1;sfx.cash();toast('New plot of land bought! 🌱 Now you can build on it.','good');afterChange();return;
+  }
   if(act==='restBuy'){
     const n=restList().length;if(n>=REST_MAX)return;
+    if(n>=slotsOf()){toast('Your land is full. Buy another plot first 🌱','bad');sfx.bad();return}
     if(!canAfford(restCost(n))){toast(`Need ${money(restCost(n)-save.money)} more`,'bad');sfx.bad();return}
     save.money-=restCost(n);
     const base=ownedDishes().slice(0,2),nid='r'+(Date.now()%1e7).toString(36)+n;
-    save.rest.list.push({id:nid,name:REST_NAMES[n],menu:base,chef:0,eq:0,cond:100,t:Date.now(),cash:0,tot:0,shifts:0,ev:null});
+    save.rest.list.push({id:nid,name:REST_NAMES[n%REST_NAMES.length],menu:base,chef:0,eq:0,cond:100,t:Date.now(),cash:0,tot:0,shifts:0,ev:null});
     sfx.cash();celebrate(2,null);toast(n?'New restaurant opened! 🏪':'Your first extra restaurant is open! 🏪 Hire a chef to run it.','good');afterChange();setTimeout(()=>nameRest(nid),700);return;
   }
   const r=restById(id);if(!r)return;
@@ -1568,6 +1579,7 @@ function restVisit(){
   function build(){
     const list=restList();
     cells=[{home:true,name:(acct.name?acct.name+"'s Kitchen":'Your Kitchen'),idx:0,r:null}].concat(list.map((r,i)=>({home:false,name:r.name,idx:i+1,r})));
+    for(let i=list.length;i<slotsOf();i++)cells.push({lot:true,name:'Empty lot',idx:i+1,r:null});
     cells.forEach((c,i)=>{c.col=i%COLS;c.row=Math.floor(i/COLS);c.pal=PAL[i%PAL.length];c.acc=0;c.inside=0;c.ci=0});
     const rows=Math.ceil(cells.length/COLS);
     W=cv.parentElement.clientWidth;cellW=W/COLS;H=rows*rowH+24;
@@ -1575,6 +1587,7 @@ function restVisit(){
     cells.forEach(c=>{const n=Math.min(COLS,cells.length-c.row*COLS),off=(COLS-n)*cellW/2;c.cx=off+(c.col+.5)*cellW;c.gy=c.row*rowH+rowH-36;c.dx=c.cx-6;})
   }
   const stateOf=c=>{
+    if(c.lot)return{k:'lot',rate:0};
     if(c.home)return{k:'open',rate:1};
     const r=c.r,ev=r.ev?r.ev.k:null;
     if(ev)return{k:ev};
@@ -1587,6 +1600,13 @@ function restVisit(){
   function spawnIn(c){const left=Math.random()<.5;people.push({c,x:left?c.cx-cellW/2+4:c.cx+cellW/2-4,y:c.gy+rnd(5,13),mode:'in',sp:rnd(22,34),sk:SK[Math.random()*5|0],sh:SH[Math.random()*8|0],ph:Math.random()*6})}
   function spawnOut(c){const left=Math.random()<.5;people.push({c,x:c.dx,y:c.gy+2,mode:'out',tx:left?c.cx-cellW/2+2:c.cx+cellW/2-2,ty:c.gy+rnd(6,13),sp:rnd(22,34),sk:SK[Math.random()*5|0],sh:SH[Math.random()*8|0],ph:Math.random()*6,a:0})}
   function emit(c,k,x,y,o){parts.push({k,x,y,vx:o.vx||0,vy:o.vy||-14,life:o.life||1.4,t:0,s:o.s||5,col:o.col||'rgba(255,255,255,.6)'})}
+  function lot(c,t){
+    const gy=c.gy,x0=c.cx-45;ctx.fillStyle='#b99a6b';ctx.beginPath();ctx.moveTo(x0,gy);ctx.lineTo(x0+8,gy-30);ctx.lineTo(x0+82,gy-30);ctx.lineTo(x0+90,gy);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#8a6a3d';ctx.lineWidth=1;for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(x0+i*18,gy);ctx.lineTo(x0+8+i*13.5,gy-30);ctx.stroke()}
+    ctx.fillStyle='#e8d6a8';for(let i=0;i<=6;i++)ctx.fillRect(x0-2+i*15,gy-12,3,12);ctx.fillRect(x0-2,gy-9,93,2);
+    ctx.fillStyle='#fff';ctx.fillRect(c.cx-16,gy-50,32,16);ctx.strokeStyle='#8a6a3d';ctx.strokeRect(c.cx-15.5,gy-49.5,31,15);ctx.fillStyle='#d4453d';ctx.font="700 8px 'Fredoka',system-ui,sans-serif";ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('YOURS',c.cx,gy-42);
+    ctx.fillStyle='#8a6a3d';ctx.fillRect(c.cx-1,gy-34,2,14);ctx.textBaseline='alphabetic';ctx.font='15px system-ui';ctx.fillText('🚧',c.cx-26,gy-12);ctx.fillText('🌱',c.cx+26,gy-12);
+  }
   function house(c,st,t){
     const [wall,roof]=c.pal,bw=78,bh=46,x0=c.cx-bw/2-6,gy=c.gy,k=st.k,dark=k==='closed'||k==='repair';
     ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(c.cx+4,gy+3,bw/2+14,6,0,0,7);ctx.fill();
@@ -1643,7 +1663,7 @@ function restVisit(){
   }
   function frame(now){
     const dt=Math.min(.05,(now-(frame.l||now))/1000);frame.l=now;tk+=dt;const t=tk;
-    if(now-lastCU>8000){lastCU=now;if(catchUpAll()){const keep=cells.length;if(restList().length+1!==keep){build()}else cells.forEach(c=>{if(c.r)c.r=restById(c.r.id)||c.r})}}
+    if(now-lastCU>8000){lastCU=now;if(catchUpAll()){const keep=cells.length;if(slotsOf()+1!==keep){build()}else cells.forEach(c=>{if(c.r)c.r=restById(c.r.id)||c.r})}}
     ctx.clearRect(0,0,W,H);
     const rows=Math.ceil(cells.length/COLS);
     for(let r=0;r<rows;r++){const y=r*rowH;ctx.fillStyle=r%2?'#76b563':'#7fbf6a';ctx.fillRect(0,y,W,rowH);
@@ -1651,7 +1671,7 @@ function restVisit(){
     hit=[];
     cells.forEach(c=>{
       const st=stateOf(c);c.st=st;
-      house(c,st,t);hit.push({c,x:c.cx-cellW/2,y:c.gy-70,w:cellW,h:96});
+      if(c.lot)lot(c,t);else house(c,st,t);hit.push({c,x:c.cx-cellW/2,y:c.gy-70,w:cellW,h:96});
       if(selected===c.idx){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.strokeRect(c.cx-cellW/2+3,c.gy-72,cellW-6,100);ctx.setLineDash([])}
       if(st.rate){c.acc+=dt*st.rate*.5;while(c.acc>=1){c.acc-=1;if(people.filter(p=>p.c===c).length<7)spawnIn(c)}}
     });
@@ -1673,6 +1693,7 @@ function restVisit(){
   }
   function tip(c){
     if(!c)return;selected=c.idx;const el=$('#vtip');
+    if(c.lot){el.innerHTML=`<b>Empty lot</b> · room on your land. Build a restaurant here from the Venues tab.`;return}
     if(c.home){el.innerHTML=`<b>${esc(c.name)}</b> · your own kitchen. Always open when you are cooking.`;return}
     const r=c.r,s=restStatus(r);
     el.innerHTML=`<b>${esc(r.name)}</b> · ${s.t}<br><small>Condition ${Math.round(r.cond)}% · ${CHEF_N[r.chef]} · ${restRunning(r)?money(Math.round(restRate(r)))+'/h':'not earning'}${r.cash>=1?` · 💰 ${money(Math.floor(r.cash))} waiting`:''}</small>`;
