@@ -275,5 +275,5 @@ test('restaurants survive save cleaning', async () => {
   assert.equal(r.name, 'Rush bBistrob'); assert.deepEqual(r.menu, ['salad']); assert.equal(r.chef, 5); assert.equal(r.eq, 2); assert.equal(r.ev.k, 'fire');
   assert.deepEqual(cleanSave({ money: 1 }).rest, { list: [], land: 1 });
   assert.equal(cleanSave({ rest: { list: [], land: 99 } }).rest.land, 3);
-  assert.equal(cleanSave({ rest: { list: Array.from({ length: 5 }, (_, i) => ({ id: 'a' + i })), land: 1 } }).rest.land, 2);
+  assert.equal(cleanSave({ rest: { list: Array.from({ length: 9 }, (_, i) => ({ id: 'a' + i })), land: 1 } }).rest.land, 2);
 });
