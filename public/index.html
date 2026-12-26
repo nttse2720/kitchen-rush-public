@@ -1544,7 +1544,9 @@ function tabRest(){
   }).join('');
   const owed=list.reduce((a,r)=>a+Math.floor(r.cash),0),nOwed=list.filter(r=>r.cash>=1).length;
   const all=`<button class="buy ${owed>0?'':'sec3 poor'}" data-act="restCollectAll" style="width:100%;margin-bottom:8px">${owed>0?`💰 Collect all ${money(owed)} (${nOwed} restaurant${nOwed>1?'s':''})`:'💰 Nothing to collect yet'}</button>`;
-  return home+pitch+all+`<button class="buy sec3" data-act="restVisit" style="width:100%;margin-bottom:10px">🏙️ Visit your restaurants</button>`+cards+next;
+  const worn=list.filter(r=>r.cond<99),fixAll=worn.reduce((a,r)=>a+restRepairCost(r),0);
+  const rep=worn.length>1?`<button class="buy sec3 ${canAfford(fixAll)?'':'poor'}" data-act="restRepairAll" style="width:100%;margin-bottom:8px">🔧 Repair all ${money(fixAll)} (${worn.length} restaurants)</button>`:'';
+  return home+pitch+all+rep+`<button class="buy sec3" data-act="restVisit" style="width:100%;margin-bottom:10px">🏙️ Visit your restaurants</button>`+cards+next;
 }
 let pickMode='build';
 function openEnvPicker(mode){
@@ -1624,6 +1626,12 @@ function restAct(act,id){
   if(act==='restName'&&id==='home'){nameRest('home');return}
   if(act==='restVisit'){restVisit();return}
   if(act==='restView'){restVisit(id);return}
+  if(act==='restRepairAll'){
+    const worn=restList().filter(r=>r.cond<99),c=worn.reduce((a,r)=>a+restRepairCost(r),0);
+    if(worn.length<2)return;
+    if(!canAfford(c)){toast(`Need ${money(c-save.money)} more to repair everything`,'bad');sfx.bad();return}
+    save.money-=c;worn.forEach(r=>{r.cond=100;r.t=Date.now()});sfx.cash();toast(`Repaired ${worn.length} restaurants 🔧`,'good');afterChange();return;
+  }
   if(act==='restCollectAll'){
     let tot=0,n=0;restList().forEach(r=>{const c=Math.floor(r.cash);if(c<1)return;tot+=c;n++;r.tot=(r.tot||0)+c;r.cash-=c});
     if(!tot)return;save.money+=tot;save.stats.earned+=tot;sfx.cash();celebrate(1,null);toast(`Collected ${money(tot)} from ${n} restaurant${n>1?'s':''} 💰`,'good');afterChange();return;
