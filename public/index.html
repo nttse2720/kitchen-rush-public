@@ -709,6 +709,10 @@ html.compact .cmdbar{padding-left:max(14px,env(safe-area-inset-left));padding-ri
 .rmenu{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:50vh;overflow:auto}
 .rm{display:flex;flex-direction:column;align-items:center;gap:1px;border:3px solid #d9c299;background:#fff;border-radius:12px;padding:6px;font-family:inherit;color:#3b2a1a}.rm span{font-size:22px}.rm b{font-size:12px}.rm small{font-size:11px;color:#7a5a3b}.rm.on{border-color:#43b65e;background:#e6f7ea}
 .ren{border:0;background:transparent;font-size:14px;padding:0 4px;opacity:.75;cursor:pointer}
+.visit{position:absolute;inset:0;z-index:40;background:#223;display:flex;flex-direction:column}
+.vhead{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;color:#fff;font:700 18px 'Fredoka',system-ui,sans-serif;padding-top:calc(10px + env(safe-area-inset-top))}
+.vwrap{flex:1;overflow:auto;background:#7fbf6a}.vwrap canvas{display:block;width:100%}
+.vtip{padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:#2b2f45;color:#fff;font:600 14px 'Fredoka',system-ui,sans-serif;min-height:52px}.vtip small{color:#c9cde6}
 </style>
 </head>
 <body>
@@ -1494,7 +1498,7 @@ function tabRest(){
       </div><small class="mut">${r.cash>=1?`Waiting: ${money(Math.floor(r.cash))} of ${money(Math.round(cap))} storage · `:''}Earned so far ${money(Math.round(r.tot||0))}</small></div>`;
   }).join('');
   const n=list.length,next=n<REST_MAX?`<button class="buy ${canAfford(restCost(n))?'':'poor'}" data-act="restBuy" style="width:100%;margin-top:10px">Open restaurant #${n+2} · ${money(restCost(n))}</button>`:'<p class="bdesc" style="text-align:center">You own the full chain. 🏆</p>';
-  return pitch+cards+next;
+  return pitch+`<button class="buy" data-act="restVisit" style="width:100%;margin-bottom:10px">🏙️ Visit your restaurants</button>`+cards+next;
 }
 function nameRest(id){
   const r=restById(id);if(!r)return;
@@ -1524,6 +1528,7 @@ modalEl.addEventListener('click',e=>{
 });
 function restAct(act,id){
   catchUpAll();
+  if(act==='restVisit'){restVisit();return}
   if(act==='restBuy'){
     const n=restList().length;if(n>=REST_MAX)return;
     if(!canAfford(restCost(n))){toast(`Need ${money(restCost(n)-save.money)} more`,'bad');sfx.bad();return}
@@ -1544,6 +1549,138 @@ function restAct(act,id){
     if(!restMenu(r).length){toast('Pick a menu for this restaurant first','bad');return}
     startShift(null,null,r.id);return;
   }
+}
+/* =========================================================
+   Visit your restaurants: a little animated town (customers, smoke, fires, repairs)
+   ========================================================= */
+let visitRaf=0,visitEl=null;
+function closeVisit(){cancelAnimationFrame(visitRaf);visitRaf=0;if(visitEl){visitEl.remove();visitEl=null}if(!hub.hidden)renderHub(true)}
+function restVisit(){
+  catchUpAll();
+  const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  visitEl=document.createElement('div');visitEl.className='visit';
+  visitEl.innerHTML=`<div class="vhead"><b>🏙️ Your restaurants</b><button class="mb sec2" id="vclose">Close</button></div><div class="vwrap"><canvas id="vcv"></canvas></div><div class="vtip" id="vtip">Tap a building to see how it is doing.</div>`;
+  (document.getElementById('app')||document.body).appendChild(visitEl);
+  $('#vclose').onclick=closeVisit;
+  const cv=$('#vcv'),ctx=cv.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1);
+  const PAL=[['#e9a15b','#a8612a'],['#8bb9e8','#456f9e'],['#c9a3e8','#7c55a3'],['#9fd48a','#4f8a3c'],['#f0c75e','#a8841c'],['#e88aa0','#a14a62'],['#7fd0c8','#3a8c85']];
+  const COLS=3;let W=0,H=0,cellW=0,rowH=150,cells=[],people=[],parts=[],tk=0,hit=[],selected=-1,lastCU=0;
+  function build(){
+    const list=restList();
+    cells=[{home:true,name:(acct.name?acct.name+"'s Kitchen":'Your Kitchen'),idx:0,r:null}].concat(list.map((r,i)=>({home:false,name:r.name,idx:i+1,r})));
+    cells.forEach((c,i)=>{c.col=i%COLS;c.row=Math.floor(i/COLS);c.pal=PAL[i%PAL.length];c.acc=0;c.inside=0;c.ci=0});
+    const rows=Math.ceil(cells.length/COLS);
+    W=cv.parentElement.clientWidth;cellW=W/COLS;H=rows*rowH+24;
+    cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
+    cells.forEach(c=>{const n=Math.min(COLS,cells.length-c.row*COLS),off=(COLS-n)*cellW/2;c.cx=off+(c.col+.5)*cellW;c.gy=c.row*rowH+rowH-36;c.dx=c.cx-6;})
+  }
+  const stateOf=c=>{
+    if(c.home)return{k:'open',rate:1};
+    const r=c.r,ev=r.ev?r.ev.k:null;
+    if(ev)return{k:ev};
+    if(r.cond<=0)return{k:'repair',rate:0};
+    if(r.chef<=0||!restMenu(r).length)return{k:'closed',rate:0};
+    return{k:r.cond<35?'worn':'open',rate:Math.min(2,.35+restRate(r)/500)};
+  };
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  const SK=['#f5d3b3','#e0ac82','#c68642','#8d5524','#f1c27d'],SH=['#d4453d','#3a7bd5','#43b65e','#e7a82e','#9b59b6','#e8738f','#2d3e50','#ff8a3d'];
+  function spawnIn(c){const left=Math.random()<.5;people.push({c,x:left?c.cx-cellW/2+4:c.cx+cellW/2-4,y:c.gy+rnd(5,13),mode:'in',sp:rnd(22,34),sk:SK[Math.random()*5|0],sh:SH[Math.random()*8|0],ph:Math.random()*6})}
+  function spawnOut(c){const left=Math.random()<.5;people.push({c,x:c.dx,y:c.gy+2,mode:'out',tx:left?c.cx-cellW/2+2:c.cx+cellW/2-2,ty:c.gy+rnd(6,13),sp:rnd(22,34),sk:SK[Math.random()*5|0],sh:SH[Math.random()*8|0],ph:Math.random()*6,a:0})}
+  function emit(c,k,x,y,o){parts.push({k,x,y,vx:o.vx||0,vy:o.vy||-14,life:o.life||1.4,t:0,s:o.s||5,col:o.col||'rgba(255,255,255,.6)'})}
+  function house(c,st,t){
+    const [wall,roof]=c.pal,bw=78,bh=46,x0=c.cx-bw/2-6,gy=c.gy,k=st.k,dark=k==='closed'||k==='repair';
+    ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(c.cx+4,gy+3,bw/2+14,6,0,0,7);ctx.fill();
+    ctx.fillStyle=wall;ctx.fillRect(x0,gy-bh,bw,bh);
+    ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.moveTo(x0+bw,gy-bh);ctx.lineTo(x0+bw+14,gy-bh-8);ctx.lineTo(x0+bw+14,gy-8);ctx.lineTo(x0+bw,gy);ctx.closePath();ctx.fillStyle=roof;ctx.globalAlpha=.55;ctx.fill();ctx.globalAlpha=1;
+    ctx.fillStyle=roof;ctx.beginPath();ctx.moveTo(x0-3,gy-bh);ctx.lineTo(x0+11,gy-bh-12);ctx.lineTo(x0+bw+14,gy-bh-12);ctx.lineTo(x0+bw+3,gy-bh);ctx.closePath();ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(x0-3,gy-bh,bw+6,3);
+    /* chimney */ctx.fillStyle='#8a5a44';ctx.fillRect(x0+bw-10,gy-bh-22,8,12);
+    /* sign */
+    ctx.fillStyle=dark?'#3a3330':'#2b2118';ctx.fillRect(x0+4,gy-bh+4,bw-8,13);ctx.strokeStyle=dark?'#666':'#ffd86b';ctx.lineWidth=1;ctx.strokeRect(x0+4.5,gy-bh+4.5,bw-9,12);
+    ctx.fillStyle=dark?'#9a9a9a':'#ffe9a8';ctx.font="700 9px 'Fredoka',system-ui,sans-serif";ctx.textAlign='center';ctx.textBaseline='middle';
+    let nm=c.name;while(ctx.measureText(nm).width>bw-14&&nm.length>3)nm=nm.slice(0,-2);if(nm!==c.name)nm+='…';ctx.fillText(nm,x0+bw/2,gy-bh+10.5);
+    /* windows */
+    const lit=!dark&&k!=='fire';
+    [x0+8,x0+bw-8-14].forEach(wx=>{ctx.fillStyle=k==='fire'?`rgba(255,${120+60*Math.sin(t*9+wx)|0},40,1)`:lit?'#ffe9a0':'#2a3340';ctx.fillRect(wx,gy-bh+22,14,12);ctx.strokeStyle='rgba(0,0,0,.35)';ctx.strokeRect(wx+.5,gy-bh+22.5,13,11);ctx.beginPath();ctx.moveTo(wx+7,gy-bh+22);ctx.lineTo(wx+7,gy-bh+34);ctx.stroke()});
+    /* door and awning */
+    const dx=c.dx;ctx.fillStyle='#5a3a24';ctx.fillRect(dx-6,gy-20,12,20);ctx.fillStyle=lit?'#ffd86b':'#222';ctx.fillRect(dx+3,gy-10,2,2);
+    for(let i=0;i<6;i++){ctx.fillStyle=i%2?'#fff':(k==='fire'?'#b33':'#d4453d');ctx.fillRect(dx-12+i*4,gy-26,4,6)}
+    /* chef in the window when cooking */
+    if(k==='open'||k==='worn'){const wx=x0+bw-22;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(wx+7,gy-bh+25,3,0,7);ctx.fill();ctx.fillRect(wx+4.5,gy-bh+22,5,2);ctx.fillStyle='#f5d3b3';ctx.beginPath();ctx.arc(wx+7,gy-bh+29,2.6,0,7);ctx.fill()}
+    /* status props */
+    ctx.textAlign='center';ctx.textBaseline='alphabetic';
+    if(k==='fire'){
+      for(let i=0;i<6;i++){const fx=x0+8+i*12,fh=24+10*Math.sin(t*10+i*2);ctx.fillStyle=i%2?'#ff7a1a':'#ffb21a';ctx.beginPath();ctx.moveTo(fx-5,gy-bh+2);ctx.quadraticCurveTo(fx-3,gy-bh-fh*.6,fx+Math.sin(t*8+i)*2,gy-bh-fh);ctx.quadraticCurveTo(fx+4,gy-bh-fh*.4,fx+5,gy-bh+2);ctx.fill();ctx.fillStyle='#fff3a0';ctx.beginPath();ctx.ellipse(fx,gy-bh-1,2,fh*.28,0,0,7);ctx.fill()}
+      if(Math.random()<.2)emit(c,'smoke',x0+rnd(8,bw-8),gy-bh-6,{vx:rnd(-4,8),vy:-22,life:1.8,s:4,col:'rgba(40,40,40,.55)'});
+    }else if(k==='fridge'){
+      ctx.font='16px system-ui';ctx.fillText('🧊',x0+bw+2,gy-bh-14+Math.sin(t*3)*2);
+      if(Math.random()<.3)emit(c,'steam',x0+bw-6,gy-bh-12,{vx:rnd(-3,3),vy:-16,life:1.6,s:5,col:'rgba(170,230,255,.6)'});
+      ctx.fillStyle='rgba(150,220,255,.5)';ctx.fillRect(dx-6,gy-20,12,3);
+    }else if(k==='pipe'){
+      ctx.strokeStyle='rgba(90,180,255,.85)';ctx.lineWidth=2;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(x0+bw+8,gy-24);ctx.quadraticCurveTo(x0+bw+18+i*3,gy-38+Math.sin(t*6+i)*3,x0+bw+26+i*3,gy-2);ctx.stroke()}
+      ctx.fillStyle='rgba(90,180,255,.55)';ctx.beginPath();ctx.ellipse(x0+bw+24,gy+4,18+Math.sin(t*3)*2,4,0,0,7);ctx.fill();ctx.font='15px system-ui';ctx.fillText('🚰',x0+bw+10,gy-26);
+    }else if(k==='inspect'){
+      ctx.font='18px system-ui';ctx.fillText('🧐',dx-18,gy-2+Math.sin(t*4)*1.5);ctx.font='13px system-ui';ctx.fillText('📋',dx-30,gy-4);
+      ctx.fillStyle='#d4453d';ctx.fillRect(dx-30,gy-14,60,3);ctx.fillStyle='#fff';for(let i=0;i<8;i++)ctx.fillRect(dx-30+i*8,gy-14,4,3);
+    }else if(k==='repair'||k==='worn'){
+      ctx.strokeStyle='#caa06a';ctx.lineWidth=1.5;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(x0-4+i*26,gy);ctx.lineTo(x0-4+i*26,gy-bh-4);ctx.stroke()}for(let j=0;j<3;j++){ctx.beginPath();ctx.moveTo(x0-4,gy-8-j*16);ctx.lineTo(x0+bw-8,gy-8-j*16);ctx.stroke()}
+      ctx.font='15px system-ui';ctx.fillText('🔧',x0+bw+4,gy-bh-14+Math.sin(t*4)*3);
+      if(k==='repair'){ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x0+20,gy-bh+6);ctx.lineTo(x0+26,gy-bh+18);ctx.lineTo(x0+21,gy-bh+30);ctx.stroke()}
+      if(Math.random()<(k==='repair'?.25:.08))emit(c,'spark',x0+rnd(10,bw-10),gy-rnd(10,bh),{vx:rnd(-20,20),vy:rnd(-25,-5),life:.5,s:2,col:'#ffd23d'});
+    }
+    if(k==='open'&&Math.random()<.04)emit(c,'smoke',x0+bw-6,gy-bh-24,{vx:rnd(2,8),vy:-14,life:2,s:5,col:'rgba(235,235,235,.6)'});
+    if(dark&&k!=='repair'){ctx.fillStyle='#d4453d';ctx.fillRect(dx-14,gy-34,28,9);ctx.fillStyle='#fff';ctx.font="700 7px 'Fredoka',system-ui,sans-serif";ctx.fillText('CLOSED',dx,gy-27)}
+    /* money waiting */
+    if(c.r&&c.r.cash>=1){ctx.font='17px system-ui';ctx.fillText('💰',c.cx-bw/2-12,gy-bh-16+Math.sin(t*5+c.idx)*3)}
+    /* little trees and lamp */
+    ctx.font='16px system-ui';ctx.fillText('🌳',c.cx-cellW/2+12,gy-4);ctx.fillText('🌲',c.cx+cellW/2-10,gy-6);
+  }
+  function person(p,t){
+    const sw=Math.sin(t*10+p.ph)*2,y=p.y;
+    ctx.globalAlpha=p.a==null?1:p.a;ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(p.x,y+1,4,1.5,0,0,7);ctx.fill();
+    ctx.strokeStyle='#2a2a2a';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(p.x-1.5,y-4);ctx.lineTo(p.x-1.5+sw,y);ctx.moveTo(p.x+1.5,y-4);ctx.lineTo(p.x+1.5-sw,y);ctx.stroke();
+    ctx.fillStyle=p.sh;ctx.fillRect(p.x-3,y-10,6,7);ctx.fillStyle=p.sk;ctx.beginPath();ctx.arc(p.x,y-12.5,2.8,0,7);ctx.fill();ctx.globalAlpha=1;
+  }
+  function frame(now){
+    const dt=Math.min(.05,(now-(frame.l||now))/1000);frame.l=now;tk+=dt;const t=tk;
+    if(now-lastCU>8000){lastCU=now;if(catchUpAll()){const keep=cells.length;if(restList().length+1!==keep){build()}else cells.forEach(c=>{if(c.r)c.r=restById(c.r.id)||c.r})}}
+    ctx.clearRect(0,0,W,H);
+    const rows=Math.ceil(cells.length/COLS);
+    for(let r=0;r<rows;r++){const y=r*rowH;ctx.fillStyle=r%2?'#76b563':'#7fbf6a';ctx.fillRect(0,y,W,rowH);
+      const gy=y+rowH-36;ctx.fillStyle='#d9d0b8';ctx.fillRect(0,gy,W,18);ctx.fillStyle='#c4baa0';ctx.fillRect(0,gy+18,W,3);ctx.fillStyle='#5a5a60';ctx.fillRect(0,gy+21,W,12);ctx.fillStyle='rgba(255,255,255,.5)';for(let x=-(t*10%24);x<W;x+=24)ctx.fillRect(x,gy+27,12,2)}
+    hit=[];
+    cells.forEach(c=>{
+      const st=stateOf(c);c.st=st;
+      house(c,st,t);hit.push({c,x:c.cx-cellW/2,y:c.gy-70,w:cellW,h:96});
+      if(selected===c.idx){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.strokeRect(c.cx-cellW/2+3,c.gy-72,cellW-6,100);ctx.setLineDash([])}
+      if(st.rate){c.acc+=dt*st.rate*.5;while(c.acc>=1){c.acc-=1;if(people.filter(p=>p.c===c).length<7)spawnIn(c)}}
+    });
+    for(let i=people.length-1;i>=0;i--){
+      const p=people[i],c=p.c;
+      if(p.mode==='in'){
+        const dx=c.dx-p.x;
+        if(Math.abs(dx)>2)p.x+=Math.sign(dx)*p.sp*dt;
+        else{p.y-=p.sp*dt*.8;if(p.y<=c.gy-2){people.splice(i,1);c.inside++;setTimeout(()=>{if(visitEl&&c.st&&c.st.rate)spawnOut(c)},rnd(2500,6000));continue}}
+        if(c.st&&!c.st.rate&&c.st.k!=='open'){p.mode='leave';p.tx=p.x<c.cx?c.cx-cellW/2-6:c.cx+cellW/2+6;p.ty=p.y}
+      }else if(p.mode==='out'){p.a=Math.min(1,p.a+dt*3);p.y+=Math.min(p.ty-p.y,p.sp*dt*.8);const dx=p.tx-p.x;if(p.y>=p.ty-.5){p.x+=Math.sign(dx)*p.sp*dt;if(Math.abs(dx)<3){people.splice(i,1);continue}}}
+      else if(p.mode==='leave'){const dx=p.tx-p.x;p.x+=Math.sign(dx)*p.sp*1.3*dt;if(Math.abs(dx)<3){people.splice(i,1);continue}}
+      person(p,t);
+    }
+    for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.t+=dt;if(q.t>q.life){parts.splice(i,1);continue}const a=1-q.t/q.life;q.x+=q.vx*dt;q.y+=q.vy*dt;
+      if(q.k==='spark'){ctx.fillStyle=q.col;ctx.globalAlpha=a;ctx.fillRect(q.x,q.y,2,2)}else{ctx.fillStyle=q.col;ctx.globalAlpha=a*.9;ctx.beginPath();ctx.arc(q.x,q.y,q.s*(1+q.t),0,7);ctx.fill()}ctx.globalAlpha=1}
+    if(parts.length>260)parts.splice(0,parts.length-260);
+    if(visitEl)visitRaf=requestAnimationFrame(frame);
+  }
+  function tip(c){
+    if(!c)return;selected=c.idx;const el=$('#vtip');
+    if(c.home){el.innerHTML=`<b>${esc(c.name)}</b> · your own kitchen. Always open when you are cooking.`;return}
+    const r=c.r,s=restStatus(r);
+    el.innerHTML=`<b>${esc(r.name)}</b> · ${s.t}<br><small>Condition ${Math.round(r.cond)}% · ${CHEF_N[r.chef]} · ${restRunning(r)?money(Math.round(restRate(r)))+'/h':'not earning'}${r.cash>=1?` · 💰 ${money(Math.floor(r.cash))} waiting`:''}</small>`;
+  }
+  cv.addEventListener('pointerdown',e=>{const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;const h=hit.find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h);if(h)tip(h.c)});
+  build();
+  if(reduce){frame(performance.now());cells.forEach(c=>{});visitRaf=0}else visitRaf=requestAnimationFrame(frame);
+  window.addEventListener('resize',function rs(){if(!visitEl){window.removeEventListener('resize',rs);return}build()});
 }
 function tabMenu(){
   const head=save.lv.planner?`<div class="item"><div class="ie">📋</div><div class="im"><b>Your menu: ${activeMenu().length} dish${activeMenu().length===1?'':'es'}</b><small>Tap On/Off to choose what customers order (keep at least 1; with a single dish every ticket gets different extras). Compare profits in Stats.</small></div></div>`:menuUnlocked()?`<div class="item"><div class="ie">📋</div><div class="im"><b>Every dish is unlocked!</b><small>Buy the Menu Planner in the Shop to choose your own menu.</small></div></div>`:'';
