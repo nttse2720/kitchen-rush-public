@@ -118,3 +118,8 @@ The order rail is sized for the tallest ticket the current menu can produce (`ra
 - **Michelin Stars** unlock once every upgrade is maxed: up to 25, each +3% on every payout, each costing more than the last.
 - **Cosmetics**: premium colours, new hats and accessories, wall décor and kitchen pets. Some need Michelin stars.
 - A **Next goal** banner at the top of Shop and Style always shows the cheapest thing you can't afford yet.
+
+
+## Restaurants (tycoon mode)
+
+The **Venues** tab lets you buy extra restaurants (up to 5, each one pricier). Each has its own menu (from dishes you own; equipment upgrades add slots), an executive chef you can hire and upgrade, and equipment that wears down. A restaurant with a chef earns money in real time, even while you are away, and stores up to 8 hours of income until you collect it. Mishaps (fire, inspector, broken freezer, burst pipe) pause income until you pay the fee or work a shift there yourself, which also adds condition. Everything is stored in the normal save (`rest`), validated server-side by `cleanRest`, and timers are computed from timestamps when the game opens, so nothing runs on a server.

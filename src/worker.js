@@ -219,7 +219,23 @@ function cleanSave(s) {
     de: cleanMap(s.de, 1e9, /^[a-z0-9]{1,12}$/, 120),
     ds: cleanMap(s.ds, 1e9, /^[a-z0-9]{1,12}$/, 120),
     dx: cleanMap(s.dx, 1, /^d\d{8}$/, 120),
+    rest: cleanRest(s.rest),
   };
+}
+function cleanRest(o) {
+  const list = (o && Array.isArray(o.list) ? o.list : []).slice(0, 5).map((r, i) => {
+    r = r && typeof r === 'object' ? r : {};
+    const ev = r.ev && typeof r.ev === 'object' && ID.test(String(r.ev.k || '')) ? { k: String(r.ev.k), at: int(r.ev.at, 0, 4e12) ?? 0 } : null;
+    return {
+      id: ID.test(String(r.id || '')) && r.id ? r.id : 'r' + i,
+      name: String(r.name || 'Restaurant').replace(/[^\p{L}\p{N} '\-]/gu, '').slice(0, 24) || 'Restaurant',
+      menu: Array.isArray(r.menu) ? r.menu.filter((x) => typeof x === 'string' && /^[a-z0-9]{1,12}$/.test(x)).slice(0, 6) : [],
+      chef: int(r.chef, 0, 5) ?? 0, eq: int(r.eq, 0, 3) ?? 0,
+      cond: num(r.cond, 0, 100) ?? 100, t: int(r.t, 0, 4e12) ?? 0, cash: num(r.cash, 0, 1e7) ?? 0,
+      tot: num(r.tot, 0, 1e9) ?? 0, shifts: int(r.shifts, 0, 99999) ?? 0, ev,
+    };
+  });
+  return { list };
 }
 
 /* ---------------- rounds: plausibility + scoring ---------------- */
