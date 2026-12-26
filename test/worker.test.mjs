@@ -276,11 +276,17 @@ test('restaurant environment and ads are cleaned', async () => {
   assert.equal(r[0].env, 'beach'); assert.equal(r[0].am, 3); assert.deepEqual(Object.keys(r[0].mk), ['social']);
   assert.equal(r[1].env, 'downtown'); assert.deepEqual(r[1].mk, {});
 });
+test('restaurant icons and home name are cleaned', async () => {
+  const { cleanSave } = await import('../src/worker.js');
+  const rest = cleanSave({ rest: { homeName: "  Mom's <b>Place</b> ", homeIcon: '🍕', list: [{ id: 'a1', icon: '🍣' }, { id: 'a2', icon: '<script>' }] } }).rest;
+  assert.equal(rest.homeName, "Mom's bPlaceb"); assert.equal(rest.homeIcon, '🍕');
+  assert.equal(rest.list[0].icon, '🍣'); assert.equal(rest.list[1].icon, '');
+});
 test('restaurants survive save cleaning', async () => {
   const { cleanSave } = await import('../src/worker.js');
   const r = cleanSave({ money: 5, rest: { list: [{ id: 'r1abc', name: 'Rush <b>Bistro</b>', menu: ['salad', 'x y'], chef: 9, eq: 2, cond: 50.5, t: 1700000000000, cash: 12.5, tot: 100, ev: { k: 'fire', at: 5 } }] } }).rest.list[0];
   assert.equal(r.name, 'Rush bBistrob'); assert.deepEqual(r.menu, ['salad']); assert.equal(r.chef, 5); assert.equal(r.eq, 2); assert.equal(r.ev.k, 'fire');
-  assert.deepEqual(cleanSave({ money: 1 }).rest, { list: [], land: 1 });
+  assert.deepEqual(cleanSave({ money: 1 }).rest, { list: [], homeName: '', homeIcon: '', land: 1 });
   assert.equal(cleanSave({ rest: { list: [], land: 99 } }).rest.land, 3);
   assert.equal(cleanSave({ rest: { list: Array.from({ length: 9 }, (_, i) => ({ id: 'a' + i })), land: 1 } }).rest.land, 2);
 });
