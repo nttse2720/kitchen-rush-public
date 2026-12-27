@@ -129,3 +129,7 @@ The **Venues** tab lets you buy extra restaurants (up to 24, each one pricier). 
 Each restaurant is built in a location (downtown, beachfront, farmland, desert highway or mountain lodge). Location sets the build price, base customer demand, menu price level and wear. Customers also depend on advertising: with no ads a restaurant earns about 60 percent of its potential, and five ad channels (flyers, social media, radio, billboard, street festival) add demand with diminishing returns when stacked. Each channel's strength depends on the location, and ad cost scales with the restaurant's earning power, so the best mix differs per place. Each location also has an amenity upgrade (3 levels) with a small perk.
 
 Environment is per plot of land: the first restaurant you open picks the environment for plot 1, and buying more land means choosing that plot's environment (land price also varies by environment). All 8 restaurants on a plot share it.
+
+### Steaming
+
+A Bamboo Steamer (shop item, 2 levels) is a new cooking station. Steamed dishes: Pork Bao, Lotus Leaf Rice, Soup Dumplings, Steamed Fish and Dim Sum Basket. Type or double tap `steam` to start, then `vent` (swipe) on the delicate ones to release steam before it overcooks.
