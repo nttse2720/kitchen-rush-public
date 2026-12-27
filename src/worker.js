@@ -190,7 +190,7 @@ function cleanMap(o, valMax, keyRe, maxKeys) {
   return out;
 }
 const HIST_NUM = ['n', 'when', 'secs', 'stars', 'served', 'failed', 'burns', 'cold', 'opm', 'avgOrder', 'fastest', 'cps', 'peakCps', 'chops', 'wpm', 'acc', 'react', 'cmds', 'peakOrd', 'peakSt', 'util', 'idle', 'perfectTakes', 'takeAvg', 'apm', 'combo', 'tips', 'cash'];
-const LV_MAX = { combo: 5, ninja: 4, hours: 5, prem: 8, star: 25 };
+const LV_MAX = { steamer: 2, combo: 5, ninja: 4, hours: 5, prem: 8, star: 25 };
 function cleanSave(s) {
   if (!s || typeof s !== 'object') return null;
   const cfgIn = s.cfg && typeof s.cfg === 'object' ? s.cfg : {};

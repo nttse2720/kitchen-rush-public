@@ -770,7 +770,8 @@ const ST={
   pot:{name:'Stock Pot',e:'🍲',base:1},
   oven:{name:'Oven',e:'♨️',base:0},
   grill:{name:'Grill',e:'🔥',base:0},
-  fryer:{name:'Fryer',e:'🍟',base:0}
+  fryer:{name:'Fryer',e:'🍟',base:0},
+  steamer:{name:'Steamer',e:'🥟',base:0}
 };
 // step builders: chop = tap, prep = typed command at the board, cook = typed start command + timed cooking
 const chop=n=>({k:'chop',st:'board',n});
@@ -805,10 +806,25 @@ const DISHES={
   sushi:{name:'Sushi Platter',e:'🍣',price:60,patience:100,asm:'slice',tier:3,unlock:280,
     comps:[C('Rice','🍚',[cook('pot','boil',8,6)]),C('Fish','🐟',[chop(4)])],
     fin:C('Roll in seaweed','🌿',[prep('roll',3)])},
+  bao:{name:'Pork Bao',e:'🥟',price:52,patience:100,asm:'plate',tier:3,unlock:260,
+    comps:[C('Bao dough','🫓',[prep('knead',3),prep('roll')]),C('Pork filling','🥩',[prep('season'),chop(3),prep('mince',2)]),C('Scallions','🧅',[chop(2)])],
+    fin:C('Fill & steam','🥟',[prep('assemble',2),cook('steamer','steam',9,6)])},
+  lotus:{name:'Lotus Leaf Rice',e:'🪷',price:60,patience:105,asm:'serve',tier:3,unlock:300,
+    comps:[C('Rice','🍚',[cook('pot','boil',9,6)]),C('Chicken & mushroom','🍗',[chop(3),prep('marinate'),cook('stove','saute',7,5,'stir')]),C('Lotus leaf','🍃',[prep('rest')])],
+    fin:C('Wrap & steam','🪷',[prep('assemble',2),cook('steamer','steam',11,6)])},
   tempura:{name:'Shrimp Tempura',e:'🍤',price:64,patience:105,asm:'plate',tier:4,unlock:340,
     comps:[C('Shrimp','🍤',[prep('whisk',2),cook('fryer','fry',9,5,'shake')]),C('Veggies','🥦',[chop(4),cook('fryer','fry',8,5)])]},
+  xlb:{name:'Soup Dumplings',e:'🥢',price:74,patience:112,asm:'serve',tier:4,unlock:380,
+    comps:[C('Thin dough','🫓',[prep('knead',3),prep('roll',2)]),C('Pork & broth','🥩',[prep('season'),prep('mince',2),cook('pot','simmer',8,6,'stir')]),C('Ginger','🌿',[chop(2),prep('mince')]),C('Black vinegar','🥣',[prep('whisk')])],
+    fin:C('Pleat & steam','🥢',[prep('assemble',3),cook('steamer','steam',10,5,'vent')])},
+  steamfish:{name:'Steamed Fish',e:'🐠',price:88,patience:115,asm:'plate',tier:4,unlock:460,
+    comps:[C('Whole fish','🐟',[prep('season'),prep('marinate')]),C('Ginger & scallion','🌿',[chop(3),prep('mince',2)]),C('Soy dressing','🥣',[prep('whisk'),cook('stove','simmer',5,5,'stir')]),C('Rice','🍚',[cook('pot','boil',9,6)])],
+    fin:C('Steam the fish','🐠',[prep('assemble'),cook('steamer','steam',10,4,'vent')])},
   steak:{name:'Steak Dinner',e:'🥩',price:82,patience:110,asm:'plate',tier:4,unlock:450,
     comps:[C('Steak','🥩',[prep('season'),prep('marinate'),cook('grill','grill',10,4,'flip')]),C('Potato','🥔',[chop(4),cook('oven','bake',10,6)]),C('Greens','🥬',[chop(3)])]},
+  dimsum:{name:'Dim Sum Basket',e:'🧺',price:120,patience:125,asm:'serve',tier:5,unlock:700,
+    comps:[C('Shrimp filling','🍤',[prep('season'),chop(3),prep('mince',2)]),C('Wrappers','🫓',[prep('knead',2),prep('roll',2)]),C('Pork filling','🥩',[prep('season'),prep('mince',2)]),C('Chili soy','🥣',[prep('whisk',2)])],
+    fin:C('Fold & steam','🧺',[prep('assemble',3),cook('steamer','steam',12,5,'vent')])},
   paella:{name:'Seafood Paella',e:'🥘',price:105,patience:115,asm:'serve',tier:5,unlock:600,
     comps:[C('Rice','🍚',[cook('pot','boil',9,6)]),C('Shrimp','🦐',[prep('season'),cook('stove','saute',8,5,'stir')]),C('Peppers','🫑',[chop(4),cook('stove','saute',7,5)])]},
   wellington:{name:'Beef Wellington',e:'🥧',price:145,patience:135,asm:'serve',tier:5,unlock:900,
@@ -1099,6 +1115,7 @@ const UPG=[
   {id:'oven',name:'Oven',e:'♨️',desc:'Unlocks baked and roasted dishes',max:2,cost:[160,240]},
   {id:'grill',name:'Grill',e:'🔥',desc:'Unlocks grilled dishes',max:2,cost:[260,340]},
   {id:'fryer',name:'Deep Fryer',e:'🍟',desc:'Unlocks fried dishes',max:2,cost:[220,300]},
+  {id:'steamer',name:'Bamboo Steamer',e:'🥟',desc:'Unlocks steamed dishes: baos, dumplings, fish',max:2,cost:[220,300]},
   {id:'knife',name:'Sharp Knives',e:'🗡️',desc:'1 fewer chop per ingredient, each level',max:3,cost:[60,120,200]},
   {id:'proc',name:'Food Processor',e:'⚙️',desc:'Prep commands need 1 fewer repeat, each level',max:2,cost:[120,220]},
   {id:'gas',name:'Turbo Burners',e:'⚡',desc:'Cooking finishes 12% faster, each level',max:3,cost:[90,160,250]},
@@ -1684,10 +1701,10 @@ function openKCam(id){
   const DW=360,DH=330;let sc=1;
   function fit(){const w=cv.parentElement.clientWidth;sc=w/DW;cv.width=w*dpr;cv.height=DH*sc*dpr;cv.style.height=DH*sc+'px';ctx.setTransform(dpr*sc,0,0,dpr*sc,0,0)}
   fit();
-  const ST={fridge:34,stove:106,board:190,oven:262,pass:326},FY=262;
+  const ST={fridge:34,stove:106,steamer:150,board:190,oven:262,pass:326},FY=262;
   const K={orders:[],chef:{x:190,ph:'idle',t:0,cur:null,slip:0},earned:0,served:0,mish:0,burnt:0,parts:[],fl:[],next:1.2,flare:0,puddle:0,tt:0,sig:'',lastInfo:0,msg:'',msgT:0,cust:[]};
   const menuOf=r=>r?restMenu(r).filter(i=>DISHES[i]):ownedDishes().slice(0,3).filter(i=>DISHES[i]);
-  const stationFor=d=>{const j=JSON.stringify(d.comps||[]);return j.includes('oven')?'oven':/stove|grill|fry|pot|pan/.test(j)?'stove':null};
+  const stationFor=d=>{const j=JSON.stringify(d.comps||[]);return j.includes('steamer')?'steamer':j.includes('oven')?'oven':/stove|grill|fry|pot|pan/.test(j)?'stove':null};
   const rnd=(a,b)=>a+Math.random()*(b-a);
   function say(t){K.msg=t;K.msgT=2.2}
   function part(x,y,o){K.parts.push(Object.assign({x,y,vx:0,vy:-20,life:1,t:0,s:3,col:'rgba(255,255,255,.6)',k:'c'},o))}
@@ -1717,6 +1734,8 @@ function openKCam(id){
     ctx.fillStyle='#4a4f57';ctx.fillRect(76,150,60,16);ctx.fillStyle='#2b2f35';ctx.fillRect(84,146,18,5);ctx.fillRect(110,146,18,5);ctx.fillStyle='#b8bfc6';ctx.fillRect(78,90,56,10);ctx.fillRect(98,80,16,12);
     /* oven */
     ctx.fillStyle='#6b727a';ctx.fillRect(238,96,50,122);ctx.fillStyle='#2b2f35';ctx.fillRect(244,138,38,56);const hot=s.run&&K.chef.ph==='cook'&&K.chef.at==='oven';ctx.fillStyle=hot?`rgba(255,${120+60*Math.sin(t*8)|0},30,.9)`:'#1d2024';ctx.fillRect(247,142,32,48);ctx.fillStyle='#d6dde3';ctx.fillRect(244,110,38,4);
+    /* bamboo steamer */
+    if(menuOf(r).some(i=>JSON.stringify(DISHES[i].comps.concat(DISHES[i].fin||[])).includes('steamer'))){ctx.fillStyle='#e8bf7c';ctx.fillRect(134,136,32,14);ctx.fillStyle='#f0cb8c';ctx.fillRect(134,124,32,12);ctx.strokeStyle='#7a4a1c';ctx.lineWidth=1.6;ctx.strokeRect(134,136,32,14);ctx.strokeRect(134,124,32,12);ctx.fillStyle='#e2b06a';ctx.beginPath();ctx.moveTo(131,124);ctx.quadraticCurveTo(150,104,169,124);ctx.fill();ctx.stroke();ctx.fillStyle='#8a5a2a';ctx.fillRect(148,110,4,4)}
     /* board */
     ctx.fillStyle='#c79b63';ctx.fillRect(164,152,52,12);
     /* pass window */
@@ -1758,7 +1777,7 @@ function openKCam(id){
     ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(hx,hy);ctx.moveTo(x-9,yy-28);ctx.lineTo(ph==='panic'?x-14:x-12,ph==='panic'?yy-48+Math.sin(t*16+2)*6:yy-18);ctx.stroke();
     ctx.fillStyle='#e0ac82';ctx.beginPath();ctx.arc(hx,hy,2.5,0,7);ctx.fill();
     if(ph==='chop'){ctx.fillStyle='#ccd3d9';ctx.fillRect(hx,hy-6,3,8)}
-    if(ph==='cook'&&at!=='oven'){ctx.fillStyle='#333';ctx.beginPath();ctx.ellipse(hx+6,hy+3,9,3,0,0,7);ctx.fill()}
+    if(ph==='cook'&&at!=='oven'&&at!=='steamer'){ctx.fillStyle='#333';ctx.beginPath();ctx.ellipse(hx+6,hy+3,9,3,0,0,7);ctx.fill()}
     if(ph==='mop'){ctx.strokeStyle='#8a5a34';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+8,hy+16);ctx.stroke()}
   }
   /* ---------- simulation ---------- */
@@ -1799,6 +1818,7 @@ function openKCam(id){
     const need=where==='board'?1.4:where==='pass'?.7:2.6;
     c.ph=where==='board'?'chop':where==='pass'?'idle':'cook';
     if(where==='board'&&Math.random()<.2)part(c.x+16,FY-54,{vy:-30,vx:rnd(-10,25),life:.6,s:1.5,col:['#6fbf3a','#e5473b','#ffd23d'][Math.random()*3|0]});
+    if(where==='steamer'&&Math.random()<.35)part(150+rnd(-8,8),FY-92,{vy:-26,vx:rnd(-5,5),life:1.3,s:4,col:'rgba(245,250,255,.7)'});
     if(where==='stove'&&Math.random()<.25)part(c.x+12,FY-72,{vy:-24,vx:rnd(-4,4),life:1.1,s:3,col:'rgba(235,235,235,.6)'});
     if(c.t<need)return;
     c.t=0;c.busy=false;
@@ -2395,7 +2415,7 @@ function startGameTour(){
     {icon:'⏱️',sel:'.hud',title:'Your shift',text:'The <b>timer</b> counts down. <b>Cash</b> is what you have earned this shift. Serve orders quickly in a row to build a <b>combo</b> and earn bigger tips.'},
     {icon:'🧾',sel:'#rail .tk',title:'Orders',text:'Each order is a ticket. It lists the <b>parts</b> to cook. The bar on top is the customer\'s patience: when it runs out, you lose money.'},
     {icon:'🥬',sel:'#rail .chip',title:'Start an ingredient',text:TOUCH?'<b>Press</b> an ingredient briefly, then <b>tap</b> a free station, or just tap it to send it to one. Icons on the right show what it needs (🔪 chop, 🔥 cook).':'<b>Tap</b> an ingredient to send it to a free station. Icons on the right show what it needs (🔪 chop, 🔥 cook).'},
-    {icon:'🍳',sel:'#stations',title:'Stations',text:'This is your kitchen. <b>Cutting boards</b> chop, <b>stoves, pots, ovens, grills and fryers</b> cook. Each station handles one ingredient at a time.'},
+    {icon:'🍳',sel:'#stations',title:'Stations',text:'This is your kitchen. <b>Cutting boards</b> chop, <b>stoves, pots, ovens, grills, fryers and steamers</b> cook. Each station handles one ingredient at a time.'},
     {icon:'🔪',sel:stOf('board'),title:'Chopping',text:'Chopped ingredients land on a cutting board. <b>Tap the board</b> again and again until the counter is full.'},
     {icon:'👆',sel:TOUCH?'#stations':'.cmdbar',title:'Prep and cooking actions',text:TOUCH?'When a station needs an action like <b>whisk</b> or <b>sear</b>, it shows a small icon for the gesture to do <b>right on that station</b>: <b>↻ draw a circle</b>, <b>↕ wiggle up and down</b>, <b>↔ swipe sideways</b>, <b>👆 tap</b>, <b>👆👆 double tap</b> or <b>👇 press and hold</b>.':'When a station needs an action like <b>whisk</b> or <b>sear</b>, it glows here. <b>Type the word</b> and press Enter.'},
     {icon:'🔥',sel:'#stations',title:'Do not burn it!',text:'Cooking food shows a progress bar. Some pans also need a <b>tend</b> (flip, stir…) halfway. When the station says <b>READY</b>, tap it'+(TOUCH?'':' (or type <b>take</b>)')+' right away. Burnt food must be thrown out and restarted.'},
@@ -2436,7 +2456,7 @@ const ACT={
   knead:['knead','🫓',''],assemble:['knead','🍕',''],layer:['knead','🥘',''],glaze:['whisk','🍯',''],toss:['whisk','🥗',''],sift:['whisk','🌾',''],poach:['stir','🥚',''],toast:['flip','🫓',''],stack:['knead','🥞',''],rest:['lift','⏲️',''],roll:['knead','🫓',''],mash:['knead','🥔',''],mince:['chop','🧄','🔪'],
   scramble:['stir','🍳','🥄'],boil:['stir','🍲','🥄'],simmer:['stir','🍲','🥄'],stir:['stir','🍲','🥄'],
   saute:['flip','🍳',''],sear:['flip','🥩',''],fry:['flip','🍟',''],grill:['flip','🥩',''],flip:['flip','🍳',''],shake:['flip','🍟',''],
-  bake:['lift','♨️',''],roast:['lift','🍗',''],rotate:['lift','🔄','']
+  bake:['lift','♨️',''],roast:['lift','🍗',''],rotate:['lift','🔄',''],steam:['lift','🥟',''],vent:['lift','💨','']
 };
 function decor(cfg,tall){
   let d='';
@@ -2557,6 +2577,12 @@ const TOOL_SVG={
     <path d="M7 30H57Q57 53 32 53Q7 53 7 30Z" fill="url(#gRed)" stroke="#5a1710" stroke-width="2.4" stroke-linejoin="round"/>
     <path d="M13 36Q14 45 24 48" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" opacity=".4"/>
     <rect x="5" y="26" width="54" height="6" rx="3" fill="#3a3c48" stroke="#1d1e26" stroke-width="2"/><path d="M13 27V31M21 27V31M29 27V31M37 27V31M45 27V31M52 27V31" stroke="#8a8ea0" stroke-width="1.6"/>`,
+  steamer:`<ellipse cx="32" cy="58" rx="24" ry="3.6" fill="rgba(0,0,0,.28)"/>
+    <g class="steam" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0"><path d="M22 2Q18 -3 23 -7Q27 -11 22 -14"/><path d="M32 0Q28 -5 33 -9Q37 -13 32 -16"/><path d="M42 2Q38 -3 43 -7"/></g>
+    <path d="M9 45H55V50Q55 56 48 56H16Q9 56 9 50Z" fill="url(#gMetal)" stroke="#3a3f4e" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 48V52" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5"/>
+    <g><rect x="11" y="32" width="42" height="14" rx="3" fill="#e8bf7c" stroke="#7a4a1c" stroke-width="2.2"/><path d="M19 32V46M27 32V46M35 32V46M43 32V46" stroke="#b07a35" stroke-width="1.6"/><rect x="9" y="30" width="46" height="4" rx="2" fill="#cf9650" stroke="#7a4a1c" stroke-width="1.8"/></g>
+    <g><rect x="11" y="19" width="42" height="14" rx="3" fill="#f0cb8c" stroke="#7a4a1c" stroke-width="2.2"/><path d="M19 19V33M27 19V33M35 19V33M43 19V33" stroke="#b07a35" stroke-width="1.6"/><rect x="9" y="17" width="46" height="4" rx="2" fill="#d9a45c" stroke="#7a4a1c" stroke-width="1.8"/></g>
+    <g class="lid"><path d="M7 18Q32 -6 57 18Z" fill="#e2b06a" stroke="#7a4a1c" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 14Q32 -1 44 14M26 15Q32 4 38 15" fill="none" stroke="#b07a35" stroke-width="1.6"/><circle cx="32" cy="5" r="3.4" fill="#8a5a2a" stroke="#4a2a0c" stroke-width="1.6"/></g>`,
   fryer:`<ellipse cx="32" cy="58" rx="25" ry="3.6" fill="rgba(0,0,0,.28)"/>
     <g class="basket"><path d="M47 18L62 8" stroke="#3a3f4e" stroke-width="4.4" stroke-linecap="round"/><path d="M54 14L62 8" stroke="#e04a3a" stroke-width="6" stroke-linecap="round"/>
     <path d="M14 17H50L47 31H17Z" fill="rgba(255,255,255,.1)" stroke="#6b7080" stroke-width="2.2" stroke-linejoin="round"/><path d="M22 17L21 31M32 17V31M42 17L43 31M16 24H48" stroke="#8a8ea0" stroke-width="1.6"/><circle cx="25" cy="14" r="4.6" fill="#f5c04a" stroke="#a86a10" stroke-width="1.4"/><circle cx="35" cy="12" r="4.6" fill="#f5c04a" stroke="#a86a10" stroke-width="1.4"/><circle cx="43" cy="15" r="4" fill="#f5c04a" stroke="#a86a10" stroke-width="1.4"/></g>
@@ -2979,7 +3005,7 @@ document.addEventListener('pointerdown',e=>{
 /* circle gesture: stir and whisk can be drawn on the station itself. Very lenient: any loose circle, either direction,
    about two thirds of a turn counts, and keep circling to repeat. */
 const CIRC=new Set(['stir','whisk']);
-const GEST={shake:['shake','saute','knead','stack'],tap:['mash','mince','scoop'],swipe:['flip','layer'],press:['sear'],circ:['rotate','assemble','roll','churn','blend'],dtap:['fry','grill','toast','bake','roast','rest']};
+const GEST={shake:['shake','saute','knead','stack'],tap:['mash','mince','scoop'],swipe:['flip','layer','vent'],press:['sear'],circ:['rotate','assemble','roll','churn','blend'],dtap:['fry','grill','toast','bake','roast','rest','steam']};
 const gestOf=cmd=>{for(const k in GEST)if(GEST[k].includes(cmd))return k;return ACT[cmd]&&CIRC.has(ACT[cmd][0])?'circ':''};
 const verbOf=cmd=>({circ:'↻ Circle',shake:'↕ Shake',tap:'👆 Tap',swipe:'↔ Swipe',press:'👇 Hold',dtap:'👆👆 Double tap'}[gestOf(cmd)]||'Place');
 function circHit(st){return awaiting().find(a=>a.kind==='type'&&a.el===st.el&&gestOf(a.cmd))}
