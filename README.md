@@ -139,3 +139,6 @@ Open a chef from the leaderboard and tap **View venues** to tour their restauran
 
 ### Health grades and food poisoning
 Each restaurant has a health grade (A to F) from its condition. An unpaid Health Inspector fine turns into a **Food poisoning outbreak** after 3 hours (bigger fee, extra damage). Diners at D and F places, and sometimes the chef, throw up in the town view and kitchen cam.
+
+### Cartoon animation pass
+The kitchen cam chef now has outlines, blinking, moods (happy, worried, panicked, sick), squash and stretch and a wobbling toque. At a pop-up prep table the chef actually makes each dish: slicing fish, shaping nigiri and rolling maki, tossing pizza dough, stacking burgers, pleating dumplings, flipping food in a flaming pan, stirring a pot, loading the oven and lifting the steamer lid. Customers hop up to the window, town walkers bounce, buildings squash when tapped and doors glow when people go in.
