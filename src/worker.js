@@ -556,6 +556,7 @@ async function handlePlayer(env, url) {
   return json({
     name: p.name, ri: p.rank_idx, cfg: chef.cfg || {}, rating: p.rating, pos, served: p.served,
     since: p.created_at, shifts: save.shifts || 0, ach: Object.keys(save.ach || {}), best,
+    dishes: save.dishes || {}, rest: save.rest && save.rest.list && save.rest.list.length ? save.rest : null,
   });
 }
 

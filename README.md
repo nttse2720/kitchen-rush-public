@@ -133,3 +133,6 @@ Environment is per plot of land: the first restaurant you open picks the environ
 ### Steaming
 
 A Bamboo Steamer (shop item, 2 levels) is a new cooking station. Steamed dishes: Pork Bao, Lotus Leaf Rice, Soup Dumplings, Steamed Fish and Dim Sum Basket. Type or double tap `steam` to start, then `vent` (swipe) on the delicate ones to release steam before it overcooks.
+
+### Viewing other chefs' venues
+Open a chef from the leaderboard and tap **View venues** to tour their restaurants: a land map (when they own more than one plot), the town view and the live kitchen cam. It is read-only and never touches your own save.
