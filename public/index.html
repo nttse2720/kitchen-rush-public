@@ -2538,7 +2538,15 @@ function petLayer(cfg){
   }
   return'';
 }
-function chefScene(cfg,tall){
+/* wall plaque in the kitchen: one slot per badge, filled in once earned */
+function badgePlaque(ach){
+  const got=new Set(ach||[]);
+  const slots=ACH.map((a,i)=>{const cx=232+(i%5)*14,cy=69+Math.floor(i/5)*15,on=got.has(a.id);
+    return on?`<g><circle cx="${cx}" cy="${cy}" r="6.4" fill="#fff8e1" stroke="#ffd23d" stroke-width="1.4"/><text x="${cx}" y="${cy+3.4}" font-size="8.6" text-anchor="middle">${a.e}</text><title>${esc(a.n)}</title></g>`
+      :`<circle cx="${cx}" cy="${cy}" r="6.4" fill="rgba(0,0,0,.35)" stroke="rgba(255,255,255,.18)" stroke-width="1"/>`}).join('');
+  return`<g class="plaque"><rect x="218" y="48" width="84" height="46" rx="5" fill="#6b4423" stroke="#3a2a20" stroke-width="2"/><rect x="221" y="51" width="78" height="40" rx="3" fill="#8a5a30" opacity=".55"/><text x="260" y="58" font-size="6.5" font-weight="700" text-anchor="middle" fill="#ffe9a8" style="font-family:'Fredoka',system-ui,sans-serif;letter-spacing:.8px">BADGES ${got.size}/${ACH.length}</text>${slots}</g>`;
+}
+function chefScene(cfg,tall,ach){
   const jc=colOf(cfg.jacket),sk=(SKINS.find(s=>s.id===cfg.skin)||SKINS[1]).c,ln='rgba(40,20,10,.34)';
   const arm=(cls,x,hold)=>`<g transform="translate(${x} 106)"><g class="arm ${cls}"><rect x="-8" y="-2" width="16" height="28" rx="8" fill="${jc}" stroke="${ln}" stroke-width="2"/><circle cx="0" cy="29" r="8.6" fill="${sk}" stroke="${ln}" stroke-width="1.6"/><ellipse cx="-2.5" cy="26" rx="3" ry="2" fill="rgba(255,255,255,.35)"/>${hold?'<text id="hold" x="2" y="50" font-size="22" text-anchor="middle"></text>':''}</g></g>`;
   return`<svg class="scene" viewBox="${tall?'0 -105 320 245':'0 0 320 140'}" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
@@ -2559,6 +2567,7 @@ function chefScene(cfg,tall){
   </g>
   <g transform="translate(250 22)"><path d="M0 22h50" stroke="#3a2a20" stroke-width="4" stroke-linecap="round"/><ellipse cx="14" cy="14" rx="9" ry="8" fill="#e06a4a" stroke="#3a2a20" stroke-width="1.6"/><ellipse cx="36" cy="15" rx="8" ry="7" fill="#7cc46a" stroke="#3a2a20" stroke-width="1.6"/><path d="M12 4q2 -4 6 -2M34 6q2 -4 6 -2" stroke="#3a7a2a" stroke-width="2" fill="none" stroke-linecap="round"/></g>
   ${decor(cfg,tall)}
+  ${badgePlaque(ach||Object.keys(save.ach||{}))}
   <g transform="translate(100 0)"><g class="chef">${avatarInner(cfg)}</g></g>
   <rect x="-600" y="120" width="1520" height="20" fill="url(#ctr)"/><rect x="-600" y="120" width="1520" height="3.5" fill="#fff" opacity=".6"/>
   <g stroke="#2a1a10" stroke-width="1.6" stroke-linejoin="round"><path d="M24 120v-14q0-6 6-6h18q6 0 6 6v14z" fill="#c8ccd6"/><rect x="22" y="97" width="34" height="6" rx="3" fill="#aeb3c0"/><path d="M66 120q-2 -12 8 -12q10 0 8 12z" fill="#e8d6b4"/><path d="M236 120v-8q0-4 4-4h22q4 0 4 4v8z" fill="#d94a3d"/><rect x="266" y="104" width="26" height="16" rx="4" fill="#fff6e4"/><circle cx="279" cy="112" r="5" fill="#7cc46a"/></g>
@@ -3505,7 +3514,7 @@ function visitKitchen(p){
   const nm=(list,id)=>{const it=(list.items||list).find(x=>x.id===id);return it&&it.id!=='none'?it.name:null};
   const kid=KITCHENS.some(k=>k.id===c.kitchen)?c.kitchen:'steel';
   const bits=[['🎨',nm(KC,kid)],['🖼️',nm(CATS.wall,c.wall)],['🐾',nm(CATS.pet,c.pet)]].filter(x=>x[1]).map(x=>`<span class="vkchip">${x[0]} ${esc(x[1])}</span>`).join('');
-  window.__neon=p.name;const sceneH=chefScene(c,true).replace('id="prop"','');window.__neon=null;
+  window.__neon=p.name;const sceneH=chefScene(c,true,p.ach||[]).replace('id="prop"','');window.__neon=null;
   modal(`<h2 style="margin:0 0 8px">${esc(p.name)}'s kitchen</h2>
     <div data-kitchen="${kid}" class="vkwrap"><div class="scenePrev" style="margin:0">${sceneH}</div></div>
     <div class="vkchips">${bits||'<span class="vkchip">A classic stainless kitchen</span>'}</div>`,
