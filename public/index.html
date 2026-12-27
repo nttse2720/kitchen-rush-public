@@ -1475,7 +1475,19 @@ const envOf=r=>ENVS[r.env]||ENVS.downtown,envCost=(n,k)=>Math.round(restCost(n)*
 const restCost=n=>Math.round(6000*Math.pow(1.2,n)/100)*100,CHEF_COST=[2500,5000,9000,15000,25000],EQ_COST=[4000,8000,14000];
 const CAP_H=8,WEAR=5,MISHAP=.07;
 const CHEF_N=['No chef','Sous chef','Head chef','Executive chef','Star chef','Legend'];
-const EVENTS=[{k:'fire',e:'🔥',n:'Kitchen fire!',fee:600,dmg:20},{k:'inspect',e:'🧐',n:'Health inspector visit',fee:400,dmg:0},{k:'fridge',e:'🧊',n:'The freezer broke down',fee:500,dmg:10},{k:'pipe',e:'🚰',n:'A pipe burst',fee:450,dmg:15}];
+const EVENTS=[{k:'fire',e:'🔥',n:'Kitchen fire!',fee:600,dmg:20},{k:'inspect',e:'🧐',n:'Health inspector visit',fee:400,dmg:0},{k:'fridge',e:'🧊',n:'The freezer broke down',fee:500,dmg:10},{k:'pipe',e:'🚰',n:'A pipe burst',fee:450,dmg:15},
+  /* never rolled at random: an unpaid inspection fine turns into this after POISON_AFTER */
+  {k:'poison',e:'🤢',n:'Food poisoning outbreak!',fee:1500,dmg:25,no:true}];
+const POISON_AFTER=3*36e5;
+/* health grade from condition: low grades make diners (and staff) sick */
+const GRADES=[[80,'A','#43b65e'],[60,'B','#8bc34a'],[40,'C','#e7a82e'],[20,'D','#ee7d2a'],[-1,'F','#d4453d']];
+function gradeOf(r){
+  if(r.ev&&r.ev.k==='poison')return GRADES[4];
+  const g=GRADES.find(x=>r.cond>=x[0])||GRADES[4];
+  return r.ev&&r.ev.k==='inspect'&&g[1]<'C'?GRADES[2]:g;
+}
+/* chance that a diner or the chef throws up: none for A-C, some for D, lots for F or an outbreak */
+const sickChance=r=>{const g=gradeOf(r)[1];return g==='F'?.7:g==='D'?.3:0};
 const LAND_COST=[0,25000,80000],landOf=()=>Math.min(LAND_MAX,Math.max(1,(save.rest&&save.rest.land)||0,Math.ceil(restList().length/PLOT_CAP))),landCost=()=>LAND_COST[landOf()],slotsOf=()=>landOf()*PLOT_CAP;
 const restList=()=>{
   const l=(save.rest&&save.rest.list)||[];
@@ -1508,6 +1520,7 @@ const restFee=(r,ev)=>Math.round(ev.fee*(1+.4*restIdx(r))/10)*10;
 const restRepairCost=r=>Math.ceil((100-r.cond)/100*(700+400*restIdx(r))/10)*10;
 function catchUp(r,now){
   const dt=Math.max(0,now-r.t);r.t=now;
+  if(r.ev&&r.ev.k==='inspect'&&now-r.ev.at>=POISON_AFTER){r.ev={k:'poison',at:now};r.cond=Math.max(0,r.cond-25);return} /* fine ignored: diners get sick */
   if(r.ev||!restRunning(r))return;
   let h=Math.min(dt/36e5,capH(r)),ts=now-dt;
   while(h>1e-6){
@@ -1516,17 +1529,17 @@ function catchUp(r,now){
     r.cash=Math.min(cap,r.cash+rt*c);
     r.cond=Math.max(0,r.cond-wearOf(r)*c);
     if(r.cond<=0)break;
-    if(Math.random()<MISHAP*envOf(r).mish*(1-.15*r.eq)*c){const ev=pick(EVENTS);r.ev={k:ev.k,at:now};r.cond=Math.max(0,r.cond-ev.dmg);break}
+    if(Math.random()<MISHAP*envOf(r).mish*(1-.15*r.eq)*c){const ev=pick(EVENTS.filter(e=>!e.no));r.ev={k:ev.k,at:now};r.cond=Math.max(0,r.cond-ev.dmg);break}
   }
 }
-function catchUpAll(){const now=Date.now();let ch=false;restList().forEach(r=>{const a=r.cash,b=r.cond,e=r.ev;catchUp(r,now);if(r.cash!==a||r.cond!==b||r.ev!==e)ch=true});if(ch)localSave();return ch}
+function catchUpAll(){const now=Date.now();let ch=false;restList().forEach(r=>{const a=r.cash,b=r.cond,e=r.ev;catchUp(r,now);if(r.cash!==a||r.cond!==b||r.ev!==e){ch=true;if(!viewing&&e&&e.k==='inspect'&&r.ev&&r.ev.k==='poison')toast(`🤢 ${r.name}: you ignored the health fine and diners got food poisoning!`,'bad')}});if(ch)localSave();return ch}
 const restAlert=()=>restList().some(r=>r.ev||r.cash>=1);
 function restStatus(r){
   if(r.ev){const ev=EVENTS.find(x=>x.k===r.ev.k)||EVENTS[0];return{t:`${ev.e} ${ev.n}`,c:'bad'}}
   if(r.cond<=0)return{t:'🔧 Closed: needs repairs',c:'bad'};
   if(r.chef<=0)return{t:'😴 Closed: hire a chef or work a shift',c:'idle'};
   if(!restMenu(r).length)return{t:'📖 Closed: pick a menu',c:'idle'};
-  return{t:'✅ Open and serving',c:'ok'};
+  return{t:`✅ Open and serving · 🩺 Health ${gradeOf(r)[1]}`,c:'ok'};
 }
 function tabRest(){
   catchUpAll();
@@ -1551,7 +1564,7 @@ function tabRest(){
     return`<div class="rcard ${st.c}"><div class="rtop"><button class="re reb" data-act="restName" data-id="${r.id}" aria-label="Change name and icon">${restIcon(r)}</button><div class="rt"><b>${esc(r.name)} <button class="ren" data-act="restName" data-id="${r.id}" aria-label="Rename">✏️</button></b><small>${st.t}</small></div><div class="rrate">${rate?money(Math.round(rate))+'/h':'—'}</div></div>
       <div class="rbar"><i style="width:${Math.round(r.cond)}%;background:${r.cond>60?'#43b65e':r.cond>30?'#e7a82e':'#d4453d'}"></i></div>
       <small class="mut">${envOf(r).e} ${envOf(r).n} · Customers ×${restDemand(r).toFixed(2)}${CH_KEYS.some(k=>r.mk&&r.mk[k]>Date.now())?' · 📣 ads running':''}<br>Condition ${Math.round(r.cond)}% · ${CHEF_N[ci]} · Equipment Lv ${r.eq} · Menu ${m.length}/${restSlots(r)}</small>
-      ${ev?`<div class="rev">${ev.e} <b>${ev.n}</b> Income is paused.<div class="rbtns">${bt('restFix',`Pay ${money(restFee(r,ev))}`,canAfford(restFee(r,ev)),'')}${bt('restWork','Work it off 🎮',true)}</div></div>`:''}
+      ${ev?`<div class="rev">${ev.e} <b>${ev.n}</b> Income is paused.${ev.k==='inspect'?` <small>Pay the fine within ${Math.max(0,Math.ceil((POISON_AFTER-(Date.now()-r.ev.at))/36e5))}h or diners get food poisoning.</small>`:ev.k==='poison'?' <small>Diners are getting sick. Pay up to reopen.</small>':''}<div class="rbtns">${bt('restFix',`Pay ${money(restFee(r,ev))}`,canAfford(restFee(r,ev)),'')}${bt('restWork','Work it off 🎮',true)}</div></div>`:''}
       <div class="rgrid">
         ${bt('restCollect',r.cash>=1?`💰 Collect ${money(Math.floor(r.cash))}`:'💰 Nothing yet',r.cash>=1,r.cash>=1?'':'sec3')}
         ${bt('restRepair',r.cond>=99?'🔧 No repairs needed':`🔧 Repair ${money(restRepairCost(r))}`,r.cond<99&&canAfford(restRepairCost(r)))}
@@ -1743,7 +1756,7 @@ function openKCam(id){
     ctx.fillStyle='#2d3f58';ctx.fillRect(300,96,54,66);ctx.fillStyle='#e8f1ff';ctx.fillRect(304,100,46,52);ctx.fillStyle='#d4453d';ctx.fillRect(298,92,58,8);for(let i=0;i<6;i++){ctx.fillStyle=i%2?'#fff':'#d4453d';ctx.fillRect(298+i*9.7,92,9.7,8)}
     ctx.fillStyle='#e1d2b0';ctx.fillRect(298,160,58,8);
     /* waiting customer outside the window */
-    K.cust.forEach(c=>{ctx.globalAlpha=Math.min(1,c.t*2);ctx.font='20px system-ui';ctx.textAlign='center';ctx.fillText(c.e,327,142-Math.min(8,c.t*4)+Math.sin(t*4)*1);ctx.globalAlpha=1});
+    K.cust.forEach(c=>{ctx.globalAlpha=Math.min(1,c.t*2);ctx.font='20px system-ui';ctx.textAlign='center';ctx.fillText(c.pk&&c.t>.5?'🤮':c.e,327,142-Math.min(8,c.t*4)+Math.sin(t*4)*1);ctx.globalAlpha=1});
     if(!home&&r){const E=envOf(r);ctx.font='15px system-ui';ctx.textAlign='left';ctx.fillText(E.e,6,20)}
     /* amenities */
     if(!home&&r&&r.am){ctx.font='16px system-ui';ctx.textAlign='center';ctx.fillText(envOf(r).am.e,212,100)}
@@ -1761,11 +1774,12 @@ function openKCam(id){
     });
   }
   function chef(x,y,t,ph,at,sx){
-    const sw=Math.sin(t*10),bob=(ph==='walk'?Math.abs(sw)*2:0),yy=y-bob;
+    const sw=Math.sin(t*10),bob=(ph==='walk'?Math.abs(sw)*2:0),yy=y-bob,sick=ph==='sick';
+    if(sick){ctx.save();ctx.translate(x,y);ctx.rotate(.4+Math.sin(t*12)*.06);ctx.translate(-x,-y)}
     ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(x,y+2,12,3.5,0,0,7);ctx.fill();
     ctx.strokeStyle='#2a2a33';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-4,yy-12);ctx.lineTo(x-4+(ph==='walk'?sw*4:0),yy);ctx.moveTo(x+4,yy-12);ctx.lineTo(x+4-(ph==='walk'?sw*4:0),yy);ctx.stroke();
     ctx.fillStyle='#fff';ctx.beginPath();ctx.roundRect(x-9,yy-34,18,24,5);ctx.fill();ctx.fillStyle='#d4453d';ctx.fillRect(x-9,yy-24,18,3);
-    ctx.fillStyle='#e0ac82';ctx.beginPath();ctx.arc(x,yy-42,8,0,7);ctx.fill();ctx.fillStyle='#222';ctx.fillRect(x-3.5,yy-43,1.8,2.2);ctx.fillRect(x+1.7,yy-43,1.8,2.2);
+    ctx.fillStyle=sick?'#a8cf6a':'#e0ac82';ctx.beginPath();ctx.arc(x,yy-42,8,0,7);ctx.fill();ctx.fillStyle='#222';ctx.fillRect(x-3.5,yy-43,1.8,2.2);ctx.fillRect(x+1.7,yy-43,1.8,2.2);
     ctx.strokeStyle='#222';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,yy-39,2.6,.2,Math.PI-.2);ctx.stroke();
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-5,yy-52,5,0,7);ctx.arc(x+5,yy-52,5,0,7);ctx.arc(x,yy-55,6,0,7);ctx.fill();ctx.fillRect(x-8,yy-52,16,5);
     /* arms */
@@ -1774,12 +1788,14 @@ function openKCam(id){
     else if(ph==='cook'){hx=x+14+Math.cos(t*7)*4;hy=yy-26+Math.sin(t*7)*3}
     else if(ph==='panic'){hx=x+14;hy=yy-48+Math.sin(t*16)*6}
     else if(ph==='mop'){hx=x+14+Math.sin(t*6)*8;hy=yy-16}
+    else if(sick){hx=x+4;hy=yy-22}
     else{hx=x+12;hy=yy-20}
     ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(hx,hy);ctx.moveTo(x-9,yy-28);ctx.lineTo(ph==='panic'?x-14:x-12,ph==='panic'?yy-48+Math.sin(t*16+2)*6:yy-18);ctx.stroke();
     ctx.fillStyle='#e0ac82';ctx.beginPath();ctx.arc(hx,hy,2.5,0,7);ctx.fill();
     if(ph==='chop'){ctx.fillStyle='#ccd3d9';ctx.fillRect(hx,hy-6,3,8)}
     if(ph==='cook'&&at!=='oven'&&at!=='steamer'){ctx.fillStyle='#333';ctx.beginPath();ctx.ellipse(hx+6,hy+3,9,3,0,0,7);ctx.fill()}
     if(ph==='mop'){ctx.strokeStyle='#8a5a34';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+8,hy+16);ctx.stroke()}
+    if(sick)ctx.restore();
   }
   /* ---------- simulation ---------- */
   function newOrder(r){
@@ -1796,13 +1812,19 @@ function openKCam(id){
   }
   function step(r,s,dt,t){
     const c=K.chef;K.tt+=dt;
-    K.cust.forEach(q=>q.t+=dt);K.cust=K.cust.filter(q=>q.t<1.6);
+    K.cust.forEach(q=>{q.t+=dt;if(q.pk&&!q.sp&&q.t>.5){q.sp=1;say('🤮 A diner got sick!');for(let i=0;i<10;i++)part(327+rnd(-6,6),148,{vx:rnd(-18,10),vy:rnd(0,30),life:.9,s:2.2,col:Math.random()<.5?'#9acd32':'#c5d86d'})}});K.cust=K.cust.filter(q=>q.t<1.9);
     if(K.msgT>0)K.msgT-=dt;
     if(K.puddle>0)K.puddle-=dt;if(K.flare>0)K.flare-=dt;
     if(s.run){
       K.next-=dt;if(K.next<=0){newOrder(r);K.next=Math.max(2.4,Math.min(9,9-s.rate/120))*rnd(.8,1.2)}
     }
     if(c.slip>0){c.slip-=dt;c.ph='idle';return}
+    const pois=s.k==='poison';
+    if(!home&&r&&(pois||K.sickT>0||(s.run&&Math.random()<dt*.06*sickChance(r)))){
+      if(!pois){if(!(K.sickT>0))K.sickT=2.4;K.sickT-=dt}c.ph='sick';c.cur=null;K.orders.forEach(o=>o.cooking=false);
+      if(Math.random()<.55)part(c.x+(c.x<180?15:-15),FY-40,{vx:rnd(8,26),vy:rnd(-4,26),life:.8,s:2.5,col:Math.random()<.5?'#9acd32':'#c5d86d'});
+      return;
+    }
     if(!s.run){
       c.cur=null;K.orders.forEach(o=>o.cooking=false);
       const target=s.k==='fridge'?ST.fridge+20:s.k==='inspect'?ST.board:ST.board+Math.sin(t*3)*70;
@@ -1831,7 +1853,7 @@ function openKCam(id){
     c.step++;
     if(c.step>=c.plan.length){
       const o=c.cur,d=DISHES[o.id];K.orders=K.orders.filter(x=>x!==o);c.cur=null;
-      K.served++;K.earned+=d.price;money$(ST.pass,120,d.price);K.cust.push({e:['😋','🤤','😀','🥰','😎'][Math.random()*5|0],t:0});
+      K.served++;K.earned+=d.price;money$(ST.pass,120,d.price);const pk=!home&&r&&Math.random()<sickChance(r);K.cust.push({e:pk?'🤢':['😋','🤤','😀','🥰','😎'][Math.random()*5|0],t:0,pk});
       for(let i=0;i<5;i++)part(ST.pass+rnd(-8,8),150,{k:'coin',vx:rnd(-20,20),vy:rnd(-70,-30),life:.9,s:4,col:'#ffd23d'});
       return;
     }
@@ -1851,6 +1873,7 @@ function openKCam(id){
     }
     if(K.puddle>0){ctx.fillStyle='rgba(90,180,255,.55)';ctx.beginPath();ctx.ellipse(K.chef.x,FY+6,28,6,0,0,7);ctx.fill()}
     if(s.k==='inspect'){ctx.font='34px system-ui';ctx.textAlign='center';ctx.fillText('🧐',250,FY+2);ctx.font='20px system-ui';ctx.fillText('📋',270,FY-10);ctx.fillStyle='#fff';ctx.font="700 11px 'Fredoka',system-ui";ctx.fillText('Health inspection',180,32)}
+    if(s.k==='poison'){ctx.fillStyle='rgba(120,200,60,.14)';ctx.fillRect(0,0,DW,DH);ctx.fillStyle='rgba(140,200,60,.7)';[[K.chef.x+20,FY+6,26],[250,FY+8,20]].forEach(([px,py,w])=>{ctx.beginPath();ctx.ellipse(px,py,w,5,0,0,7);ctx.fill()});ctx.font='30px system-ui';ctx.textAlign='center';ctx.fillText('🤢',262,FY+2);ctx.font='20px system-ui';ctx.fillText('🚑',300,FY-8);ctx.fillStyle='#fff';ctx.font="700 11px 'Fredoka',system-ui";ctx.fillText('Food poisoning outbreak',180,32)}
     if(s.k==='broken'){ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(0,0,DW,DH);if(Math.random()<.2)part(ST.stove+rnd(-20,20),150,{k:'spark',vx:rnd(-30,30),vy:rnd(-40,-10),life:.5,s:2,col:'#ffd23d'})}
     if(s.k==='closed'){ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(0,0,DW,DH)}
     if(s.k==='closed'||s.k==='broken'){ctx.fillStyle='#d4453d';ctx.fillRect(100,128,160,40);ctx.fillStyle='#fff';ctx.font="700 16px 'Fredoka',system-ui";ctx.textAlign='center';ctx.fillText(s.k==='closed'?(r.chef<=0?'Hire a chef!':'Set a menu'):'Needs repairs!',180,154)}
@@ -1881,7 +1904,7 @@ function openKCam(id){
     if(!reduce||!kcRaf||true){step(r,s,dt,t)}
     tickets(r,s,t,dt);
     /* chef(s) */
-    if(s.run||s.k==='fire'||s.k==='fridge'||s.k==='pipe'||s.k==='inspect'){
+    if(s.run||s.k==='fire'||s.k==='fridge'||s.k==='pipe'||s.k==='inspect'||s.k==='poison'){
       if(r&&r.chef>=3&&s.run){chef(ST.fridge+34,FY+4,t*.8,'chop',null)}
       chef(K.chef.x,FY,t,K.chef.slip>0?'panic':K.chef.ph,K.chef.at);
       if(K.chef.cur&&['chop','cook','walk'].includes(K.chef.ph)||K.chef.ph==='idle'&&K.chef.cur){ctx.font='16px system-ui';ctx.textAlign='center';ctx.fillText(DISHES[K.chef.cur.id].e,K.chef.x+(K.chef.ph==='walk'?14:20),FY-56-Math.abs(Math.sin(t*10))*(K.chef.ph==='walk'?3:0))}
@@ -1989,8 +2012,11 @@ function restVisit(focusId,plotArg){
     p.wp=route(p,p.x,row,c);people.push(p);
   }
   function leaveEdge(p,row){p.c=null;p.wp=p.wp.concat([{x:p.x<W/2?-10:W+10,y:p.y}])}
+  function spawnSick(c){
+    const p=mk(c,c.dx+rnd(-34,34),c.gy+8,1);p.c=null;p.sick=rnd(2,3.2);p.wp=[{x:p.x<W/2?-10:W+10,y:p.y}];people.push(p);
+  }
   function spawnOut(c){
-    const p=mk(c,c.dx,c.gy+2,0);p.wp=[{x:c.dx,y:rowY(c.plot,c.row,p.jy)}];
+    const p=mk(c,c.dx,c.gy+2,0);if(c.r&&Math.random()<sickChance(c.r))p.pk=rnd(.5,1.8); /* unwell after a meal at a low-grade place */p.wp=[{x:c.dx,y:rowY(c.plot,c.row,p.jy)}];
     const nx=Math.random()<.65?pickTarget(c.plot,c):null;
     if(nx){p.wp=p.wp.concat(route(p,c.dx,c.row,nx));p.c=nx}else{p.c=null;p.wp.push({x:c.dx<W/2?-10:W+10,y:p.wp[0].y})}
     people.push(p);
@@ -2071,6 +2097,8 @@ function restVisit(focusId,plotArg){
     /* door and awning */
     const dx=c.dx;ctx.fillStyle='#5a3a24';ctx.fillRect(dx-6,gy-20,12,20);ctx.fillStyle=lit?'#ffd86b':'#222';ctx.fillRect(dx+3,gy-10,2,2);
     for(let i=0;i<6;i++){ctx.fillStyle=i%2?'#fff':(k==='fire'?'#b33':'#d4453d');ctx.fillRect(dx-12+i*4,gy-26,4,6)}
+    /* health grade card in the window, like the real thing */
+    if(c.r){const g=gradeOf(c.r);ctx.fillStyle='#fff';ctx.fillRect(dx+8,gy-27,11,12);ctx.fillStyle=g[2];ctx.fillRect(dx+9,gy-26,9,10);ctx.fillStyle='#fff';ctx.font="700 8px 'Fredoka',system-ui,sans-serif";ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(g[1],dx+13.5,gy-20.5);ctx.textBaseline='alphabetic'}
     /* chef in the window when cooking */
     if(k==='open'||k==='worn'){const wx=x0+bw-22;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(wx+7,gy-bh+25,3,0,7);ctx.fill();ctx.fillRect(wx+4.5,gy-bh+22,5,2);ctx.fillStyle='#f5d3b3';ctx.beginPath();ctx.arc(wx+7,gy-bh+29,2.6,0,7);ctx.fill()}
     /* status props */
@@ -2088,6 +2116,11 @@ function restVisit(focusId,plotArg){
     }else if(k==='inspect'){
       ctx.font='18px system-ui';ctx.fillText('🧐',dx-18,gy-2+Math.sin(t*4)*1.5);ctx.font='13px system-ui';ctx.fillText('📋',dx-30,gy-4);
       ctx.fillStyle='#d4453d';ctx.fillRect(dx-30,gy-14,60,3);ctx.fillStyle='#fff';for(let i=0;i<8;i++)ctx.fillRect(dx-30+i*8,gy-14,4,3);
+    }else if(k==='poison'){
+      ctx.font='18px system-ui';ctx.fillText('🤢',dx-18,gy-2+Math.sin(t*4)*1.5);ctx.font='14px system-ui';ctx.fillText('☣️',x0+bw+6,gy-bh-14+Math.sin(t*3)*2);
+      ctx.fillStyle='rgba(120,200,60,.16)';ctx.fillRect(x0,gy-bh,bw,bh);
+      ctx.fillStyle='#d4453d';ctx.fillRect(dx-30,gy-14,60,3);ctx.fillStyle='#ffd23d';for(let i=0;i<8;i++)ctx.fillRect(dx-30+i*8,gy-14,4,3);
+      if(Math.random()<.2)emit(c,'smoke',x0+rnd(8,bw-8),gy-bh-6,{vx:rnd(-4,8),vy:-18,life:1.8,s:4,col:'rgba(120,200,60,.45)'});
     }else if(k==='repair'||k==='worn'){
       ctx.strokeStyle='#caa06a';ctx.lineWidth=1.5;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(x0-4+i*26,gy);ctx.lineTo(x0-4+i*26,gy-bh-4);ctx.stroke()}for(let j=0;j<3;j++){ctx.beginPath();ctx.moveTo(x0-4,gy-8-j*16);ctx.lineTo(x0+bw-8,gy-8-j*16);ctx.stroke()}
       ctx.font='15px system-ui';ctx.fillText('🔧',x0+bw+4,gy-bh-14+Math.sin(t*4)*3);
@@ -2125,6 +2158,12 @@ function restVisit(focusId,plotArg){
     ctx.fillStyle='rgba(255,255,255,.9)';ctx.font="700 11px 'Fredoka',system-ui,sans-serif";ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('PLOT '+(pl+1),10,y+14);
   }
   function person(p,t){
+    if(p.sick>0){ /* bent over, green in the face */
+      const y=p.y;ctx.globalAlpha=1;ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(p.x+2,y+1,5,1.5,0,0,7);ctx.fill();
+      ctx.strokeStyle='#2a2a2a';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(p.x-1.5,y-4);ctx.lineTo(p.x-2,y);ctx.moveTo(p.x+1.5,y-4);ctx.lineTo(p.x+2,y);ctx.stroke();
+      ctx.save();ctx.translate(p.x,y-4);ctx.rotate(.9+Math.sin(t*14)*.08);ctx.fillStyle=p.sh;ctx.fillRect(-3,-7,6,7);ctx.fillStyle='#a8cf6a';ctx.beginPath();ctx.arc(0,-9.5,2.8,0,7);ctx.fill();ctx.restore();
+      ctx.font='8px system-ui';ctx.textAlign='center';ctx.fillText('🤢',p.x-4,y-20+Math.sin(t*6)*1);return
+    }
     const sw=Math.sin(t*10+p.ph)*2,y=p.y;
     ctx.globalAlpha=p.a==null?1:p.a;ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(p.x,y+1,4,1.5,0,0,7);ctx.fill();
     ctx.strokeStyle='#2a2a2a';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(p.x-1.5,y-4);ctx.lineTo(p.x-1.5+sw,y);ctx.moveTo(p.x+1.5,y-4);ctx.lineTo(p.x+1.5-sw,y);ctx.stroke();
@@ -2143,12 +2182,15 @@ function restVisit(focusId,plotArg){
       ctx.fillStyle=c.r?envOf(c.r).walk:'#d9d0b8';ctx.fillRect(c.cx-56,c.gy,112,15);ctx.fillStyle='rgba(0,0,0,.1)';ctx.fillRect(c.cx-56,c.gy+15,112,2);
       if(c.lot)lot(c,t);else{if(c.r)envBack(c,t);house(c,st,t);if(c.r){envFront(c,t);upgrades(c,st,t)}}hit.push({c,x:c.cx-56,y:c.gy-75,w:112,h:92});
       if(selected===c.idx){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.strokeRect(c.cx-54,c.gy-74,108,90);ctx.setLineDash([])}
+      if(st.k==='poison'&&Math.random()<dt*.5&&people.filter(p=>p.sick>0).length<4)spawnSick(c);
       if(st.rate){c.acc+=dt*st.rate*.5;while(c.acc>=1){c.acc-=1;if(people.filter(p=>p.c===c).length<7)spawnIn(c)}}
     });
     cars.forEach(k=>{if(k.pl!==curPlot)return;k.x+=k.sp*dt;if(k.x>W+30)k.x=-30;if(k.x<-30)k.x=W+30;const y=k.pl*Hp+G[k.r]+(k.l?31:23);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(k.x-11,y+5,22,2);ctx.fillStyle=k.col;ctx.beginPath();ctx.roundRect(k.x-11,y-2,22,8,3);ctx.fill();ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillRect(k.x-4,y-4,8,3)});
     for(let i=people.length-1;i>=0;i--){
       const p=people[i],c=p.c;
       if(p.a<1)p.a=Math.min(1,p.a+dt*3);
+      if(p.pk!=null&&!p.enter){p.pk-=dt;if(p.pk<=0){p.pk=null;p.sick=2.4}}
+      if(p.sick>0){p.sick-=dt;if(Math.random()<.6)emit(null,'spew',p.x+5,p.y-8,{vx:rnd(6,16),vy:rnd(6,24),life:.7,s:1.6,col:Math.random()<.5?'#9acd32':'#c5d86d'});person(p,t);continue}
       if(p.enter){p.y-=p.sp*dt*.8;if(p.y<=c.gy-2){people.splice(i,1);setTimeout(()=>{if(visitEl&&stateOf(c).rate)spawnOut(c)},rnd(2500,6000));continue}}
       else{
         const w=p.wp[0];
