@@ -1210,7 +1210,8 @@ function retireHours(){
   delete save.lv.hours;save.money=(save.money||0)+refund;return refund;
 }
 {const r=retireHours();if(r)setTimeout(()=>{try{toast(`Extended Hours was removed. Refunded $${r}`,'good')}catch(e){}persist()},1500)}
-const localSave=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+let viewing=null; /* set while looking at another chef's venues: `save` is swapped, so nothing may be stored or synced */
+const localSave=()=>{if(viewing)return;try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 const persist=()=>{localSave();queueSync();applyKitchen()};
 
 /* =========================================================
@@ -1862,8 +1863,9 @@ function openKCam(id){
   function info(r,s){
     const nm=home?homeName():r.name;$('#kname',kcEl).textContent=(home?homeIcon():restIcon(r))+' '+nm;
     const sig=[s.k,r&&Math.floor(r.cash),r&&Math.round(r.cond),r&&r.ev&&r.ev.k].join('|');
-    $('#kinfo',kcEl).innerHTML=`<div>${home?'🏠 Your own restaurant':`${envOf(r).e} ${envOf(r).n} · ${restStatus(r).t}`}</div><div class="mut">${s.run?`Earning ${money(Math.round(home?s.rate:restRate(r)))}/h · `:''}Served ${K.served} · This peek ${money(K.earned)} · Mishaps ${K.mish}${home?'':` · Condition ${Math.round(r.cond)}%`}</div><div class="mut" style="font-size:12px">A live preview: the animation is illustrative, your real income is the /h figure.</div>`;
+    $('#kinfo',kcEl).innerHTML=`<div>${home?(viewing?'🏠 Their own restaurant':'🏠 Your own restaurant'):`${envOf(r).e} ${envOf(r).n} · ${restStatus(r).t}`}</div><div class="mut">${s.run?`Earning ${money(Math.round(home?s.rate:restRate(r)))}/h · `:''}Served ${K.served} · This peek ${money(K.earned)} · Mishaps ${K.mish}${home?'':` · Condition ${Math.round(r.cond)}%`}</div><div class="mut" style="font-size:12px">A live preview: the animation is illustrative, your real income is the /h figure.</div>`;
     if(sig===K.sig)return;K.sig=sig;
+    if(viewing){$('#kact',kcEl).innerHTML='<span class="mut">👀 Just visiting</span>';return}
     if(home){$('#kact',kcEl).innerHTML=`<button class="buy sec3" data-k="cook" style="width:100%">🎮 Cook a shift yourself</button>`;return}
     const ev=r.ev&&EVENTS.find(x=>x.k===r.ev.k);
     $('#kact',kcEl).innerHTML=[r.cash>=1?`<button class="buy" data-k="restCollect">💰 Collect ${money(Math.floor(r.cash))}</button>`:'',ev?`<button class="buy ${canAfford(restFee(r,ev))?'':'poor'}" data-k="restFix">${ev.e} Pay ${money(restFee(r,ev))}</button>`:'',(!ev&&r.cond<99&&r.cond<60)?`<button class="buy sec3 ${canAfford(restRepairCost(r))?'':'poor'}" data-k="restRepair">🔧 Repair ${money(restRepairCost(r))}</button>`:''].join('')||'<span class="mut">All good here. 👍</span>';
@@ -1892,7 +1894,26 @@ function openKCam(id){
   window.addEventListener('resize',function rs(){if(!kcEl){window.removeEventListener('resize',rs);return}fit()});
 }
 let visitRaf=0,visitEl=null;
-function closeVisit(){closeKCam();cancelAnimationFrame(visitRaf);visitRaf=0;if(visitEl){visitEl.remove();visitEl=null}if(!hub.hidden)renderHub(true)}
+function closeVisit(){closeKCam();cancelAnimationFrame(visitRaf);visitRaf=0;if(visitEl){visitEl.remove();visitEl=null}if(!hub.hidden&&!viewing)renderHub(true)}
+/* Look at another chef's venues: swap in a throwaway save built from their public data */
+function viewVenues(p){
+  const r=p.rest;
+  if(!r||!r.list||!r.list.length){toast(p.name+' has no extra restaurants yet','bad');return}
+  closeModal();
+  const rs=JSON.parse(JSON.stringify(r)),now=Date.now();
+  rs.list.forEach(x=>{x.t=now;x.mk=x.mk||{}});
+  if(!rs.homeName)rs.homeName=p.name+"'s Kitchen";
+  viewing={name:p.name,save};
+  save={...defSave(),dishes:p.dishes||{},rest:rs};
+  restVisit();
+}
+function endView(){
+  if(!viewing)return;
+  const v=viewing;closeVisitMap();closeVisit();
+  save=v.save;viewing=null;
+  if(!hub.hidden)renderHub(true);
+  showChef(v.name);
+}
 let vmapEl=null;
 function closeVisitMap(){if(vmapEl){vmapEl.remove();vmapEl=null}}
 function openVisitMap(){
@@ -1903,13 +1924,13 @@ function openVisitMap(){
     const rs=list.slice(p*PLOT_CAP,(p+1)*PLOT_CAP),e=plotEnv(p)||'downtown',E=ENVS[e],bg=BG[e];
     const evn=rs.filter(r=>r.ev).length,wornN=rs.filter(r=>!r.ev&&r.cond<35).length,cash=rs.reduce((a,r)=>a+Math.floor(r.cash),0),run=rs.filter(restRunning).length;
     const chips=[evn?`<span class="vb bad">🔥 ${evn} mishap${evn>1?'s':''}</span>`:'',wornN?`<span class="vb bad">🔧 ${wornN} need repair</span>`:'',cash>=1?`<span class="vb">💰 ${money(cash)}</span>`:'',rs.length?`<span class="vb">✅ ${run}/${rs.length} open</span>`:''].join('');
-    return`<button class="vplot" data-plot="${p}" style="background:linear-gradient(160deg,${bg[0]},${bg[1]});color:${bg[2]};align-self:${p%2?'flex-end':'flex-start'}"><span class="ve">${E.e}</span><div><b>Plot ${p+1} · ${p?E.n:(plotEnv(0)?E.n:'Home plot')}</b><small>${rs.length}/${PLOT_CAP} restaurants${p===0?' · your kitchen is here':''}</small><div class="vbs">${chips}</div></div></button>`;
+    return`<button class="vplot" data-plot="${p}" style="background:linear-gradient(160deg,${bg[0]},${bg[1]});color:${bg[2]};align-self:${p%2?'flex-end':'flex-start'}"><span class="ve">${E.e}</span><div><b>Plot ${p+1} · ${p?E.n:(plotEnv(0)?E.n:'Home plot')}</b><small>${rs.length}/${PLOT_CAP} restaurants${p===0?(viewing?' · their kitchen is here':' · your kitchen is here'):''}</small><div class="vbs">${chips}</div></div></button>`;
   }).join('');
-  const more=L<LAND_MAX?`<div class="vplot lock" style="align-self:${L%2?'flex-end':'flex-start'}"><span class="ve">🌱</span><div><b>Unclaimed land</b><small>Buy more land in the Venues tab</small></div></div>`:'';
+  const more=L<LAND_MAX&&!viewing?`<div class="vplot lock" style="align-self:${L%2?'flex-end':'flex-start'}"><span class="ve">🌱</span><div><b>Unclaimed land</b><small>Buy more land in the Venues tab</small></div></div>`:'';
   vmapEl=document.createElement('div');vmapEl.className='visit vmap';
-  vmapEl.innerHTML=`<div class="vhead"><b>🗺️ Choose where to visit</b><button id="vclose" aria-label="Close">✕ Close</button></div><div class="vmapbody">${cards}${more}</div>`;
+  vmapEl.innerHTML=`<div class="vhead"><b>🗺️ ${viewing?esc(viewing.name)+"'s land":'Choose where to visit'}</b><button id="vclose" aria-label="Close">✕ Close</button></div><div class="vmapbody">${cards}${more}</div>`;
   (document.getElementById('app')||document.body).appendChild(vmapEl);
-  vmapEl.querySelector('#vclose').onclick=closeVisitMap;
+  vmapEl.querySelector('#vclose').onclick=viewing?endView:closeVisitMap;
   vmapEl.querySelector('.vmapbody').onclick=e=>{const b=e.target.closest('[data-plot]');if(!b)return;const pl=+b.dataset.plot;closeVisitMap();restVisit(null,pl)};
 }
 function restVisit(focusId,plotArg){
@@ -1920,9 +1941,9 @@ function restVisit(focusId,plotArg){
   closeVisitMap();
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   visitEl=document.createElement('div');visitEl.className='visit';
-  visitEl.innerHTML=`<div class="vhead"><b>${landOf()>1?`🏙️ Plot ${curPlot+1}`:'🏙️ Your restaurants'}</b><span style="display:flex;gap:8px">${landOf()>1?'<button id="vmapb" aria-label="Map">🗺️ Map</button>':''}<button id="vclose" aria-label="Close">✕ Close</button></span></div><div class="vwrap"><canvas id="vcv"></canvas></div><div class="vtip" id="vtip">Tap a building to see how it is doing.</div>`;
+  visitEl.innerHTML=`<div class="vhead"><b>${landOf()>1?`🏙️ ${viewing?esc(viewing.name)+' · ':''}Plot ${curPlot+1}`:`🏙️ ${viewing?esc(viewing.name)+"'s restaurants":'Your restaurants'}`}</b><span style="display:flex;gap:8px">${landOf()>1?'<button id="vmapb" aria-label="Map">🗺️ Map</button>':''}<button id="vclose" aria-label="Close">✕ Close</button></span></div><div class="vwrap"><canvas id="vcv"></canvas></div><div class="vtip" id="vtip">Tap a building to see how it is doing.</div>`;
   (document.getElementById('app')||document.body).appendChild(visitEl);
-  $('#vclose').onclick=closeVisit;
+  $('#vclose').onclick=viewing?endView:closeVisit;
   const mb=$('#vmapb');if(mb)mb.onclick=()=>{closeVisit();openVisitMap()};
   const cv=$('#vcv'),ctx=cv.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1);
   const PAL=[['#e9a15b','#a8612a'],['#8bb9e8','#456f9e'],['#c9a3e8','#7c55a3'],['#9fd48a','#4f8a3c'],['#f0c75e','#a8841c'],['#e88aa0','#a14a62'],['#7fd0c8','#3a8c85']];
@@ -1979,7 +2000,7 @@ function restVisit(focusId,plotArg){
     const gy=c.gy,x0=c.cx-45;ctx.fillStyle='#b99a6b';ctx.beginPath();ctx.moveTo(x0,gy);ctx.lineTo(x0+8,gy-30);ctx.lineTo(x0+82,gy-30);ctx.lineTo(x0+90,gy);ctx.closePath();ctx.fill();
     ctx.strokeStyle='#8a6a3d';ctx.lineWidth=1;for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(x0+i*18,gy);ctx.lineTo(x0+8+i*13.5,gy-30);ctx.stroke()}
     ctx.fillStyle='#e8d6a8';for(let i=0;i<=6;i++)ctx.fillRect(x0-2+i*15,gy-12,3,12);ctx.fillRect(x0-2,gy-9,93,2);
-    ctx.fillStyle='#fff';ctx.fillRect(c.cx-16,gy-50,32,16);ctx.strokeStyle='#8a6a3d';ctx.strokeRect(c.cx-15.5,gy-49.5,31,15);ctx.fillStyle='#d4453d';ctx.font="700 8px 'Fredoka',system-ui,sans-serif";ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('YOURS',c.cx,gy-42);
+    ctx.fillStyle='#fff';ctx.fillRect(c.cx-16,gy-50,32,16);ctx.strokeStyle='#8a6a3d';ctx.strokeRect(c.cx-15.5,gy-49.5,31,15);ctx.fillStyle='#d4453d';ctx.font="700 8px 'Fredoka',system-ui,sans-serif";ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(viewing?'LOT':'YOURS',c.cx,gy-42);
     ctx.fillStyle='#8a6a3d';ctx.fillRect(c.cx-1,gy-34,2,14);ctx.textBaseline='alphabetic';ctx.font='15px system-ui';ctx.fillText('🚧',c.cx-26,gy-12);ctx.fillText('🌱',c.cx+26,gy-12);
   }
   function envBack(c,t){
@@ -3316,10 +3337,12 @@ async function api(path,opt){
   let j={};try{j=await r.json()}catch(e){}
   return{ok:r.ok,status:r.status,j};
 }
-function stripSave(){const{mute,seenHelp,seenGT,...rest}=save;return rest}
+function stripSave(){const{mute,seenHelp,seenGT,...rest}=viewing?viewing.save:save;return rest}
 function adopt(srv){
-  const d=defSave();
-  save={...d,...srv,cfg:{...d.cfg,...srv.cfg},stats:{...d.stats,...srv.stats},hist:srv.hist||[],rest:srv.rest&&srv.rest.list?srv.rest:{list:[]},mute:save.mute,seenHelp:save.seenHelp,seenGT:save.seenGT};
+  const d=defSave(),cur=viewing?viewing.save:save;
+  const ns={...d,...srv,cfg:{...d.cfg,...srv.cfg},stats:{...d.stats,...srv.stats},hist:srv.hist||[],rest:srv.rest&&srv.rest.list?srv.rest:{list:[]},mute:cur.mute,seenHelp:cur.seenHelp,seenGT:cur.seenGT};
+  if(viewing){viewing.save=ns;return}
+  save=ns;
   retireHours();registerDx();checkAch();localSave();
   if(!hub.hidden)renderHub(true);
   toast('Loaded your cloud chef','good');
@@ -3378,7 +3401,7 @@ async function claimName(){
   renderHub(true);if(tab==='ranks')loadBoard();
 }
 function queueSync(){
-  if(!acct.in||!acct.name)return;
+  if(viewing||!acct.in||!acct.name)return;
   clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncNow(),4000);
 }
 let syncChain=Promise.resolve();
@@ -3388,7 +3411,7 @@ function syncNow(round){ // one sync at a time, so two callers never race on the
   return run;
 }
 async function doSync(round){
-  if(!acct.in||!acct.name)return null;
+  if(viewing||!acct.in||!acct.name)return null;
   acct.syncing=true;clearTimeout(syncTimer);
   let out=null;
   try{
@@ -3475,7 +3498,7 @@ async function showChef(name){
     <div class="row"><span>Best chop speed</span><b>${f(b.cps,v=>v.toFixed(1)+'/s')}</b></div>
     <div class="row"><span>Most orders at once</span><b>${f(b.peak_ord,v=>v)}</b></div>
     <div class="row"><span>Best combo</span><b>${f(b.combo,v=>'x'+v)}</b></div>
-    <div class="row"><span>Patches</span><b>${patches}</b></div>`,[{t:'Close',cls:'sec2'},{t:'🏠 Visit kitchen',fn:()=>visitKitchen(p)}]);
+    <div class="row"><span>Patches</span><b>${patches}</b></div>`,[{t:'Close',cls:'sec2'},{t:'🏠 Visit kitchen',fn:()=>visitKitchen(p)},{t:'🗺️ View venues',fn:()=>viewVenues(p)}]);
 }
 function visitKitchen(p){
   const c=p.cfg||{},ri=clamp(p.ri|0,0,RANKS.length-1);
@@ -3754,7 +3777,7 @@ if(!save.seenHelp)startHubTour();
 initAccount();
 setInterval(()=>{if(catchUpAll()&&!hub.hidden&&tab==='rest'&&modalEl.hidden)renderHub(true)},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&catchUpAll()&&!hub.hidden)renderHub(true)});
-window.__KR={restAct,catchUp,restById,visitKitchen,avatar,get G(){return G},fitKitchen,startHubTour,startGameTour,menuDish,registerDx,dxAdd,dailyLocal:()=>dailyLocal,spawnOrder,activeMenu,dishEcon,bestMenus,save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef,acct:()=>acct,syncNow,shareInfo,DAILY,dailyFor,fmtT,utcDay:localDay,avatar,toolSVG};
+window.__KR={showChef,viewVenues:p=>viewVenues(p),restAct,catchUp,restById,visitKitchen,avatar,get G(){return G},fitKitchen,startHubTour,startGameTour,menuDish,registerDx,dxAdd,dailyLocal:()=>dailyLocal,spawnOrder,activeMenu,dishEcon,bestMenus,save:()=>save,DISHES,KNOWN,startShift,awaiting,tapStation,startStep,tick,serve,endShift,computeMetrics,celebrate,chef,acct:()=>acct,syncNow,shareInfo,DAILY,dailyFor,fmtT,utcDay:localDay,avatar,toolSVG};
 })();
 </script>
 </body>
