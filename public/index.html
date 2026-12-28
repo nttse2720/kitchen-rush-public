@@ -804,6 +804,16 @@ const DISHES={
     fin:C('Scoop & top','🍨',[prep('scoop',2)])},
   burger:{name:'Cheeseburger',e:'🍔',price:30,patience:85,asm:'stack',tier:2,unlock:70,
     comps:[C('Patty','🥩',[prep('season'),cook('stove','sear',8,5,'flip')]),C('Bun','🍞',[chop(2)]),C('Lettuce','🥬',[chop(2)]),C('Tomato','🍅',[chop(3)])]},
+  taco:{name:'Street Taco',e:'🌮',price:26,patience:72,asm:'plate',tier:1,unlock:0,
+    comps:[C('Tortilla','🫓',[prep('toast')]),C('Seasoned beef','🥩',[prep('season'),cook('stove','saute',7,6)]),C('Salsa','🍅',[chop(3)])]},
+  tacoveg:{name:'Black Bean Taco',e:'🥑',price:34,patience:76,asm:'plate',tier:2,unlock:80,
+    comps:[C('Tortilla','🫓',[prep('toast')]),C('Black beans','🫘',[cook('stove','simmer',7,6,'stir')]),C('Avocado','🥑',[chop(2),prep('mash',2)]),C('Pico','🍅',[chop(3)])]},
+  tacocarne:{name:'Carne Asada Taco',e:'🥩',price:42,patience:82,asm:'plate',tier:2,unlock:130,
+    comps:[C('Tortilla','🫓',[prep('toast')]),C('Steak','🥩',[prep('marinate'),prep('season'),cook('stove','sear',8,5,'flip'),chop(2)]),C('Onion & cilantro','🧅',[chop(3)]),C('Lime','🍋',[chop(2)])]},
+  tacofish:{name:'Baja Fish Taco',e:'🐟',price:52,patience:92,asm:'plate',tier:3,unlock:220,
+    comps:[C('Tortilla','🫓',[prep('toast')]),C('Battered fish','🐟',[prep('season'),cook('fryer','fry',8,5,'shake')]),C('Cabbage slaw','🥬',[chop(4)]),C('Lime crema','🍋',[prep('whisk',2)])]},
+  tacopastor:{name:'Al Pastor Taco',e:'🍍',price:58,patience:98,asm:'plate',tier:3,unlock:260,
+    comps:[C('Tortilla','🫓',[prep('toast')]),C('Pork','🐖',[prep('marinate'),cook('grill','grill',9,4,'flip'),chop(2)]),C('Pineapple','🍍',[chop(3)]),C('Salsa verde','🥬',[chop(3)])]},
   pasta:{name:'Pasta Marinara',e:'🍝',price:32,patience:88,asm:'swirl',tier:2,unlock:90,
     comps:[C('Pasta','🍝',[cook('pot','boil',9,6)]),C('Sauce','🍅',[chop(3),cook('stove','simmer',7,6,'stir')]),C('Cheese','🧀',[chop(2)])]},
   pizza:{name:'Margherita Pizza',e:'🍕',price:46,patience:95,asm:'slice',tier:3,unlock:200,
@@ -1208,7 +1218,7 @@ const ACH=[
    Save / load
    ========================================================= */
 const KEY='kitchen-rush-save-v1';
-const defSave=()=>({money:0,lv:{},dishes:{salad:1,eggs:1,soup:1},own:{},ach:{},
+const defSave=()=>({money:0,lv:{},dishes:{salad:1,eggs:1,soup:1,taco:1},own:{},ach:{},
   cfg:{gender:'m',style:'short',stache:'none',beard:'none',lashes:'',shadow:'none',lip:'none',skin:'s2',hair:'h2',hat:'toque',hatColor:'white',jacket:'white',apron:'none',acc:'none',patch:'',kitchen:'steel',wall:'none',pet:'none'},
   stats:{served:0,earned:0,burns:0,best:0,fast:0,clean:0,gourmet:0,perfect:0},shifts:0,seenHelp:false,seenGT:false,mute:false,hist:[],menu:null,dn:{},de:{},ds:{},dx:{},rest:{list:[],land:1}});
 let save=defSave();
@@ -1219,6 +1229,9 @@ function retireHours(){
   const refund=[250,450,750,1200,2000].slice(0,n).reduce((a,b)=>a+b,0);
   delete save.lv.hours;save.money=(save.money||0)+refund;return refund;
 }
+/* dishes that cost nothing are always owned, so adding a free dish reaches existing players */
+function freeDishes(){if(!save.dishes)save.dishes={};Object.keys(DISHES).forEach(i=>{if(DISHES[i].unlock===0)save.dishes[i]=1})}
+freeDishes();
 {const r=retireHours();if(r)setTimeout(()=>{try{toast(`Extended Hours was removed. Refunded $${r}`,'good')}catch(e){}persist()},1500)}
 let viewing=null; /* set while looking at another chef's venues: `save` is swapped, so nothing may be stored or synced */
 const localSave=()=>{if(viewing)return;try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
@@ -1796,7 +1809,7 @@ function openKCam(id){
   function rr(x,y,w,h,r,f,s){ctx.beginPath();ctx.roundRect(x,y,Math.max(0,w),Math.max(0,h),r);if(f){ctx.fillStyle=f;ctx.fill()}if(s){ctx.strokeStyle=INK;ctx.lineWidth=1.3;ctx.stroke()}}
   function ell(x,y,rx,ry,f,s,rot){ctx.beginPath();ctx.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),rot||0,0,7);if(f){ctx.fillStyle=f;ctx.fill()}if(s){ctx.strokeStyle=INK;ctx.lineWidth=1.2;ctx.stroke()}}
   /* what the cook is making decides how the hands and props move */
-  const DSTYLE={sushi:'sushi',pizza:'pizza',burger:'stack',salad:'salad',bao:'dumpling',xlb:'dumpling',dimsum:'dumpling',lotus:'dumpling',wellington:'dumpling',soup:'pot',pasta:'pot',paella:'pan',eggs:'pan',roast:'pan',steak:'pan',fish:'pan',tempura:'pan',steamfish:'pan'};
+  const DSTYLE={taco:'taco',tacoveg:'taco',tacocarne:'taco',tacofish:'taco',tacopastor:'taco',sushi:'sushi',pizza:'pizza',burger:'stack',salad:'salad',bao:'dumpling',xlb:'dumpling',dimsum:'dumpling',lotus:'dumpling',wellington:'dumpling',soup:'pot',pasta:'pot',paella:'pan',eggs:'pan',roast:'pan',steak:'pan',fish:'pan',tempura:'pan',steamfish:'pan'};
   const styleOf=id=>DSTYLE[id]||'veg';
   const VEG={sushi:['#ff8a65'],soup:['#f08a2d','#f6b865'],pasta:['#e5473b','#f08a8a'],paella:['#e5473b','#7ab648'],eggs:['#7ab648','#a5d36b'],roast:['#f08a2d','#f6b865'],steak:['#7ab648','#a5d36b'],fish:['#f2c84b','#fbe38a'],tempura:['#f08a2d','#f6b865'],steamfish:['#7ab648','#a5d36b']};
   function actFor(sty,at,ph,p){
@@ -1805,6 +1818,7 @@ function openKCam(id){
       if(sty==='pizza')return p<.55?'toss':'sprinkle';
       if(sty==='dumpling')return 'pinch';
       if(sty==='salad')return 'shake';
+      if(sty==='taco')return p<.65?'sprinkle':'pinch';
       if(sty==='stack')return p<.3?'knife':'drop';
       return 'knife';
     }
@@ -1934,6 +1948,16 @@ function openKCam(id){
     for(let i=0;i<7;i++){const a=Math.abs(Math.sin(t*8+i*1.3));ell(cx+4+Math.cos(i*1.9)*10,TY-12-a*(8+i%3*4),2.8,1.8,cols[i],true,i+t*4*a)}
     ctx.beginPath();ctx.moveTo(cx-12,TY-10);ctx.quadraticCurveTo(cx+4,TY+9,cx+20,TY-10);ctx.closePath();ctx.fillStyle='#eaf0f4';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1.3;ctx.stroke();ell(cx+4,TY-10,16,3,'#fff',true);
   }
+  function propTaco(cx,p,t){
+    const tor='#f0d08e';
+    for(let i=0;i<2;i++){ctx.beginPath();ctx.ellipse(cx-36+i*13,TY-1,7,7,0,Math.PI,2*Math.PI);ctx.closePath();ctx.fillStyle=tor;ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1.1;ctx.stroke();ell(cx-38+i*13,TY-6,1.8,1.4,'#6fbf3a');ell(cx-34+i*13,TY-6,1.8,1.4,'#e5473b')}
+    const cols=['#7a3b22','#6fbf3a','#e5473b','#f4f0d0','#ffc83d','#8fd14f','#e5473b','#7a3b22','#6fbf3a'];
+    if(p<.7){const q=p/.7,n=Math.floor(q*9);ell(cx+4,TY-3,17,4.5,tor,true);ell(cx+4,TY-3.6,13,2.8,'rgba(255,255,255,.3)');
+      for(let i=0;i<n;i++)ell(cx-7+((i*29)%15),TY-4.5+(((i*13)%3)-1)*.8,2.4,1.5,cols[i],true,i);
+      if(n<9){const k=(q*9)%1;ell(cx+14-k*8,TY-34+k*28,1.8,1.8,cols[n])}
+    }else{const q=(p-.7)/.3,open=1-ease(q);ctx.beginPath();ctx.ellipse(cx+4,TY-1,15,4+open*3+7*(1-open),0,Math.PI,2*Math.PI);ctx.closePath();ctx.fillStyle=tor;ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1.3;ctx.stroke();
+      for(let i=0;i<6;i++)ell(cx-6+i*3.2,TY-9.5-Math.sin(i*1.7)*.8,2,1.6,cols[i],true)}
+  }
   function propDumpling(cx,p,t){
     const d='#fff5e1';
     for(let i=0;i<2;i++){ctx.beginPath();ctx.ellipse(cx-36+i*13,TY-2,6,4,0,Math.PI,2*Math.PI);ctx.closePath();ctx.fillStyle=d;ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1.1;ctx.stroke()}
@@ -1943,7 +1967,7 @@ function openKCam(id){
   }
   function propBoard(sty,id,cx,p,t){
     const c=VEG[id]||['#f08a2d','#f6b865'];
-    if(sty==='sushi')propSushi(cx,p,t);else if(sty==='pizza')propPizza(cx,p,t);else if(sty==='stack')propStack(cx,p,t);else if(sty==='salad')propSalad(cx,p,t);else if(sty==='dumpling')propDumpling(cx,p,t);else propVeg(cx,p,t,c[0],c[1]||c[0]);
+    if(sty==='sushi')propSushi(cx,p,t);else if(sty==='pizza')propPizza(cx,p,t);else if(sty==='stack')propStack(cx,p,t);else if(sty==='salad')propSalad(cx,p,t);else if(sty==='dumpling')propDumpling(cx,p,t);else if(sty==='taco')propTaco(cx,p,t);else propVeg(cx,p,t,c[0],c[1]||c[0]);
   }
   /* ----- station props (cook phase) ----- */
   function propStation(at,sty,id,cx,p,t){
@@ -2019,7 +2043,7 @@ function openKCam(id){
     const where=c.plan[c.step];c.at=where;
     if(c.t===undefined||c.t===0&&!c.busy){c.busy=true;c.t=0}
     c.t+=dt;
-    const sty=styleOf(c.cur.id),need=where==='board'?(['sushi','pizza','dumpling','stack'].includes(sty)?2.6:1.5):where==='pass'?.7:2.6;c.prog=Math.min(1,c.t/need);
+    const sty=styleOf(c.cur.id),need=where==='board'?(['sushi','pizza','dumpling','stack','taco'].includes(sty)?2.6:1.5):where==='pass'?.7:2.6;c.prog=Math.min(1,c.t/need);
     c.ph=where==='board'?'chop':where==='pass'?'idle':'cook';
     if(where==='board'&&Math.random()<.2)part(c.x+16,FY-54,{vy:-30,vx:rnd(-10,25),life:.6,s:1.5,col:['#6fbf3a','#e5473b','#ffd23d'][Math.random()*3|0]});
     if(where==='steamer'&&Math.random()<.35)part(150+rnd(-8,8),FY-92,{vy:-26,vx:rnd(-5,5),life:1.3,s:4,col:'rgba(245,250,255,.7)'});
@@ -3587,7 +3611,7 @@ function adopt(srv){
   const ns={...d,...srv,cfg:{...d.cfg,...srv.cfg},stats:{...d.stats,...srv.stats},hist:srv.hist||[],rest:srv.rest&&srv.rest.list?srv.rest:{list:[]},mute:cur.mute,seenHelp:cur.seenHelp,seenGT:cur.seenGT};
   if(viewing){viewing.save=ns;return}
   save=ns;
-  retireHours();registerDx();checkAch();localSave();
+  retireHours();freeDishes();registerDx();checkAch();localSave();
   if(!hub.hidden)renderHub(true);
   toast('Loaded your cloud chef','good');
 }
