@@ -916,13 +916,12 @@ const dxDay=id=>/^d\d{8}$/.test(id)?`${id.slice(1,5)}-${id.slice(5,7)}-${id.slic
 const dxIds=()=>Object.keys(save.dx||{}).filter(id=>DISHES[id]).sort();
 const ownedDishes=()=>DISH_ORDER.filter(i=>save.dishes[i]).concat(dxIds());
 const allDishIds=()=>DISH_ORDER.concat(dxIds());
-/* A daily dish that resembles a regular dish is shown under it as a variation (matched on its name, then its emoji) */
-const FAM_RE=[['taco',/taco|burrito|quesadilla|nacho|fajita/],['pasta',/pasta|spaghetti|lasagna|alfredo|mac\b|macaroni|noodle|pad thai|ravioli|carbonara|ziti/],['pizza',/pizza|calzone|flatbread/],['soup',/soup|stew|chowder|chili|bisque|broth|ramen/],['eggs',/\begg|omelet|benedict|frittata|shakshuka|pancake/],['burger',/burger|patty melt|sloppy/],['sushi',/sushi|maki|sashimi|poke|nigiri/],['fish',/\bfish\b|fries|battered/],['salad',/salad|slaw/],['smoothie',/smoothie|lassi/],['sundae',/sundae|ice cream|parfait|gelato/],['roast',/roast|chicken|turkey/],['steak',/steak|beef|ribs|brisket|meatloaf/],['bao',/\bbao\b|dumpling|gyoza/]];
+/* A daily dish that resembles a regular dish is shown under it as a variation (matched on its name) */
+const FAM_RE=[['taco',/taco|burrito|quesadilla|nacho|fajita/],['pasta',/pasta|spaghetti|lasagna|alfredo|\bmac\b|macaroni|noodle|pad thai|ravioli|carbonara|\bziti\b/],['pizza',/pizza|calzone|flatbread/],['soup',/soup|stew|chowder|chili|bisque|broth|ramen/],['eggs',/\begg|omelet|benedict|frittata|shakshuka|pancake/],['burger',/burger|patty melt|sloppy/],['sushi',/sushi|\bmaki\b|sashimi|\bpoke\b|nigiri/],['fish',/\bfish\b|fries|battered/],['salad',/salad|\bslaw\b/],['smoothie',/smoothie|\blassi\b/],['sundae',/sundae|ice cream|parfait|gelato/],['roast',/roast|chicken|turkey/],['steak',/steak|beef|ribs|brisket|meatloaf/],['bao',/\bbao\b|dumpling|gyoza/]];
 const dxParent=d=>{
   if(d._par!==undefined)return d._par;
   const n=(d.name||'').toLowerCase();let p=null;
   for(const[id,re]of FAM_RE)if(DISHES[id]&&re.test(n)){p=id;break}
-  if(!p)p=DISH_ORDER.find(i=>!DISHES[i].par&&DISHES[i].e===d.e)||null;
   return d._par=p;
 };
 const parOf=id=>{const d=DISHES[id];return d.par||(d.dx?dxParent(d):null)};
