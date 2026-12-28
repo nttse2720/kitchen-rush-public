@@ -145,3 +145,6 @@ The kitchen cam chef now has outlines, blinking, moods (happy, worried, panicked
 
 ### Tacos
 **Street Taco** is free from the start (also granted to existing saves). Four variations are bought from the Menu tab: Black Bean ($80), Carne Asada ($130), Baja Fish ($220, needs the Fryer) and Al Pastor ($260, needs the Grill).
+
+## Menu variations
+Dishes can be variations of a base dish. The four taco types carry `par:'taco'`, and a daily-challenge dish added to the menu is matched to a base dish by name keywords (`FAM_RE`) and then by emoji (`dxParent`). The Menu tab and the restaurant menu picker list each variation under its base dish. A daily variation can be used even when the base dish is still locked. When a menu holds only one dish, its owned variations are mixed into the orders, like the cheeseburger extras. The restaurant menu picker updates its buttons in place so it keeps its scroll position.
