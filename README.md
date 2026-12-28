@@ -142,3 +142,6 @@ Each restaurant has a health grade (A to F) from its condition. An unpaid Health
 
 ### Cartoon animation pass
 The kitchen cam chef now has outlines, blinking, moods (happy, worried, panicked, sick), squash and stretch and a wobbling toque. At a pop-up prep table the chef actually makes each dish: slicing fish, shaping nigiri and rolling maki, tossing pizza dough, stacking burgers, pleating dumplings, flipping food in a flaming pan, stirring a pot, loading the oven and lifting the steamer lid. Customers hop up to the window, town walkers bounce, buildings squash when tapped and doors glow when people go in.
+
+### Tacos
+**Street Taco** is free from the start (also granted to existing saves). Four variations are bought from the Menu tab: Black Bean ($80), Carne Asada ($130), Baja Fish ($220, needs the Fryer) and Al Pastor ($260, needs the Grill).

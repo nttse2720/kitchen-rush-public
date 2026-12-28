@@ -210,7 +210,7 @@ function cleanSave(s) {
     money: int(s.money, 0, 1e8) ?? 0,
     shifts: int(s.shifts, 0, 5000) ?? 0,
     lv: Object.fromEntries(Object.entries(cleanMap(s.lv, 99, KEY, 30)).map(([k, v]) => [k, Math.min(v, LV_MAX[k] || 3)])),
-    dishes: cleanMap(s.dishes, 1, KEY, 30),
+    dishes: cleanMap(s.dishes, 1, KEY, 60),
     own: cleanMap(s.own, 1, /^[a-z]{2,10}:[a-z0-9]{1,12}$/, 120),
     ach: cleanMap(s.ach, 1, KEY, 40),
     cfg, stats, hist,
