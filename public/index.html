@@ -917,7 +917,7 @@ const dxIds=()=>Object.keys(save.dx||{}).filter(id=>DISHES[id]).sort();
 const ownedDishes=()=>DISH_ORDER.filter(i=>save.dishes[i]).concat(dxIds());
 const allDishIds=()=>DISH_ORDER.concat(dxIds());
 /* A daily dish that resembles a regular dish is shown under it as a variation (matched on its name) */
-const FAM_RE=[['taco',/taco|burrito|quesadilla|nacho|fajita/],['pasta',/pasta|spaghetti|lasagna|alfredo|\bmac\b|macaroni|noodle|pad thai|ravioli|carbonara|\bziti\b/],['pizza',/pizza|calzone|flatbread/],['soup',/soup|stew|chowder|chili|bisque|broth|ramen/],['eggs',/\begg|omelet|benedict|frittata|shakshuka|pancake/],['burger',/burger|patty melt|sloppy/],['sushi',/sushi|\bmaki\b|sashimi|\bpoke\b|nigiri/],['fish',/\bfish\b|fries|battered/],['salad',/salad|\bslaw\b/],['smoothie',/smoothie|\blassi\b/],['sundae',/sundae|ice cream|parfait|gelato/],['roast',/roast|chicken|turkey/],['steak',/steak|beef|ribs|brisket|meatloaf/],['bao',/\bbao\b|dumpling|gyoza/]];
+const FAM_RE=[['taco',/\btacos?\b/],['pasta',/\b(pasta|spaghetti|alfredo|carbonara|ravioli|penne|linguine|fettuccine)\b/],['pizza',/\bpizza\b/],['soup',/\b(soup|bisque|chowder)\b/],['eggs',/\b(eggs?|omelet|omelette|frittata|benedict)\b/],['burger',/\bburgers?\b/],['sushi',/\b(sushi|maki|sashimi|nigiri)\b/],['salad',/\bsalad\b/],['smoothie',/\bsmoothie\b/],['sundae',/\b(sundae|ice cream)\b/],['roast',/\b(roast|roasted|rotisserie) chicken\b/],['steak',/\bsteak\b/],['fish',/\bfish (and|&) chips\b/],['bao',/\bbao\b/]];
 const dxParent=d=>{
   if(d._par!==undefined)return d._par;
   const n=(d.name||'').toLowerCase();let p=null;
