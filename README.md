@@ -148,3 +148,6 @@ The kitchen cam chef now has outlines, blinking, moods (happy, worried, panicked
 
 ## Menu variations
 Dishes can be variations of a base dish. The four taco types carry `par:'taco'`, and a daily-challenge dish added to the menu is matched to a base dish by name keywords (`FAM_RE`) (`dxParent`). The Menu tab and the restaurant menu picker list each variation under its base dish. A daily variation can be used even when the base dish is still locked. When a menu holds only one dish, its owned variations are mixed into the orders, like the cheeseburger extras. The restaurant menu picker updates its buttons in place so it keeps its scroll position.
+
+## Restaurant town look
+Each restaurant's name plate is a neon sign in a colour picked from its id, and the side "EAT" sign is gone. Behind each building is a painted scenic backdrop (`SCN` in `restVisit`): five scenes per environment, picked per restaurant with a sky (day, sunset, dusk, dawn) so neighbours differ.
