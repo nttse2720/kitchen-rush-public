@@ -2692,7 +2692,19 @@ function spark(vals,col){
   const last=pts[pts.length-1];
   return`<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none"><polyline points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3.5" fill="${col}"/></svg>`;
 }
-function tabStats(){return tabProfit()+tabRounds()}
+function tabRestStats(){
+  const list=restList();
+  if(!list.length)return'';
+  const rows=list.map(r=>({r,rate:restRunning(r)?restRate(r):0,tot:(r.tot||0)+Math.floor(r.cash||0)})).sort((a,b)=>b.tot-a.tot);
+  const sum=(f)=>rows.reduce((a,x)=>a+f(x),0),earned=sum(x=>x.tot),rate=sum(x=>x.rate),run=rows.filter(x=>x.rate>0).length;
+  const best=rows[0],mx=Math.max(1,...rows.map(x=>x.rate));
+  const line=x=>`<div class="pf ${x.rate>0?'on':''}"><span class="pn">${restIcon(x.r)} ${esc(x.r.name)}<small class="mut" style="display:block">${envOf(x.r).e} ${envOf(x.r).n} · ${CHEF_N[x.r.chef]} · Eq ${x.r.eq} · ${Math.round(x.r.cond)}%${x.r.ev?' · ⚠️ mishap':!restRunning(x.r)?' · idle':''}</small></span><span>${money(Math.round(x.tot))}</span><span><i style="display:block;height:6px;border-radius:3px;background:#43b65e;width:${Math.round(x.rate/mx*100)}%;min-width:${x.rate>0?3:0}px"></i></span><b>${x.rate?money(Math.round(x.rate))+'/h':'—'}</b></div>`;
+  return`<div class="sec" style="margin-top:14px">🏪 Restaurant profit</div>
+  <div class="item"><div class="ie">🗺️</div><div class="im"><b>${list.length} restaurant${list.length>1?'s':''} on ${landOf()} land plot${landOf()>1?'s':''}</b><small>${run} running · earning ${money(Math.round(rate))}/h now · ${money(Math.round(earned))} earned so far${best.tot>0?` · top earner ${esc(best.r.name)} ${money(Math.round(best.tot))}`:''}</small></div></div>
+  <div class="pf hd"><span class="pn">Restaurant</span><span>Earned</span><span>Rate</span><b>Per hour</b></div>${rows.map(line).join('')}
+  <p class="mut" style="font-size:12px;margin:6px 0 10px">Rates assume the restaurant is running. Mishaps, low condition and missing chefs pause or cut income. Marketing and upgrades raise the rate.</p>`;
+}
+function tabStats(){return tabProfit()+tabRestStats()+tabRounds()}
 function tabRounds(){
   const H=save.hist;
   if(!H.length)return`<div class="item"><div class="ie">📊</div><div class="im"><b>No rounds yet</b><small>Finish a shift and your speed, accuracy and multitasking stats show up here, round by round, so you can watch yourself improve.</small></div></div>`;
@@ -3897,6 +3909,9 @@ async function showChef(name){
   modal(`<div style="display:flex;gap:12px;align-items:center;margin-bottom:8px"><div class="avbox2">${avatar(p.cfg||{},{ri,patchOk:true})}</div><div><h2 style="margin:0">${esc(p.name)}</h2><div style="color:#7a5a3b;font-weight:600">${rk.stars?'★'.repeat(rk.stars):'☆'} ${rk.n}</div><div style="font-size:13px;color:#7a5a3b">Chef since ${new Date(p.since).toLocaleDateString(undefined,{month:'short',year:'numeric'})}</div></div></div>
     <div class="row"><span>Chef Rating</span><b>${p.rating} · #${p.pos}</b></div>
     <div class="row"><span>Dishes served</span><b>${p.served}</b></div>
+    <div class="row"><span>Land plots</span><b>${p.land||1}</b></div>
+    <div class="row"><span>Restaurants</span><b>${p.restaurants||0}</b></div>
+    ${p.restEarned?`<div class="row"><span>Restaurant earnings</span><b>${money(p.restEarned)}</b></div>`:''}
     <div class="row"><span>Rounds ranked</span><b>${b.rounds||0}</b></div>
     <div class="row"><span>Best orders / min</span><b>${f(b.opm,v=>v.toFixed(1))}</b></div>
     <div class="row"><span>Best typing (90%+ acc)</span><b>${f(b.wpm,v=>Math.round(v)+' WPM')}</b></div>

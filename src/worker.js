@@ -542,6 +542,12 @@ async function handleFriends(req, env, p, remove) {
   return json({ ok: true, friends: (await friendList(env, p)).map(({ id, ...x }) => x) });
 }
 
+function restCounts(o) {
+  const list = o && Array.isArray(o.list) ? o.list : [];
+  const land = Math.max(1, Math.min(3, Number(o && o.land) | 0), Math.ceil(list.length / 8));
+  return { land, n: list.length, earned: Math.round(list.reduce((a, r) => a + (Number(r && r.tot) || 0), 0)) };
+}
+
 async function handlePlayer(env, url) {
   const name = String(url.searchParams.get('name') || '').trim();
   const p = await env.DB.prepare('SELECT * FROM players WHERE name = ? AND banned = 0').bind(name).first();
@@ -557,6 +563,7 @@ async function handlePlayer(env, url) {
     name: p.name, ri: p.rank_idx, cfg: chef.cfg || {}, rating: p.rating, pos, served: p.served,
     since: p.created_at, shifts: save.shifts || 0, ach: Object.keys(save.ach || {}), best,
     dishes: save.dishes || {}, rest: save.rest && save.rest.list && save.rest.list.length ? save.rest : null,
+    land: restCounts(save.rest).land, restaurants: restCounts(save.rest).n, restEarned: restCounts(save.rest).earned,
   });
 }
 
