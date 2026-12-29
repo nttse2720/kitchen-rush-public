@@ -1626,7 +1626,13 @@ function tabRest(){
   const all=`<button class="buy ${owed>0?'':'sec3 poor'}" data-act="restCollectAll" style="width:100%;margin-bottom:8px">${owed>0?`💰 Collect all ${money(owed)} (${nOwed} restaurant${nOwed>1?'s':''})`:'💰 Nothing to collect yet'}</button>`;
   const worn=list.filter(r=>r.cond<99),fixAll=worn.reduce((a,r)=>a+restRepairCost(r),0);
   const rep=worn.length>1?`<button class="buy sec3 ${canAfford(fixAll)?'':'poor'}" data-act="restRepairAll" style="width:100%;margin-bottom:8px">🔧 Repair all ${money(fixAll)} (${worn.length} restaurants)</button>`:'';
-  return home+pitch+all+rep+`<button class="buy sec3" data-act="restVisit" style="width:100%;margin-bottom:10px">🏙️ Visit your restaurants</button>`+cards+next;
+  const bad=list.filter(r=>r.ev),fineAll=bad.reduce((a,r)=>a+restFee(r,EVENTS.find(x=>x.k===r.ev.k)||EVENTS[0]),0);
+  const fixAllBtn=bad.length>1?`<button class="buy sec3 ${canAfford(fineAll)?'':'poor'}" data-act="restFixAll" style="width:100%;margin-bottom:8px">⚠️ Pay all fines ${money(fineAll)} (${bad.length} restaurants)</button>`:'';
+  /* every mishap and fine is listed at the top, even for a single restaurant, so it never needs a scroll to find */
+  const alerts=bad.map(r=>{
+    const ev=EVENTS.find(x=>x.k===r.ev.k)||EVENTS[0],fee=restFee(r,ev),hrs=Math.max(0,Math.ceil((POISON_AFTER-(Date.now()-r.ev.at))/36e5));
+    return`<div class="rev" style="margin-bottom:8px">${ev.e} <b>${esc(r.name)}: ${ev.n}</b> Income is paused.${ev.k==='inspect'?` <small>Pay within ${hrs}h or diners get food poisoning.</small>`:ev.k==='poison'?' <small>Diners are getting sick. Pay up to reopen.</small>':''}<div class="rbtns"><button class="buy ${canAfford(fee)?'':'poor'}" data-act="restFix" data-id="${r.id}">Pay ${money(fee)}</button><button class="buy sec3" data-act="restWork" data-id="${r.id}">Work it off 🎮</button></div></div>`}).join('');
+  return home+all+rep+fixAllBtn+alerts+`<button class="buy sec3" data-act="restVisit" style="width:100%;margin-bottom:10px">🏙️ Visit your restaurants</button>`+cards+next;
 }
 let pickMode='build';
 function openEnvPicker(mode){
@@ -1715,6 +1721,12 @@ function restAct(act,id){
   if(act==='restCollectAll'){
     let tot=0,n=0;restList().forEach(r=>{const c=Math.floor(r.cash);if(c<1)return;tot+=c;n++;r.tot=(r.tot||0)+c;r.cash-=c});
     if(!tot)return;save.money+=tot;save.stats.earned+=tot;sfx.cash();celebrate(1,null);toast(`Collected ${money(tot)} from ${n} restaurant${n>1?'s':''} 💰`,'good');afterChange();return;
+  }
+  if(act==='restFixAll'){
+    const bad=restList().filter(r=>r.ev),fee=r=>restFee(r,EVENTS.find(x=>x.k===r.ev.k)||EVENTS[0]),c=bad.reduce((a,r)=>a+fee(r),0);
+    if(bad.length<2)return;
+    if(!canAfford(c)){toast(`Need ${money(c-save.money)} more to pay every fine`,'bad');sfx.bad();return}
+    save.money-=c;bad.forEach(r=>{r.ev=null;r.t=Date.now()});sfx.cash();toast(`Sorted out ${bad.length} restaurants. Back to business!`,'good');afterChange();return;
   }
   if(act==='restLand'){if(landOf()>=LAND_MAX)return;openEnvPicker('land');return}
   if(act==='restBuy'){
