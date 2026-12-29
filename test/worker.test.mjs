@@ -126,6 +126,7 @@ test('full account lifecycle, boards and protections', async () => {
   // public chef card
   const card = (await anon.json('/api/player?name=bobby')).j;
   assert.equal(card.name, 'Bobby'); assert.equal(card.best.rounds, 1); assert.equal(card.best.wpm, 90);
+  assert.equal(card.land, 1); assert.equal(card.restaurants, 0);
   assert.equal((await anon.json('/api/player?name=nobody')).status, 404);
 
   // CSRF-style origin check
