@@ -157,3 +157,6 @@ Taco types (`hid:1`) are not on any menu. They are served as orders only when St
 
 ## Island map
 Up to 5 plots (`LAND_MAX`, 40 restaurants) sit on an island drawn by `islandMap`. The visit map, the land-buy picker and the move picker all use it. Buying land previews the chosen landscape on the next plot, and the picker flags environments you already own. "Move restaurants" changes a plot's environment for a fee (`moveFee`) with a truck animation. The worker caps match (5 plots, 40 restaurants).
+
+## Plot ground
+Inside a plot the whole ground is painted with the same landscape as that plot's region on the island map (city blocks, beach sand and palms, fields, dunes, snow and pines). Each restaurant's lot is painted per environment (paving, boardwalk, dirt, sand, rock path) and the per-restaurant scenic backdrops are gone.
