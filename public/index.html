@@ -721,6 +721,11 @@ html.compact .cmdbar{padding-left:max(14px,env(safe-area-inset-left));padding-ri
 .vwrap{flex:1;overflow:auto;background:#7fbf6a}.vwrap canvas{display:block;width:100%}
 .kinfo{padding:12px 14px;color:#fff;font:600 14px 'Fredoka',system-ui,sans-serif;background:#2a2620}.kinfo .mut{color:#c9bfa8;font-weight:500}.vtip .buy{margin:0 6px 6px 0;display:inline-block;width:auto;min-width:0;padding:10px 14px}.vtip .buy:first-child:last-child{width:100%}
 .vtip{padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:#2b2f45;color:#fff;font:600 14px 'Fredoka',system-ui,sans-serif;min-height:52px}.vtip small{color:#c9cde6}
+/* plot tabs in the restaurant manager */
+.ptabs{display:flex;gap:6px;overflow-x:auto;margin:4px 0 10px;padding-bottom:4px}
+.ptab{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 12px;border-radius:14px;border:0;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-weight:700;font-size:13px}
+.ptab small{opacity:.7;font-weight:600;font-size:11px}
+.ptab.on{background:linear-gradient(#ffe38a,#f2b84a);color:#3a2a08;box-shadow:0 3px 0 #b8842a}
 /* variations sit indented under their base dish */
 .rm.var{border-left-color:#ff9f43}
 .item.var{margin-left:16px;border-left:4px solid var(--p0,#ff9f43);border-radius:6px 16px 16px 6px}
@@ -1586,6 +1591,7 @@ function restStatus(r){
   if(!restMenu(r).length)return{t:'📖 Closed: pick a menu',c:'idle'};
   return{t:`✅ Open and serving · 🩺 Health ${gradeOf(r)[1]}`,c:'ok'};
 }
+let restPlotTab=0;
 function tabRest(){
   catchUpAll();
   const list=restList();
@@ -1601,7 +1607,7 @@ function tabRest(){
   const buyRest=free>0?`<button class="buy ${canAfford(rc)?'':'poor'}" data-act="restBuy" style="width:100%;margin-top:10px">Open restaurant #${n+2}${pe?` ${ENVS[pe].e}`:''} · ${pe?'':'from '}${money(rc)}</button>`:'';
   const next=landBox+buyRest+buyLand;
   if(!list.length)return home+pitch+next;
-  const cards=list.map(r=>{
+  const cardOf=r=>{
     const st=restStatus(r),rate=restRunning(r)?restRate(r):0,m=restMenu(r),cap=restRate(r)*capH(r);
     const ev=r.ev&&(EVENTS.find(x=>x.k===r.ev.k)||EVENTS[0]);
     const ci=r.chef,cc=ci>=CHEF_COST.length?null:CHEF_COST[ci],ec=r.eq>=EQ_COST.length?null:EQ_COST[r.eq];
@@ -1621,7 +1627,7 @@ function tabRest(){
         ${bt('restWork','🎮 Work a shift here')}
         ${bt('restView','👀 Watch it live')}
       </div><small class="mut">${r.cash>=1?`Waiting: ${money(Math.floor(r.cash))} of ${money(Math.round(cap))} storage · `:''}Earned so far ${money(Math.round(r.tot||0))}</small></div>`;
-  }).join('');
+  };
   const owed=list.reduce((a,r)=>a+Math.floor(r.cash),0),nOwed=list.filter(r=>r.cash>=1).length;
   const all=`<button class="buy ${owed>0?'':'sec3 poor'}" data-act="restCollectAll" style="width:100%;margin-bottom:8px">${owed>0?`💰 Collect all ${money(owed)} (${nOwed} restaurant${nOwed>1?'s':''})`:'💰 Nothing to collect yet'}</button>`;
   const worn=list.filter(r=>r.cond<99),fixAll=worn.reduce((a,r)=>a+restRepairCost(r),0);
@@ -1632,7 +1638,17 @@ function tabRest(){
   const alerts=bad.map(r=>{
     const ev=EVENTS.find(x=>x.k===r.ev.k)||EVENTS[0],fee=restFee(r,ev),hrs=Math.max(0,Math.ceil((POISON_AFTER-(Date.now()-r.ev.at))/36e5));
     return`<div class="rev" style="margin-bottom:8px">${ev.e} <b>${esc(r.name)}: ${ev.n}</b> Income is paused.${ev.k==='inspect'?` <small>Pay within ${hrs}h or diners get food poisoning.</small>`:ev.k==='poison'?' <small>Diners are getting sick. Pay up to reopen.</small>':''}<div class="rbtns"><button class="buy ${canAfford(fee)?'':'poor'}" data-act="restFix" data-id="${r.id}">Pay ${money(fee)}</button><button class="buy sec3" data-act="restWork" data-id="${r.id}">Work it off 🎮</button></div></div>`}).join('');
-  return home+all+rep+fixAllBtn+alerts+`<button class="buy sec3" data-act="restVisit" style="width:100%;margin-bottom:10px">🏙️ Visit your restaurants</button>`+cards+next;
+  /* one tab per plot of land keeps the page short */
+  const sel=Math.max(0,Math.min(land-1,restPlotTab));restPlotTab=sel;
+  const inPlot=i=>list.filter((r,j)=>Math.floor(j/PLOT_CAP)===i);
+  const tabs=land>1?`<div class="ptabs">${Array.from({length:land},(_,i)=>{
+    const rs=inPlot(i),e=plotEnv(i),flag=rs.some(r=>r.ev)?'⚠️':rs.some(r=>r.cond<35)?'🔧':rs.some(r=>r.cash>=1)?'💰':'';
+    return`<button class="ptab ${i===sel?'on':''}" data-act="restPlot" data-id="${i}"><span>${e?ENVS[e].e:'🌱'} Plot ${i+1} ${flag}</span><small>${rs.length}/${PLOT_CAP}</small></button>`}).join('')}</div>`:'';
+  const pl=inPlot(sel),pe2=plotEnv(sel),nextPlot=Math.floor(n/PLOT_CAP);
+  const plotHead=land>1?`<div class="rpitch" style="margin-top:0"><b>${pe2?ENVS[pe2].e+' '+ENVS[pe2].n:'🌱 Plot '+(sel+1)} · Plot ${sel+1}</b><small>${pl.length}/${PLOT_CAP} restaurants${pl.length?` · ${pl.filter(restRunning).length} running · ${money(pl.reduce((a,r)=>a+Math.floor(r.cash),0))} waiting`:''}</small></div>`:'';
+  const hereRest=free>0&&sel===nextPlot?buyRest:(free>0&&land>1?`<small class="mut" style="display:block;margin:8px 0">Your next restaurant opens on Plot ${nextPlot+1}.</small>`:'');
+  const body=(sel===0?home:'')+`<button class="buy sec3" data-act="restVisit" style="width:100%;margin-bottom:10px">🏙️ Visit your restaurants</button>`+plotHead+(pl.length?pl.map(cardOf).join(''):'<p class="mut" style="font-size:13px">No restaurants here yet.</p>')+hereRest;
+  return all+rep+fixAllBtn+alerts+tabs+body+(land>1?landBox+buyLand:landBox+buyLand);
 }
 let pickMode='build';
 function openEnvPicker(mode){
@@ -1722,6 +1738,7 @@ function restAct(act,id){
     let tot=0,n=0;restList().forEach(r=>{const c=Math.floor(r.cash);if(c<1)return;tot+=c;n++;r.tot=(r.tot||0)+c;r.cash-=c});
     if(!tot)return;save.money+=tot;save.stats.earned+=tot;sfx.cash();celebrate(1,null);toast(`Collected ${money(tot)} from ${n} restaurant${n>1?'s':''} 💰`,'good');afterChange();return;
   }
+  if(act==='restPlot'){restPlotTab=+id||0;renderHub();return}
   if(act==='restFixAll'){
     const bad=restList().filter(r=>r.ev),fee=r=>restFee(r,EVENTS.find(x=>x.k===r.ev.k)||EVENTS[0]),c=bad.reduce((a,r)=>a+fee(r),0);
     if(bad.length<2)return;
