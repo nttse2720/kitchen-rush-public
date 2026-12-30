@@ -151,3 +151,6 @@ Dishes can be variations of a base dish. The four taco types carry `par:'taco'`,
 
 ## Restaurant town look
 Each restaurant's name plate is a neon sign in a colour picked from its id, and the side "EAT" sign is gone. Behind each building is a painted scenic backdrop (`SCN` in `restVisit`): five scenes per environment, picked per restaurant with a sky (day, sunset, dusk, dawn) so neighbours differ.
+
+## Dishes
+Taco types (`hid:1`) are not on any menu. They are served as orders only when Street Taco is the only item on a menu, as long as the kitchen has the needed stations. Players who had bought them were refunded. Other variations come from daily-challenge dishes (`FAM_RE`).
