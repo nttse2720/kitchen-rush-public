@@ -154,3 +154,6 @@ Each restaurant's name plate is a neon sign in a colour picked from its id, and 
 
 ## Dishes
 Taco types (`hid:1`) are not on any menu. They are served as orders only when Street Taco is the only item on a menu, as long as the kitchen has the needed stations. Players who had bought them were refunded. Other variations come from daily-challenge dishes (`FAM_RE`).
+
+## Island map
+Up to 5 plots (`LAND_MAX`, 40 restaurants) sit on an island drawn by `islandMap`. The visit map, the land-buy picker and the move picker all use it. Buying land previews the chosen landscape on the next plot, and the picker flags environments you already own. "Move restaurants" changes a plot's environment for a fee (`moveFee`) with a truck animation. The worker caps match (5 plots, 40 restaurants).

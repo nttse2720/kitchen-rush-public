@@ -721,6 +721,13 @@ html.compact .cmdbar{padding-left:max(14px,env(safe-area-inset-left));padding-ri
 .vwrap{flex:1;overflow:auto;background:#7fbf6a}.vwrap canvas{display:block;width:100%}
 .kinfo{padding:12px 14px;color:#fff;font:600 14px 'Fredoka',system-ui,sans-serif;background:#2a2620}.kinfo .mut{color:#c9bfa8;font-weight:500}.vtip .buy{margin:0 6px 6px 0;display:inline-block;width:auto;min-width:0;padding:10px 14px}.vtip .buy:first-child:last-child{width:100%}
 .vtip{padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:#2b2f45;color:#fff;font:600 14px 'Fredoka',system-ui,sans-serif;min-height:52px}.vtip small{color:#c9cde6}
+/* island map */
+.mbox:has(.isl) .mbtns{position:sticky;bottom:-18px;margin:10px -18px -18px;padding:10px 18px 14px;background:linear-gradient(rgba(255,255,255,0),var(--p2) 28%)}
+.mbox:has(.isl) .renvs{max-height:none;overflow:visible}.mbox:has(.isl) p.mut{color:#5b4a3a}
+.isl{width:100%;display:block;border-radius:16px;margin:4px 0 8px;touch-action:manipulation}
+.vmapbody.isle{background:#2a86c4;padding:10px;display:block;overflow:auto}.vmapbody.isle:before{display:none}.vhint{color:#fff;text-align:center;font-weight:700;margin:8px 0 18px}
+.renv.sel{border-color:#f2b84a;box-shadow:0 0 0 3px rgba(242,184,74,.55)}.renv.cur{opacity:.55}
+.own{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:9px;background:#ffe7a8;color:#6b4a00;font-size:11px;font-weight:800}
 /* plot tabs in the restaurant manager */
 .ptabs{display:flex;gap:6px;overflow-x:auto;margin:4px 0 10px;padding-bottom:4px}
 .ptab{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 12px;border-radius:14px;border:0;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-weight:700;font-size:13px}
@@ -1528,7 +1535,7 @@ function plannerItem(){
 /* =========================================================
    Restaurants (tycoon mode): extra locations that run while you are away
    ========================================================= */
-const REST_MAX=24,PLOT_CAP=8,LAND_MAX=3,REST_NAMES=['Rush Bistro','Rush Diner','Rush Café','Rush Grill','Rush Trattoria'],REST_E=['🍽️','🍔','☕','🥩','🍝'],REST_ICONS=['🍽️','🍔','🍕','🌮','🍣','🍜','🥩','🍝','🥗','🥪','🍩','🧁','🍦','☕','🍷','🍺','🥐','🍳','🥞','🍗','🦞','🍱','🌯','🥘','🏠','👨‍🍳','⭐','🔥'];
+const REST_MAX=40,PLOT_CAP=8,LAND_MAX=5,REST_NAMES=['Rush Bistro','Rush Diner','Rush Café','Rush Grill','Rush Trattoria'],REST_E=['🍽️','🍔','☕','🥩','🍝'],REST_ICONS=['🍽️','🍔','🍕','🌮','🍣','🍜','🥩','🍝','🥗','🥪','🍩','🧁','🍦','☕','🍷','🍺','🥐','🍳','🥞','🍗','🦞','🍱','🌯','🥘','🏠','👨‍🍳','⭐','🔥'];
 const homeName=()=>(save.rest&&save.rest.homeName)||(acct.name?acct.name+"'s Kitchen":'Your Kitchen'),homeIcon=()=>(save.rest&&save.rest.homeIcon)||'🏠',restIcon=r=>r.icon||REST_E[restIdx(r)%REST_E.length];
 const ENVS={
   downtown:{e:'🏙️',n:'Downtown',cost:1.4,d:1.15,price:1,wear:1,mish:1,walk:'#d9d0b8',am:{e:'💡',n:'Neon sign'},aff:{flyers:1,social:1.5,billboard:1.2,radio:.8,event:.7},blurb:'Huge crowds and huge rent. Social media shines, flyers get ignored.'},
@@ -1556,7 +1563,7 @@ function gradeOf(r){
 }
 /* chance that a diner or the chef throws up: none for A-C, some for D, lots for F or an outbreak */
 const sickChance=r=>{const g=gradeOf(r)[1];return g==='F'?.7:g==='D'?.3:0};
-const LAND_COST=[0,25000,80000],landOf=()=>Math.min(LAND_MAX,Math.max(1,(save.rest&&save.rest.land)||0,Math.ceil(restList().length/PLOT_CAP))),landCost=()=>LAND_COST[landOf()],slotsOf=()=>landOf()*PLOT_CAP;
+const LAND_COST=[0,25000,80000,200000,450000],landOf=()=>Math.min(LAND_MAX,Math.max(1,(save.rest&&save.rest.land)||0,Math.ceil(restList().length/PLOT_CAP))),landCost=()=>LAND_COST[landOf()],slotsOf=()=>landOf()*PLOT_CAP;
 const restList=()=>{
   const l=(save.rest&&save.rest.list)||[];
   if(l.length){const E=save.rest.envs||(save.rest.envs=[]);l.forEach((r,i)=>{const p=Math.floor(i/PLOT_CAP);if(!E[p])E[p]=ENVS[r.env]?r.env:'downtown';r.env=E[p]})}
@@ -1664,16 +1671,50 @@ function tabRest(){
     return`<button class="ptab ${i===sel?'on':''}" data-act="restPlot" data-id="${i}"><span>${e?ENVS[e].e:'🌱'} Plot ${i+1} ${flag}</span><small>${rs.length}/${PLOT_CAP}</small></button>`}).join('')}</div>`:'';
   const pl=inPlot(sel),pe2=plotEnv(sel),nextPlot=Math.floor(n/PLOT_CAP);
   const plotHead=land>1?`<div class="rpitch" style="margin-top:0"><b>${pe2?ENVS[pe2].e+' '+ENVS[pe2].n:'🌱 Plot '+(sel+1)} · Plot ${sel+1}</b><small>${pl.length}/${PLOT_CAP} restaurants${pl.length?` · ${pl.filter(restRunning).length} running · ${money(pl.reduce((a,r)=>a+Math.floor(r.cash),0))} waiting`:''}</small></div>`:'';
+  const moveBtn=pe2&&pl.length?`<button class="buy sec3" data-act="restMove" data-id="${sel}" style="width:100%;margin-bottom:10px">🚚 Move ${land>1?'Plot '+(sel+1)+' ':''}restaurants to another environment</button>`:'';
   const hereRest=free>0&&sel===nextPlot?buyRest:(free>0&&land>1?`<small class="mut" style="display:block;margin:8px 0">Your next restaurant opens on Plot ${nextPlot+1}.</small>`:'');
-  const body=(sel===0?home:'')+`<button class="buy sec3" data-act="restVisit" style="width:100%;margin-bottom:10px">🏙️ Visit your restaurants</button>`+plotHead+(pl.length?pl.map(cardOf).join(''):'<p class="mut" style="font-size:13px">No restaurants here yet.</p>')+hereRest;
+  const body=(sel===0?home:'')+`<button class="buy sec3" data-act="restVisit" style="width:100%;margin-bottom:10px">🏙️ Visit your restaurants</button>`+plotHead+moveBtn+(pl.length?pl.map(cardOf).join(''):'<p class="mut" style="font-size:13px">No restaurants here yet.</p>')+hereRest;
   return all+rep+fixAllBtn+alerts+tabs+body+(land>1?landBox+buyLand:landBox+buyLand);
 }
-let pickMode='build';
-function openEnvPicker(mode){
-  pickMode=mode||'build';const n=restList().length,land=pickMode==='land';
-  modal(`<h2>🌍 ${land?'Choose the land type':'Choose a location'}</h2><p class="mut" style="font-size:13px">${land?'This plot of land fits 8 restaurants and they will all share its environment.':'Your first plot of land fits 8 restaurants, and they will all share this environment.'} It sets build prices, customers, wear and which ads work, and cannot be changed later.</p>
-    <div class="renvs">${ENV_KEYS.map(k=>{const E=ENVS[k],c=land?landEnvCost(k):envCost(n,k),best=CH_KEYS.slice().sort((a,b)=>E.aff[b]-E.aff[a]).slice(0,2).map(x=>CH[x].e).join(' ');
-      return`<button class="renv ${canAfford(c)?'':'poor'}" data-env="${k}"><span class="re">${E.e}</span><div><b>${E.n}</b> · ${land?'land ':''}${money(c)}<small>${E.blurb}</small><small>Customers ×${E.d} · Prices ×${E.price} · Wear ×${E.wear} · Best ads ${best}</small></div></button>`}).join('')}</div>`,[{t:'Cancel',cls:'sec2'}]);
+let pickMode='build',pickPlot=0,pickSel=null,pickIsl=null;
+const envOwned=k=>((save.rest&&save.rest.envs)||[]).slice(0,landOf()).filter(e=>e===k).length;
+const moveFee=(p,k)=>Math.round((4000+restList().slice(p*PLOT_CAP,(p+1)*PLOT_CAP).length*1500)*ENVS[k].cost/100)*100;
+const pickCost=k=>pickMode==='land'?landEnvCost(k):pickMode==='move'?moveFee(pickPlot,k):envCost(restList().length,k);
+function openEnvPicker(mode,plot){
+  pickMode=mode||'build';const n=restList().length;
+  pickPlot=pickMode==='move'?plot:pickMode==='land'?landOf():Math.floor(n/PLOT_CAP);pickSel=null;
+  const cur=pickMode==='move'?plotEnv(pickPlot):null;
+  const title={land:`🌱 Buy plot #${pickPlot+1}`,build:'🌍 Choose a location',move:`🚚 Move Plot ${pickPlot+1}'s restaurants`}[pickMode];
+  const intro={land:'Pick the landscape for your next plot. The map shows where it will go. Each plot fits 8 restaurants that share its environment.',build:'Your first plot of land fits 8 restaurants, and they all share this environment.',move:'Pick a new environment and your restaurants will move there. Ads keep running and amenities carry over as the new environment\'s version. The fee depends on how many restaurants move.'}[pickMode];
+  modal(`<h2>${title}</h2><canvas class="isl" id="pickMap"></canvas><p class="mut" style="font-size:13px">${intro}</p>
+    <div class="renvs">${ENV_KEYS.map(k=>{const E=ENVS[k],c=pickCost(k),own=envOwned(k),best=CH_KEYS.slice().sort((a,b)=>E.aff[b]-E.aff[a]).slice(0,2).map(x=>CH[x].e).join(' ');
+      return`<button class="renv ${canAfford(c)?'':'poor'} ${k===cur?'cur':''}" data-env="${k}"><span class="re">${E.e}</span><div><b>${E.n}</b> · ${money(c)}${k===cur?' <span class="own">Current</span>':own?` <span class="own">✔ Already owned${own>1?' ×'+own:''}</span>`:''}<small>${E.blurb}</small><small>Customers ×${E.d} · Prices ×${E.price} · Wear ×${E.wear} · Best ads ${best}</small></div></button>`}).join('')}</div>`,
+    [{t:'Cancel',cls:'sec2'},{t:'Pick an environment',keep:true,fn:pickConfirm}]);
+  const cy=ISL_P[Math.min(pickPlot,LAND_MAX-1)][1],y0=clamp(cy-130,0,ISL_H-260);
+  pickIsl=islandMap(modalEl.querySelector('#pickMap'),{view:[y0,260],focus:pickPlot});
+}
+function pickChoose(k){
+  if(!ENVS[k]||(pickMode==='move'&&k===plotEnv(pickPlot)))return;
+  pickSel=k;modalEl.querySelectorAll('.renv').forEach(b=>b.classList.toggle('sel',b.dataset.env===k));
+  pickIsl&&pickIsl.preview(pickPlot,k);
+  const c=pickCost(k),b=modalEl.querySelector('[data-mb="1"]');
+  if(b){b.textContent=({land:'🌱 Buy',build:'🏪 Open here',move:'🚚 Move there'})[pickMode]+` · ${ENVS[k].n} · ${money(c)}`;b.classList.toggle('poor',!canAfford(c))}
+}
+function pickConfirm(){
+  if(!pickSel){toast('Tap an environment first');return}
+  if(pickMode==='land')landBuy(pickSel);else if(pickMode==='move')moveBuy(pickPlot,pickSel);else restBuild(pickSel);
+}
+function moveBuy(p,k){
+  const from=plotEnv(p);if(!ENVS[k]||!from||k===from)return;
+  const fee=moveFee(p,k);
+  if(!canAfford(fee)){toast(`Need ${money(fee-save.money)} more`,'bad');sfx.bad();return}
+  catchUpAll(); /* income so far is paid at the old environment's rates */
+  save.money-=fee;save.rest.envs[p]=k;
+  restList().slice(p*PLOT_CAP,(p+1)*PLOT_CAP).forEach(r=>{r.env=k;r.t=Date.now()});
+  persist();sfx.cash();
+  modalEl.querySelectorAll('.mb,.renv').forEach(b=>b.disabled=true);
+  pickIsl.preview(p,null);
+  pickIsl.play(p,from,k,()=>{closeModal();celebrate(1,null);toast(`Plot ${p+1} moved to ${ENVS[k].n.toLowerCase()} 🚚`,'good');afterChange()});
 }
 function landBuy(k){
   const L=landOf();if(!ENVS[k]||L>=LAND_MAX)return;const c=landEnvCost(k);
@@ -1700,7 +1741,7 @@ function openMarketing(id){
     [{t:'Done',fn:()=>renderHub(true)}]);
 }
 modalEl.addEventListener('click',e=>{
-  const v=e.target.closest('[data-env]');if(v){if(pickMode==='land')landBuy(v.dataset.env);else restBuild(v.dataset.env);return}
+  const v=e.target.closest('[data-env]');if(v){pickChoose(v.dataset.env);return}
   const b=e.target.closest('[data-mk]');if(!b)return;
   const r=restById(b.dataset.rid);if(!r)return;catchUp(r,Date.now());
   const k=b.dataset.mk,c=mkCost(r,k),now=Date.now();
@@ -1756,6 +1797,7 @@ function restAct(act,id){
     let tot=0,n=0;restList().forEach(r=>{const c=Math.floor(r.cash);if(c<1)return;tot+=c;n++;r.tot=(r.tot||0)+c;r.cash-=c});
     if(!tot)return;save.money+=tot;save.stats.earned+=tot;sfx.cash();celebrate(1,null);toast(`Collected ${money(tot)} from ${n} restaurant${n>1?'s':''} 💰`,'good');afterChange();return;
   }
+  if(act==='restMove'){const pl=+id;if(plotEnv(pl))openEnvPicker('move',pl);return}
   if(act==='restPlot'){restPlotTab=+id||0;renderHub();return}
   if(act==='restFixAll'){
     const bad=restList().filter(r=>r.ev),fee=r=>restFee(r,EVENTS.find(x=>x.k===r.ev.k)||EVENTS[0]),c=bad.reduce((a,r)=>a+fee(r),0);
@@ -2324,24 +2366,95 @@ function endView(){
   if(!hub.hidden)renderHub(true);
   showChef(v.name);
 }
+/* =========================================================
+   Island map: the land you own, drawn as plots on an island in the sea
+   ========================================================= */
+const ISL_W=360,ISL_H=520,TW=150,TH=100,ISL_P=[[105,98],[255,168],[105,262],[255,352],[110,444]];
+const ISL_HOUSE=['#e8836b','#6fb3e0','#f2c14e','#8bc66a','#b58cff','#ff9ec0','#5ec9c0','#f09a52'];
+const ISL_PROPS={downtown:['🏢','🏬','🏙️','🚏'],beach:['🌴','⛱️','🐚','🌴'],farmland:['🌾','🚜','🐄','🌻'],desert:['🌵','🐪','🪨','🌵'],mountain:['⛰️','🌲','🏔️','🌲']};
+function islTerrain(c,env,x,y,w,h,t,p){
+  if(env==='downtown'){const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#a9b8c9');g.addColorStop(1,'#7e91a6');c.fillStyle=g;c.fillRect(x,y,w,h);c.fillStyle='#5f6b79';c.fillRect(x,y+h*.42,w,7);c.fillRect(x+w*.34,y,7,h);c.fillRect(x+w*.7,y,7,h);c.fillStyle='rgba(255,255,255,.5)';for(let i=0;i<8;i++)c.fillRect(x+4+i*20,y+h*.42+3,9,1.4);
+    [[.06,.06],[.4,.1],[.77,.06],[.05,.52],[.76,.5]].forEach(([u,v],i)=>{c.fillStyle=['#8fa3ba','#6f86a2','#a4b3c5'][i%3];c.fillRect(x+w*u,y+h*v,w*.2,h*.26);c.fillStyle='rgba(255,235,150,.8)';for(let k=0;k<4;k++)c.fillRect(x+w*u+3+(k%2)*10,y+h*v+3+(k>>1)*8,4,4)})}
+  else if(env==='beach'){c.fillStyle='#f4e2a8';c.fillRect(x,y,w,h);const g=c.createLinearGradient(0,y,0,y+h*.34);g.addColorStop(0,'#2f9bd6');g.addColorStop(1,'#6fcdf0');c.fillStyle=g;c.fillRect(x,y,w,h*.3);c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=1.5;c.beginPath();for(let i=0;i<=30;i++){const xx=x+w*i/30,yy=y+h*.3+Math.sin(i*.9+t*2.2)*2;i?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.stroke()}
+  else if(env==='farmland'){c.fillStyle='#b5d86a';c.fillRect(x,y,w,h);c.fillStyle='rgba(70,120,40,.35)';for(let i=0;i<8;i++)c.fillRect(x,y+4+i*12,w,5);c.fillStyle='#8a5a34';c.fillRect(x,y+h*.45,w,3)}
+  else if(env==='desert'){c.fillStyle='#efcf8e';c.fillRect(x,y,w,h);c.fillStyle='#e2b86f';for(let i=0;i<3;i++){c.beginPath();c.ellipse(x+w*(.2+i*.32),y+h*(.55+(i%2)*.15),w*.28,h*.18,0,0,7);c.fill()}c.fillStyle='#d9a85c';c.fillRect(x,y+h*.4,w,2)}
+  else{const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#cfe0e8');g.addColorStop(1,'#a9c4cf');c.fillStyle=g;c.fillRect(x,y,w,h);[[.2,.45,34],[.55,.3,42],[.85,.5,30]].forEach(([u,v,s])=>{c.fillStyle='#8aa3b0';c.beginPath();c.moveTo(x+w*u-s,y+h*.62);c.lineTo(x+w*u,y+h*v-8);c.lineTo(x+w*u+s,y+h*.62);c.fill();c.fillStyle='#fff';c.beginPath();c.moveTo(x+w*u-s*.28,y+h*v+6);c.lineTo(x+w*u,y+h*v-8);c.lineTo(x+w*u+s*.28,y+h*v+6);c.fill()})}
+  const pr=ISL_PROPS[env]||ISL_PROPS.downtown;c.textAlign='center';c.textBaseline='middle';c.font='17px system-ui';
+  pr.forEach((e,i)=>{const px=x+w*(.14+i*.24)+((p*13+i*7)%9)-4,py=y+h*(.24+((i+p)%2)*.14);c.fillText(e,px,py+Math.sin(t*1.5+i+p)*1)});
+}
+function islandMap(cv,o){
+  const c=cv.getContext('2d'),view=o.view||[0,ISL_H],S={anim:null,pv:null,t:0,last:0};
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  function fit(){const w=cv.clientWidth||340,h=w*view[1]/ISL_W;if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.height=h+'px'}}
+  function draw(now){
+    if(!cv.isConnected)return;
+    fit();const dt=Math.min(.05,(now-(S.last||now))/1000);S.last=now;S.t+=dt;const t=S.t,k=cv.width/ISL_W;
+    c.setTransform(k,0,0,k,0,-view[0]*k);
+    /* sea */
+    const sg=c.createLinearGradient(0,0,0,ISL_H);sg.addColorStop(0,'#3aa6de');sg.addColorStop(1,'#1f72b8');c.fillStyle=sg;c.fillRect(0,0,ISL_W,ISL_H);
+    c.strokeStyle='rgba(255,255,255,.22)';c.lineWidth=1.4;for(let r=0;r<16;r++){c.beginPath();for(let i=0;i<=24;i++){const xx=ISL_W*i/24,yy=20+r*33+Math.sin(i*.7+t*1.3+r*1.7)*3;i?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.stroke()}
+    c.font='20px system-ui';c.textAlign='center';c.textBaseline='middle';
+    c.fillText('⛵',((t*9)%(ISL_W+60))-30,30+Math.sin(t*2)*2);c.fillText('🐋',ISL_W-26,ISL_H*.55+Math.sin(t*1.2)*3);c.fillText('🛥️',ISL_W-((t*6+120)%(ISL_W+60))+30,ISL_H-26);c.fillText('🐬',24,ISL_H*.3+Math.sin(t*3)*5);
+    /* island: sand ring, grass, dirt road linking the plots */
+    c.fillStyle='rgba(0,0,0,.14)';c.beginPath();c.ellipse(182,276,176,262,0,0,7);c.fill();
+    c.fillStyle='#f1dfa4';c.beginPath();c.ellipse(180,270,172,256,0,0,7);c.fill();
+    c.fillStyle='#8cc66a';c.beginPath();c.ellipse(180,270,158,242,0,0,7);c.fill();
+    c.strokeStyle='#d9c08a';c.lineWidth=9;c.lineCap='round';c.lineJoin='round';c.beginPath();ISL_P.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();
+    c.font='15px system-ui';[[40,60],[320,90],[28,200],[330,260],[40,330],[320,420],[60,500],[250,470]].forEach(([x,y],i)=>c.fillText(i%3?'🌳':'🌲',x,y));
+    const own=landOf(),rs=restList();
+    for(let p=0;p<LAND_MAX;p++){
+      const [cx,cy]=ISL_P[p],x=cx-TW/2,y=cy-TH/2,pv=S.pv&&S.pv.p===p?S.pv:null,an=S.anim&&S.anim.p===p?S.anim:null;
+      let env=p<own?plotEnv(p):null,kind=p<own?'owned':(p===own&&!o.viewing?'next':'locked');
+      if(pv){env=pv.env;if(p>=own)kind='preview'}
+      let a=0;if(an){a=t-an.t0;env=an.from}
+      c.save();c.beginPath();c.roundRect(x,y,TW,TH,16);c.clip();
+      c.textAlign='center';c.textBaseline='middle';
+      if(env){islTerrain(c,env,x,y,TW,TH,t,p);if(an&&a>.8){const rr=Math.min(1,(a-.8)/.8)*TW*.95;c.save();c.beginPath();c.arc(cx,cy,rr,0,7);c.clip();islTerrain(c,an.to,x,y,TW,TH,t,p);c.restore()}}
+      else{c.fillStyle='#5f9b52';c.fillRect(x,y,TW,TH);c.font='20px system-ui';['🌲','🌳','🌲','🌳','🌲'].forEach((e,i)=>c.fillText(e,x+22+i*28,y+28+(i%2)*28));c.fillStyle='rgba(20,40,20,.35)';c.fillRect(x,y,TW,TH)}
+      /* restaurants standing on the plot */
+      const mine=p<own?rs.slice(p*PLOT_CAP,(p+1)*PLOT_CAP):[];
+      let lift=0;if(an){lift=a<.2?0:a<.8?(a-.2)/.6*26:a<1.6?26:a<2.4?26*Math.max(0,1-(a-1.6)/.8)+Math.abs(Math.sin((a-1.6)*9))*Math.max(0,1-(a-1.6)/.8)*7:0}
+      mine.forEach((r,i)=>{
+        const hx=x+12+(i%4)*34,hy=y+TH-40+Math.floor(i/4)*20,bad=r.ev,low=r.cond<35,jx=lift?Math.sin(t*10+i)*1.5:0;
+        if(lift>1){c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(hx+11,hy+14,10,3,0,0,7);c.fill()}
+        const yy=hy-lift;c.fillStyle=bad?'#9a9a9a':ISL_HOUSE[(p*3+i)%8];c.fillRect(hx+jx,yy,22,13);c.fillStyle='rgba(0,0,0,.28)';c.beginPath();c.moveTo(hx-2+jx,yy);c.lineTo(hx+11+jx,yy-8);c.lineTo(hx+24+jx,yy);c.fill();c.fillStyle='#fff3b0';c.fillRect(hx+3+jx,yy+3,5,5);c.fillStyle='#5a3a24';c.fillRect(hx+14+jx,yy+5,5,8);
+        if(bad){c.font='12px system-ui';c.fillText('🔥',hx+11+jx,yy-9)}else if(low){c.font='10px system-ui';c.fillText('🔧',hx+11+jx,yy-9)}
+        else if(!an&&r.cash>=1&&o.flags){c.font='10px system-ui';c.fillText('💰',hx+11,yy-9+Math.sin(t*3+i)*1)}
+      });
+      if(an&&a>.8&&a<1.7){c.font='22px system-ui';c.fillText('🚚',x+(a-.8)/.9*(TW+30)-15,y+TH*.5)}
+      c.restore();
+      /* frame and labels */
+      const sel=o.focus===p;c.lineWidth=sel?3:2;c.setLineDash(kind==='owned'?[]:[6,4]);c.strokeStyle=kind==='preview'||kind==='next'?`rgba(255,255,255,${.6+.4*Math.sin(t*4)})`:sel?'#ffd86b':'rgba(255,255,255,.85)';c.beginPath();c.roundRect(x,y,TW,TH,16);c.stroke();c.setLineDash([]);
+      const E=env&&ENVS[env],lab=kind==='owned'||kind==='preview'?`${E.e} Plot ${p+1}`:kind==='next'?`🌱 Plot ${p+1}`:`🔒 Plot ${p+1}`;
+      c.font="700 11px 'Fredoka',system-ui,sans-serif";c.textAlign='left';c.textBaseline='middle';
+      const lw=c.measureText(lab).width,cnt=mine.length?`${mine.length}/${PLOT_CAP}`:'',cw=cnt?c.measureText(cnt).width+6:0,nw=kind==='preview'?c.measureText('NEW').width+6:0;
+      c.fillStyle='rgba(20,28,40,.78)';c.beginPath();c.roundRect(x+6,y+6,lw+cw+nw+14,19,9);c.fill();c.fillStyle='#fff';c.fillText(lab,x+12,y+16);
+      if(cnt){c.fillStyle='#ffd86b';c.fillText(cnt,x+12+lw+6,y+16)}
+      if(nw){c.fillStyle='#ffd86b';c.fillText('NEW',x+12+lw+6,y+16)}
+      c.textAlign='center';
+      if(kind==='next'){c.fillStyle='rgba(20,28,40,.7)';c.beginPath();c.roundRect(x+TW/2-46,y+TH/2-10,92,20,10);c.fill();c.fillStyle='#fff';c.fillText('Land for sale',x+TW/2,y+TH/2)}
+      if(o.flags&&mine.length){const f=mine.some(r=>r.ev)?'⚠️':mine.some(r=>r.cond<35)?'🔧':mine.some(r=>r.cash>=1)?'💰':'';if(f){c.font='15px system-ui';c.fillText(f,x+TW-14,y+16)}}
+    }
+    if(S.anim&&t-S.anim.t0>2.5){const d=S.anim.done;S.anim=null;d&&d()}
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+  cv.addEventListener('click',e=>{const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*ISL_W,y=view[0]+(e.clientY-b.top)/b.height*view[1];
+    for(let p=0;p<LAND_MAX;p++){const [cx,cy]=ISL_P[p];if(Math.abs(x-cx)<=TW/2&&Math.abs(y-cy)<=TH/2){o.onPlot&&o.onPlot(p);return}}});
+  return{preview(p,env){S.pv=env?{p,env}:null},play(p,from,to,done){S.anim={p,from,to,t0:S.t,done}}};
+}
 let vmapEl=null;
 function closeVisitMap(){if(vmapEl){vmapEl.remove();vmapEl=null}}
 function openVisitMap(){
   catchUpAll();closeVisitMap();
-  const list=restList(),L=landOf(),now=Date.now();
-  const BG={downtown:['#9fb4c9','#5f7893','#fff'],beach:['#f7e6ae','#e0c26e','#4a3512'],farmland:['#c8d98a','#97b255','#2b3a10'],desert:['#f0d5a0','#dbb06b','#4a2f10'],mountain:['#e4eef3','#a9c3cf','#1e3340']};
-  const cards=Array.from({length:L},(_,p)=>{
-    const rs=list.slice(p*PLOT_CAP,(p+1)*PLOT_CAP),e=plotEnv(p)||'downtown',E=ENVS[e],bg=BG[e];
-    const evn=rs.filter(r=>r.ev).length,wornN=rs.filter(r=>!r.ev&&r.cond<35).length,cash=rs.reduce((a,r)=>a+Math.floor(r.cash),0),run=rs.filter(restRunning).length;
-    const chips=[evn?`<span class="vb bad">🔥 ${evn} mishap${evn>1?'s':''}</span>`:'',wornN?`<span class="vb bad">🔧 ${wornN} need repair</span>`:'',cash>=1?`<span class="vb">💰 ${money(cash)}</span>`:'',rs.length?`<span class="vb">✅ ${run}/${rs.length} open</span>`:''].join('');
-    return`<button class="vplot" data-plot="${p}" style="background:linear-gradient(160deg,${bg[0]},${bg[1]});color:${bg[2]};align-self:${p%2?'flex-end':'flex-start'}"><span class="ve">${E.e}</span><div><b>Plot ${p+1} · ${p?E.n:(plotEnv(0)?E.n:'Home plot')}</b><small>${rs.length}/${PLOT_CAP} restaurants${p===0?(viewing?' · their kitchen is here':' · your kitchen is here'):''}</small><div class="vbs">${chips}</div></div></button>`;
-  }).join('');
-  const more=L<LAND_MAX&&!viewing?`<div class="vplot lock" style="align-self:${L%2?'flex-end':'flex-start'}"><span class="ve">🌱</span><div><b>Unclaimed land</b><small>Buy more land in the Venues tab</small></div></div>`:'';
   vmapEl=document.createElement('div');vmapEl.className='visit vmap';
-  vmapEl.innerHTML=`<div class="vhead"><b>🗺️ ${viewing?esc(viewing.name)+"'s land":'Choose where to visit'}</b><button id="vclose" aria-label="Close">✕ Close</button></div><div class="vmapbody">${cards}${more}</div>`;
+  vmapEl.innerHTML=`<div class="vhead"><b>🗺️ ${viewing?esc(viewing.name)+"'s island":'Choose where to visit'}</b><button id="vclose" aria-label="Close">✕ Close</button></div><div class="vmapbody isle"><canvas class="isl"></canvas><p class="vhint">Tap a plot to visit its restaurants</p></div>`;
   (document.getElementById('app')||document.body).appendChild(vmapEl);
   vmapEl.querySelector('#vclose').onclick=viewing?endView:closeVisitMap;
-  vmapEl.querySelector('.vmapbody').onclick=e=>{const b=e.target.closest('[data-plot]');if(!b)return;const pl=+b.dataset.plot;closeVisitMap();restVisit(null,pl)};
+  islandMap(vmapEl.querySelector('canvas'),{flags:!viewing,viewing:!!viewing,onPlot:pl=>{
+    if(pl<landOf()){closeVisitMap();restVisit(null,pl)}
+    else if(!viewing&&pl===landOf())toast('Buy this land in the Venues tab');
+  }});
 }
 function restVisit(focusId,plotArg){
   catchUpAll();

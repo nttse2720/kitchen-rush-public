@@ -226,7 +226,7 @@ const REST_ENVS = ['downtown', 'beach', 'farmland', 'desert', 'mountain'];
 const REST_ICONS = ['🍽️','🍔','🍕','🌮','🍣','🍜','🥩','🍝','🥗','🥪','🍩','🧁','🍦','☕','🍷','🍺','🥐','🍳','🥞','🍗','🦞','🍱','🌯','🥘','🏠','👨‍🍳','⭐','🔥'];
 const REST_ADS = ['flyers', 'social', 'radio', 'billboard', 'event'];
 function cleanRest(o) {
-  const list = (o && Array.isArray(o.list) ? o.list : []).slice(0, 24).map((r, i) => {
+  const list = (o && Array.isArray(o.list) ? o.list : []).slice(0, 40).map((r, i) => {
     r = r && typeof r === 'object' ? r : {};
     const ev = r.ev && typeof r.ev === 'object' && ID.test(String(r.ev.k || '')) ? { k: String(r.ev.k), at: int(r.ev.at, 0, 4e12) ?? 0 } : null;
     return {
@@ -242,10 +242,10 @@ function cleanRest(o) {
     };
   });
   const hn = o && typeof o.homeName === 'string' ? o.homeName.replace(/[^\p{L}\p{N} '\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 24) : '';
-  const envs = (o && Array.isArray(o.envs) ? o.envs : []).slice(0, 3).map((e) => (REST_ENVS.includes(e) ? e : null));
+  const envs = (o && Array.isArray(o.envs) ? o.envs : []).slice(0, 5).map((e) => (REST_ENVS.includes(e) ? e : null));
   while (envs.length && !envs[envs.length - 1]) envs.pop();
   list.forEach((r, i) => { const e = envs[Math.floor(i / 8)]; if (e) r.env = e; });
-  return { list, envs, homeName: hn.length >= 2 ? hn : '', homeIcon: REST_ICONS.includes(o && o.homeIcon) ? o.homeIcon : '', land: Math.max(1, int(o && o.land, 0, 3) ?? 1, Math.ceil(list.length / 8)) };
+  return { list, envs, homeName: hn.length >= 2 ? hn : '', homeIcon: REST_ICONS.includes(o && o.homeIcon) ? o.homeIcon : '', land: Math.max(1, int(o && o.land, 0, 5) ?? 1, Math.ceil(list.length / 8)) };
 }
 
 /* ---------------- rounds: plausibility + scoring ---------------- */
@@ -544,7 +544,7 @@ async function handleFriends(req, env, p, remove) {
 
 function restCounts(o) {
   const list = o && Array.isArray(o.list) ? o.list : [];
-  const land = Math.max(1, Math.min(3, Number(o && o.land) | 0), Math.ceil(list.length / 8));
+  const land = Math.max(1, Math.min(5, Number(o && o.land) | 0), Math.ceil(list.length / 8));
   return { land, n: list.length, earned: Math.round(list.reduce((a, r) => a + (Number(r && r.tot) || 0), 0)) };
 }
 
