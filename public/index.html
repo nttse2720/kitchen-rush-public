@@ -815,14 +815,25 @@ const DISHES={
     comps:[C('Patty','🥩',[prep('season'),cook('stove','sear',8,5,'flip')]),C('Bun','🍞',[chop(2)]),C('Lettuce','🥬',[chop(2)]),C('Tomato','🍅',[chop(3)])]},
   taco:{name:'Street Taco',e:'🌮',price:26,patience:72,asm:'plate',tier:1,unlock:0,
     comps:[C('Tortilla','🫓',[prep('toast')]),C('Seasoned beef','🥩',[prep('season'),cook('stove','saute',7,6)]),C('Salsa','🍅',[chop(3)])]},
-  tacoveg:{par:'taco',name:'Black Bean Taco',e:'🥑',price:34,patience:76,asm:'plate',tier:2,unlock:80,
+  tacoveg:{par:'taco',hid:1,name:'Black Bean Taco',e:'🥑',price:34,patience:76,asm:'plate',tier:2,unlock:80,
     comps:[C('Tortilla','🫓',[prep('toast')]),C('Black beans','🫘',[cook('stove','simmer',7,6,'stir')]),C('Avocado','🥑',[chop(2),prep('mash',2)]),C('Pico','🍅',[chop(3)])]},
-  tacocarne:{par:'taco',name:'Carne Asada Taco',e:'🥩',price:42,patience:82,asm:'plate',tier:2,unlock:130,
+  tacocarne:{par:'taco',hid:1,name:'Carne Asada Taco',e:'🥩',price:42,patience:82,asm:'plate',tier:2,unlock:130,
     comps:[C('Tortilla','🫓',[prep('toast')]),C('Steak','🥩',[prep('marinate'),prep('season'),cook('stove','sear',8,5,'flip'),chop(2)]),C('Onion & cilantro','🧅',[chop(3)]),C('Lime','🍋',[chop(2)])]},
-  tacofish:{par:'taco',name:'Baja Fish Taco',e:'🐟',price:52,patience:92,asm:'plate',tier:3,unlock:220,
+  tacofish:{par:'taco',hid:1,name:'Baja Fish Taco',e:'🐟',price:52,patience:92,asm:'plate',tier:3,unlock:220,
     comps:[C('Tortilla','🫓',[prep('toast')]),C('Battered fish','🐟',[prep('season'),cook('fryer','fry',8,5,'shake')]),C('Cabbage slaw','🥬',[chop(4)]),C('Lime crema','🍋',[prep('whisk',2)])]},
-  tacopastor:{par:'taco',name:'Al Pastor Taco',e:'🍍',price:58,patience:98,asm:'plate',tier:3,unlock:260,
+  tacopastor:{par:'taco',hid:1,name:'Al Pastor Taco',e:'🍍',price:58,patience:98,asm:'plate',tier:3,unlock:260,
     comps:[C('Tortilla','🫓',[prep('toast')]),C('Pork','🐖',[prep('marinate'),cook('grill','grill',9,4,'flip'),chop(2)]),C('Pineapple','🍍',[chop(3)]),C('Salsa verde','🥬',[chop(3)])]},
+  ramen:{name:'Ramen',e:'🍜',price:66,patience:100,asm:'ladle',tier:3,unlock:320,
+    comps:[C('Broth','🍲',[prep('season'),cook('pot','simmer',10,6,'stir')]),C('Noodles','🍜',[cook('pot','boil',7,5)]),C('Soft egg','🥚',[cook('pot','poach',5,4)]),C('Scallion & pork','🧅',[chop(4)])]},
+  sandwich:{name:'Deli Sandwich',e:'🥪',price:36,patience:80,asm:'stack',tier:2,unlock:100,
+    comps:[C('Bread','🍞',[chop(2),prep('toast')]),C('Deli meat','🥩',[chop(3)]),C('Cheese','🧀',[chop(2)]),C('Lettuce & tomato','🥬',[chop(3)])],
+    fin:C('Build it','🥪',[prep('stack',2)])},
+  fingers:{name:'Chicken Fingers',e:'🍗',price:48,patience:88,asm:'plate',tier:3,unlock:250,
+    comps:[C('Chicken','🍗',[chop(3),prep('season'),prep('toss'),cook('fryer','fry',8,5,'shake')]),C('Fries','🍟',[chop(3),cook('fryer','fry',7,5)]),C('Dipping sauce','🥫',[prep('whisk',2)])]},
+  friedchicken:{name:'Fried Chicken',e:'🍗',price:62,patience:105,asm:'plate',tier:3,unlock:330,
+    comps:[C('Chicken','🍗',[prep('marinate'),prep('season'),cook('fryer','fry',10,5,'shake')]),C('Biscuit','🥐',[prep('knead',2),cook('oven','bake',7,6)]),C('Coleslaw','🥬',[chop(4),prep('toss')])]},
+  brisket:{name:'Smoked Brisket',e:'🥩',price:98,patience:125,asm:'plate',tier:5,unlock:650,
+    comps:[C('Brisket','🥩',[prep('season'),prep('rest'),cook('oven','smoke',14,6,'rotate')]),C('Pickles & onion','🧅',[chop(4)]),C('Slaw','🥬',[chop(4),prep('toss')]),C('Cornbread','🌽',[prep('whisk',2),cook('oven','bake',8,6)])]},
   pasta:{name:'Pasta Marinara',e:'🍝',price:32,patience:88,asm:'swirl',tier:2,unlock:90,
     comps:[C('Pasta','🍝',[cook('pot','boil',9,6)]),C('Sauce','🍅',[chop(3),cook('stove','simmer',7,6,'stir')]),C('Cheese','🧀',[chop(2)])]},
   pizza:{name:'Margherita Pizza',e:'🍕',price:46,patience:95,asm:'slice',tier:3,unlock:200,
@@ -859,8 +870,10 @@ const DISHES={
   wellington:{name:'Beef Wellington',e:'🥧',price:145,patience:135,asm:'serve',tier:5,unlock:900,
     comps:[C('Beef','🥩',[prep('season'),cook('stove','sear',8,5,'flip')]),C('Mushrooms','🍄',[chop(3),prep('mince',2),cook('stove','saute',6,5)]),C('Pastry','🥐',[prep('knead',3),prep('roll',2),cook('oven','bake',12,5,'rotate')])]}
 };
-const DISH_ORDER=Object.keys(DISHES);
-DISH_ORDER.forEach(id=>{const d=DISHES[id];d.id=id;d.req=[...new Set(d.comps.concat(d.fin?[d.fin]:[]).flatMap(c=>c.steps.map(s=>s.st)).filter(t=>ST[t].base===0))]});
+const DISH_ORDER=Object.keys(DISHES).filter(i=>!DISHES[i].hid);
+/* taco types are not on any menu: they only turn up as orders when Street Taco is the sole item on a menu */
+const HID=Object.keys(DISHES).filter(i=>DISHES[i].hid);
+Object.keys(DISHES).forEach(id=>{const d=DISHES[id];d.id=id;d.req=[...new Set(d.comps.concat(d.fin?[d.fin]:[]).flatMap(c=>c.steps.map(s=>s.st)).filter(t=>ST[t].base===0))]});
 /* ----- one-dish menus: every ticket is a little different (extras added, usual parts left off) ----- */
 const XT={
   cheese:{e:'🧀',make:()=>C('Cheese','🧀',[chop(2)]),price:4},
@@ -922,7 +935,7 @@ const dxIds=()=>Object.keys(save.dx||{}).filter(id=>DISHES[id]).sort();
 const ownedDishes=()=>DISH_ORDER.filter(i=>save.dishes[i]).concat(dxIds());
 const allDishIds=()=>DISH_ORDER.concat(dxIds());
 /* A daily dish that resembles a regular dish is shown under it as a variation (matched on its name) */
-const FAM_RE=[['taco',/\btacos?\b/],['pasta',/\b(pasta|spaghetti|alfredo|carbonara|ravioli|penne|linguine|fettuccine)\b/],['pizza',/\bpizza\b/],['soup',/\b(soup|bisque|chowder)\b/],['eggs',/\b(eggs?|omelet|omelette|frittata|benedict)\b/],['burger',/\bburgers?\b/],['sushi',/\b(sushi|maki|sashimi|nigiri)\b/],['salad',/\bsalad\b/],['smoothie',/\bsmoothie\b/],['sundae',/\b(sundae|ice cream)\b/],['roast',/\b(roast|roasted|rotisserie) chicken\b/],['steak',/\bsteak\b/],['fish',/\bfish (and|&) chips\b/],['bao',/\bbao\b/]];
+const FAM_RE=[['friedchicken',/\bfried chicken\b/],['fingers',/\bchicken (fingers|tenders|strips|nuggets)\b/],['ramen',/\bramen\b/],['brisket',/\bbrisket\b/],['sandwich',/\b(sandwich|reuben|blt|panini)\b/],['taco',/\btacos?\b/],['pasta',/\b(pasta|spaghetti|alfredo|carbonara|ravioli|penne|linguine|fettuccine)\b/],['pizza',/\bpizza\b/],['soup',/\b(soup|bisque|chowder)\b/],['eggs',/\b(eggs?|omelet|omelette|frittata|benedict)\b/],['burger',/\bburgers?\b/],['sushi',/\b(sushi|maki|sashimi|nigiri)\b/],['salad',/\bsalad\b/],['smoothie',/\bsmoothie\b/],['sundae',/\b(sundae|ice cream)\b/],['roast',/\b(roast|roasted|rotisserie) chicken\b/],['steak',/\bsteak\b/],['fish',/\bfish (and|&) chips\b/],['bao',/\bbao\b/]];
 const dxParent=d=>{
   if(d._par!==undefined)return d._par;
   const n=(d.name||'').toLowerCase();let p=null;
@@ -1257,7 +1270,12 @@ function retireHours(){
   delete save.lv.hours;save.money=(save.money||0)+refund;return refund;
 }
 /* dishes that cost nothing are always owned, so adding a free dish reaches existing players */
-function freeDishes(){if(!save.dishes)save.dishes={};Object.keys(DISHES).forEach(i=>{if(DISHES[i].unlock===0)save.dishes[i]=1})}
+function freeDishes(){if(!save.dishes)save.dishes={};
+  /* taco types used to be bought separately: refund them, they are now order variations of Street Taco */
+  let rf=0;HID.forEach(i=>{if(save.dishes[i]){rf+=DISHES[i].unlock;delete save.dishes[i]}});
+  if(rf){save.money=(save.money||0)+rf;setTimeout(()=>{try{toast(`Taco types are now variations of Street Taco. Refunded $${rf}`,'good')}catch(e){}persist()},1500)}
+  const hs=new Set(HID);if(Array.isArray(save.menu))save.menu=save.menu.filter(i=>!hs.has(i));
+  if(save.rest&&Array.isArray(save.rest.list))save.rest.list.forEach(r=>{if(Array.isArray(r.menu))r.menu=r.menu.filter(i=>!hs.has(i))});DISH_ORDER.forEach(i=>{if(DISHES[i].unlock===0)save.dishes[i]=1})}
 freeDishes();
 {const r=retireHours();if(r)setTimeout(()=>{try{toast(`Extended Hours was removed. Refunded $${r}`,'good')}catch(e){}persist()},1500)}
 let viewing=null; /* set while looking at another chef's venues: `save` is swapped, so nothing may be stored or synced */
@@ -1851,7 +1869,7 @@ function openKCam(id){
   function rr(x,y,w,h,r,f,s){ctx.beginPath();ctx.roundRect(x,y,Math.max(0,w),Math.max(0,h),r);if(f){ctx.fillStyle=f;ctx.fill()}if(s){ctx.strokeStyle=INK;ctx.lineWidth=1.3;ctx.stroke()}}
   function ell(x,y,rx,ry,f,s,rot){ctx.beginPath();ctx.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),rot||0,0,7);if(f){ctx.fillStyle=f;ctx.fill()}if(s){ctx.strokeStyle=INK;ctx.lineWidth=1.2;ctx.stroke()}}
   /* what the cook is making decides how the hands and props move */
-  const DSTYLE={taco:'taco',tacoveg:'taco',tacocarne:'taco',tacofish:'taco',tacopastor:'taco',sushi:'sushi',pizza:'pizza',burger:'stack',salad:'salad',bao:'dumpling',xlb:'dumpling',dimsum:'dumpling',lotus:'dumpling',wellington:'dumpling',soup:'pot',pasta:'pot',paella:'pan',eggs:'pan',roast:'pan',steak:'pan',fish:'pan',tempura:'pan',steamfish:'pan'};
+  const DSTYLE={ramen:'pot',sandwich:'stack',fingers:'pan',friedchicken:'pan',brisket:'pan',taco:'taco',tacoveg:'taco',tacocarne:'taco',tacofish:'taco',tacopastor:'taco',sushi:'sushi',pizza:'pizza',burger:'stack',salad:'salad',bao:'dumpling',xlb:'dumpling',dimsum:'dumpling',lotus:'dumpling',wellington:'dumpling',soup:'pot',pasta:'pot',paella:'pan',eggs:'pan',roast:'pan',steak:'pan',fish:'pan',tempura:'pan',steamfish:'pan'};
   const styleOf=id=>DSTYLE[id]||'veg';
   const VEG={sushi:['#ff8a65'],soup:['#f08a2d','#f6b865'],pasta:['#e5473b','#f08a8a'],paella:['#e5473b','#7ab648'],eggs:['#7ab648','#a5d36b'],roast:['#f08a2d','#f6b865'],steak:['#7ab648','#a5d36b'],fish:['#f2c84b','#fbe38a'],tempura:['#f08a2d','#f6b865'],steamfish:['#7ab648','#a5d36b']};
   /* ---------- recipe-accurate plan and permanent stations ---------- */
@@ -2978,7 +2996,7 @@ const ACT={
   knead:['knead','🫓',''],assemble:['knead','🍕',''],layer:['knead','🥘',''],glaze:['whisk','🍯',''],toss:['whisk','🥗',''],sift:['whisk','🌾',''],poach:['stir','🥚',''],toast:['flip','🫓',''],stack:['knead','🥞',''],rest:['lift','⏲️',''],roll:['knead','🫓',''],mash:['knead','🥔',''],mince:['chop','🧄','🔪'],
   scramble:['stir','🍳','🥄'],boil:['stir','🍲','🥄'],simmer:['stir','🍲','🥄'],stir:['stir','🍲','🥄'],
   saute:['flip','🍳',''],sear:['flip','🥩',''],fry:['flip','🍟',''],grill:['flip','🥩',''],flip:['flip','🍳',''],shake:['flip','🍟',''],
-  bake:['lift','♨️',''],roast:['lift','🍗',''],rotate:['lift','🔄',''],steam:['lift','🥟',''],vent:['lift','💨','']
+  bake:['lift','♨️',''],smoke:['lift','💨',''],roast:['lift','🍗',''],rotate:['lift','🔄',''],steam:['lift','🥟',''],vent:['lift','💨','']
 };
 function decor(cfg,tall){
   let d='';
@@ -3279,7 +3297,7 @@ function spawnOrder(dish){
   let id=pick(pool);if(pool.length>1&&id===G.lastDish)id=pick(pool);
   /* a menu with a single dish also serves its variations (owned taco types, daily dishes) */
   if(!dish&&mk.length===1&&!DISHES[id].par){
-    const kids=ownedDishes().filter(i=>i!==id&&parOf(i)===id&&DISHES[i].req.every(t=>stCount(t)>0));
+    const kids=HID.concat(ownedDishes()).filter(i=>i!==id&&parOf(i)===id&&DISHES[i].req.every(t=>stCount(t)>0));
     if(kids.length)id=pick([id].concat(kids));
   }
   G.lastDish=id;
@@ -3445,7 +3463,7 @@ function awaiting(){
 }
 const KNOWN=new Set(['take','bin']);
 DAILY.forEach(d=>{KNOWN.add(d.asm);d.comps.concat(d.fin?[d.fin]:[]).forEach(c=>c.steps.forEach(s=>{if(s.cmd)KNOWN.add(s.cmd);if(s.tend)KNOWN.add(s.tend.cmd)}))});
-DISH_ORDER.forEach(id=>{const d=DISHES[id];KNOWN.add(d.asm);d.comps.concat(d.fin?[d.fin]:[]).forEach(c=>c.steps.forEach(s=>{if(s.cmd)KNOWN.add(s.cmd);if(s.tend)KNOWN.add(s.tend.cmd)}))});
+Object.keys(DISHES).forEach(id=>{const d=DISHES[id];KNOWN.add(d.asm);d.comps.concat(d.fin?[d.fin]:[]).forEach(c=>c.steps.forEach(s=>{if(s.cmd)KNOWN.add(s.cmd);if(s.tend)KNOWN.add(s.tend.cmd)}))});
 function handleTyped(enter){
   if(!G||G.paused||G.over)return;
   const v=inp.value.trim().toLowerCase();
