@@ -160,3 +160,6 @@ Up to 5 plots (`LAND_MAX`, 40 restaurants) sit on an island drawn by `islandMap`
 
 ## Plot ground
 Inside a plot the whole ground is painted with the same landscape as that plot's region on the island map (city blocks, beach sand and palms, fields, dunes, snow and pines). Each restaurant's lot is painted per environment (paving, boardwalk, dirt, sand, rock path) and the per-restaurant scenic backdrops are gone.
+
+## Desserts
+Nine new dessert dishes (donuts, brownies, cupcakes, cookies, churros, cheesecake, crepes, tiramisu, creme brulee). Daily-challenge dishes with matching names are grouped under them as variations. Toasts now show above modals.
