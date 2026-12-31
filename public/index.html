@@ -403,7 +403,7 @@ body.dragging{overscroll-behavior:none}
 .mbtns .mb{font-size:16px;padding:12px 6px}
 
 /* ---------- overlays ---------- */
-#toasts{position:absolute;left:0;right:0;top:calc(56px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:20}
+#toasts{position:absolute;left:0;right:0;top:calc(56px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:60}
 .toast{background:#000c;color:#fff;padding:6px 14px;border-radius:20px;font-weight:600;font-size:14px;animation:toast 1.9s forwards;max-width:92%;text-align:center}
 .toast.good{background:#1f7a45e6}.toast.bad{background:#a82d2de6}.toast.gold{background:#a07a10ee}
 #modal{position:absolute;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:18px;z-index:30}
@@ -818,6 +818,26 @@ const DISHES={
   sundae:{name:'Ice Cream Sundae',e:'🍨',price:24,patience:70,asm:'serve',tier:1,unlock:60,flav:'sundae',
     comps:[C('Vanilla ice cream','🍦',[prep('churn',3)]),C('Berries','🍓',[chop(3)])],
     fin:C('Scoop & top','🍨',[prep('scoop',2)])},
+  donuts:{name:'Glazed Donuts',e:'🍩',price:34,patience:80,asm:'serve',tier:2,unlock:80,
+    comps:[C('Dough','🫓',[prep('knead',3),prep('roll')]),C('Donuts','🍩',[cook('fryer','fry',7,5,'flip')]),C('Glaze','🍯',[prep('whisk',2),prep('glaze')])]},
+  brownie:{name:'Fudge Brownie',e:'🍫',price:30,patience:78,asm:'serve',tier:2,unlock:75,
+    comps:[C('Batter','🥣',[prep('whisk',3)]),C('Brownies','🍫',[cook('oven','bake',9,6,'rotate')]),C('Ice cream','🍨',[prep('scoop',2)])]},
+  cupcake:{name:'Vanilla Cupcakes',e:'🧁',price:38,patience:82,asm:'serve',tier:2,unlock:110,
+    comps:[C('Batter','🥣',[prep('whisk',2),prep('sift')]),C('Cupcakes','🧁',[cook('oven','bake',8,6)]),C('Frosting','🍥',[prep('whisk',3)])]},
+  cookies:{name:'Chocolate Chip Cookies',e:'🍪',price:28,patience:72,asm:'plate',tier:1,unlock:50,
+    comps:[C('Dough','🫓',[prep('whisk',2),prep('knead')]),C('Chocolate chips','🍫',[chop(3)]),C('Bake','🍪',[cook('oven','bake',7,6,'rotate')])]},
+  churros:{name:'Cinnamon Churros',e:'🥖',price:36,patience:80,asm:'plate',tier:2,unlock:95,
+    comps:[C('Dough','🫓',[prep('whisk',2),prep('roll',2)]),C('Churros','🥖',[cook('fryer','fry',7,5,'shake')]),C('Chocolate dip','🍫',[prep('whisk',2)])]},
+  cheesecake:{name:'Strawberry Cheesecake',e:'🍰',price:58,patience:100,asm:'slice',tier:3,unlock:270,
+    comps:[C('Crust','🍪',[prep('mash',2),prep('layer')]),C('Filling','🧀',[prep('whisk',3)]),C('Strawberries','🍓',[chop(4)])],
+    fin:C('Bake & chill','🍰',[prep('assemble'),cook('oven','bake',12,6),prep('rest')])},
+  crepes:{name:'Berry Crepes',e:'🫓',price:44,patience:90,asm:'serve',tier:3,unlock:180,
+    comps:[C('Batter','🥣',[prep('whisk',3)]),C('Crepes','🫓',[cook('stove','toast',6,4,'flip')]),C('Berries','🍓',[chop(3)]),C('Cream','🥛',[prep('whisk',2)])]},
+  tiramisu:{name:'Tiramisu',e:'☕',price:62,patience:105,asm:'slice',tier:4,unlock:330,
+    comps:[C('Mascarpone cream','🥛',[prep('whisk',3)]),C('Espresso','☕',[cook('pot','simmer',6,5,'stir')]),C('Ladyfingers','🍪',[prep('layer',2)])],
+    fin:C('Layer & chill','🍰',[prep('assemble',2),prep('rest')])},
+  cremebrulee:{name:'Creme Brulee',e:'🍮',price:70,patience:110,asm:'serve',tier:4,unlock:400,
+    comps:[C('Custard','🥚',[prep('whisk',3),cook('stove','simmer',7,6,'stir')]),C('Bake','🍮',[cook('oven','bake',11,5)]),C('Sugar crust','🍬',[prep('sift'),cook('oven','roast',5,3)])]},
   burger:{name:'Cheeseburger',e:'🍔',price:30,patience:85,asm:'stack',tier:2,unlock:70,
     comps:[C('Patty','🥩',[prep('season'),cook('stove','sear',8,5,'flip')]),C('Bun','🍞',[chop(2)]),C('Lettuce','🥬',[chop(2)]),C('Tomato','🍅',[chop(3)])]},
   taco:{name:'Street Taco',e:'🌮',price:26,patience:72,asm:'plate',tier:1,unlock:0,
@@ -942,7 +962,7 @@ const dxIds=()=>Object.keys(save.dx||{}).filter(id=>DISHES[id]).sort();
 const ownedDishes=()=>DISH_ORDER.filter(i=>save.dishes[i]).concat(dxIds());
 const allDishIds=()=>DISH_ORDER.concat(dxIds());
 /* A daily dish that resembles a regular dish is shown under it as a variation (matched on its name) */
-const FAM_RE=[['friedchicken',/\bfried chicken\b/],['fingers',/\bchicken (fingers|tenders|strips|nuggets)\b/],['ramen',/\bramen\b/],['brisket',/\bbrisket\b/],['sandwich',/\b(sandwich|reuben|blt|panini)\b/],['taco',/\btacos?\b/],['pasta',/\b(pasta|spaghetti|alfredo|carbonara|ravioli|penne|linguine|fettuccine)\b/],['pizza',/\bpizza\b/],['soup',/\b(soup|bisque|chowder)\b/],['eggs',/\b(eggs?|omelet|omelette|frittata|benedict)\b/],['burger',/\bburgers?\b/],['sushi',/\b(sushi|maki|sashimi|nigiri)\b/],['salad',/\bsalad\b/],['smoothie',/\bsmoothie\b/],['sundae',/\b(sundae|ice cream)\b/],['roast',/\b(roast|roasted|rotisserie) chicken\b/],['steak',/\bsteak\b/],['fish',/\bfish (and|&) chips\b/],['bao',/\bbao\b/]];
+const FAM_RE=[['friedchicken',/\bfried chicken\b/],['fingers',/\bchicken (fingers|tenders|strips|nuggets)\b/],['ramen',/\bramen\b/],['brisket',/\bbrisket\b/],['sandwich',/\b(sandwich|reuben|blt|panini)\b/],['taco',/\btacos?\b/],['pasta',/\b(pasta|spaghetti|alfredo|carbonara|ravioli|penne|linguine|fettuccine)\b/],['pizza',/\bpizza\b/],['soup',/\b(soup|bisque|chowder)\b/],['eggs',/\b(eggs?|omelet|omelette|frittata|benedict)\b/],['burger',/\bburgers?\b/],['sushi',/\b(sushi|maki|sashimi|nigiri)\b/],['salad',/\bsalad\b/],['smoothie',/\bsmoothie\b/],['sundae',/\b(sundae|ice cream|gelato|parfait)\b/],['donuts',/\b(donuts?|doughnuts?|beignets?)\b/],['brownie',/\b(brownies?|blondies?)\b/],['cupcake',/\b(cupcakes?|muffins?)\b/],['cookies',/\b(cookies?|biscotti)\b/],['churros',/\b(churros?)\b/],['cheesecake',/\bcheesecake\b/],['crepes',/\b(crepes?|waffles?)\b/],['tiramisu',/\btiramisu\b/],['cremebrulee',/\b(creme brulee|crème brûlée|flan|custard)\b/],['roast',/\b(roast|roasted|rotisserie) chicken\b/],['steak',/\bsteak\b/],['fish',/\bfish (and|&) chips\b/],['bao',/\bbao\b/]];
 const dxParent=d=>{
   if(d._par!==undefined)return d._par;
   const n=(d.name||'').toLowerCase();let p=null;
@@ -1911,7 +1931,7 @@ function openKCam(id){
   function rr(x,y,w,h,r,f,s){ctx.beginPath();ctx.roundRect(x,y,Math.max(0,w),Math.max(0,h),r);if(f){ctx.fillStyle=f;ctx.fill()}if(s){ctx.strokeStyle=INK;ctx.lineWidth=1.3;ctx.stroke()}}
   function ell(x,y,rx,ry,f,s,rot){ctx.beginPath();ctx.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),rot||0,0,7);if(f){ctx.fillStyle=f;ctx.fill()}if(s){ctx.strokeStyle=INK;ctx.lineWidth=1.2;ctx.stroke()}}
   /* what the cook is making decides how the hands and props move */
-  const DSTYLE={ramen:'pot',sandwich:'stack',fingers:'pan',friedchicken:'pan',brisket:'pan',taco:'taco',tacoveg:'taco',tacocarne:'taco',tacofish:'taco',tacopastor:'taco',sushi:'sushi',pizza:'pizza',burger:'stack',salad:'salad',bao:'dumpling',xlb:'dumpling',dimsum:'dumpling',lotus:'dumpling',wellington:'dumpling',soup:'pot',pasta:'pot',paella:'pan',eggs:'pan',roast:'pan',steak:'pan',fish:'pan',tempura:'pan',steamfish:'pan'};
+  const DSTYLE={donuts:'pan',churros:'pan',brownie:'pan',cupcake:'pan',cookies:'pan',cheesecake:'pan',crepes:'pan',tiramisu:'pan',cremebrulee:'pan',ramen:'pot',sandwich:'stack',fingers:'pan',friedchicken:'pan',brisket:'pan',taco:'taco',tacoveg:'taco',tacocarne:'taco',tacofish:'taco',tacopastor:'taco',sushi:'sushi',pizza:'pizza',burger:'stack',salad:'salad',bao:'dumpling',xlb:'dumpling',dimsum:'dumpling',lotus:'dumpling',wellington:'dumpling',soup:'pot',pasta:'pot',paella:'pan',eggs:'pan',roast:'pan',steak:'pan',fish:'pan',tempura:'pan',steamfish:'pan'};
   const styleOf=id=>DSTYLE[id]||'veg';
   const VEG={sushi:['#ff8a65'],soup:['#f08a2d','#f6b865'],pasta:['#e5473b','#f08a8a'],paella:['#e5473b','#7ab648'],eggs:['#7ab648','#a5d36b'],roast:['#f08a2d','#f6b865'],steak:['#7ab648','#a5d36b'],fish:['#f2c84b','#fbe38a'],tempura:['#f08a2d','#f6b865'],steamfish:['#7ab648','#a5d36b']};
   /* ---------- recipe-accurate plan and permanent stations ---------- */
