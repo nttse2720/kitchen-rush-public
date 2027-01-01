@@ -976,12 +976,13 @@ const parOf=id=>{const d=DISHES[id];return d.par||(d.dx?dxParent(d):null)};
 /* menu sections: appetizers, entrees, sides, desserts. Variations follow their parent dish. */
 const MSEC=[['app','🥗 Appetizers'],['ent','🍽️ Entrees'],['side','🍟 Sides'],['des','🍰 Desserts']];
 const MCAT={salad:'app',soup:'app',bao:'app',xlb:'app',dimsum:'app',tempura:'app',fries:'side',lotus:'ent',smoothie:'des',sundae:'des',donuts:'des',brownie:'des',cupcake:'des',cookies:'des',churros:'des',cheesecake:'des',crepes:'des',tiramisu:'des',cremebrulee:'des'};
+const MSING={app:'Appetizer',ent:'Entree',side:'Side',des:'Dessert'};
 const catOf=id=>{
-  if(MCAT[id])return MCAT[id];const d=DISHES[id]||{},p=parOf(id);if(p&&p!==id&&MCAT[p])return MCAT[p];
-  const n=(d.name||'').toLowerCase();
-  if(/\b(pie|cake|tart|pudding|cookie|brownie|ice cream|gelato|sorbet|mousse|donut|doughnut|churro|crepe|waffle|cobbler|crumble|custard|flan|parfait|sundae|truffle|macaron|baklava|cannoli|tiramisu|sweet|dessert|pancake|smoothie)s?\b/.test(n)&&!/\b(pot|shepherd|meat|chicken|beef|pork|savory|steak)\b/.test(n))return'des';
+  if(MCAT[id])return MCAT[id];const d=DISHES[id]||{},p=parOf(id);if(p&&p!==id&&DISHES[p])return catOf(p);
+  const n=(d.name||'').toLowerCase().split(/ with | \(/)[0];
+  if(/\b(pie|cake|tart|pudding|cookie|brownie|ice cream|gelato|sorbet|mousse|donut|doughnut|churro|crepe|waffle|cobbler|crumble|custard|flan|parfait|sundae|truffle|macaron|baklava|cannoli|tiramisu|sweet|dessert|smoothie)s?\b/.test(n)&&!/\b(pot|shepherd|meat|chicken|beef|pork|savory|steak)\b/.test(n))return'des';
   if(/\b(salad|soup|bisque|chowder|dumplings?|spring rolls?|wings|bruschetta|nachos|skewers?|carpaccio|tartare|samosas?|gyoza|dip|appetizer|starter)\b/.test(n))return'app';
-  if(/\b(fries|slaw|cornbread|garlic bread|mashed potatoes|onion rings|side)\b/.test(n)&&!/\b(fried rice|bowl)\b/.test(n))return'side';
+  if(/\b(fries|slaw|cornbread|garlic bread|mashed potatoes|onion rings|side)\b/.test(n)&&!/( & | and |\bchili\b|\bstew\b|\bdinner\b|\bplatter\b)/.test(n))return'side';
   return'ent';
 };
 let menuSec='app',pickSec='app';
@@ -2864,7 +2865,7 @@ function restVisit(focusId,plotArg){
   window.addEventListener('resize',function rs(){if(!visitEl){window.removeEventListener('resize',rs);return}build()});
 }
 function tabMenu(){
-  const head=save.lv.planner?`<div class="item"><div class="ie">📋</div><div class="im"><b>Your menu: ${activeMenu().length} dish${activeMenu().length===1?'':'es'}</b><small>Tap On/Off to choose what customers order (keep at least 1; with a single dish every ticket gets different extras). Compare profits in Stats.</small></div></div>`:menuUnlocked()?`<div class="item"><div class="ie">📋</div><div class="im"><b>Every dish is unlocked!</b><small>Buy the Menu Planner in the Shop to choose your own menu.</small></div></div>`:'';
+  const head=save.lv.planner?`<div class="item"><div class="ie">📋</div><div class="im"><b>Your menu: ${activeMenu().length} dish${activeMenu().length===1?'':'es'}</b><small>${activeMenu().map(i=>`${esc(DISHES[i].name)} (${MSING[catOf(i)]})`).join(', ')}</small><small>Tap On/Off to choose what customers order (keep at least 1; with a single dish every ticket gets different extras). Compare profits in Stats.</small></div></div>`:menuUnlocked()?`<div class="item"><div class="ie">📋</div><div class="im"><b>Every dish is unlocked!</b><small>Buy the Menu Planner in the Shop to choose your own menu.</small></div></div>`:'';
   return head+sectioned(allDishIds(),list=>list.map(id=>{
     const d=DISHES[id],par=parOf(id),own=d.dx?true:save.dishes[id],missing=d.req.filter(t=>!stCount(t));
     let btn;
