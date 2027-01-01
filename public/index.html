@@ -2413,7 +2413,26 @@ function endView(){
 /* =========================================================
    Island map: one island, split into land plots. Each plot is painted as its own landscape.
    ========================================================= */
-const ISL_W=360,ISL_H=520,ISL_P=[[155,108],[228,190],[128,272],[236,352],[165,440]];
+const ISL_W=360,ISL_H=520,ISL_P=[[140,96],[206,190],[130,275],[226,350],[170,438]];
+const ISL_COAST_LL=[[79.95,9.80],[80.25,9.82],[80.55,9.5],[80.82,9.27],[81.0,8.95],[81.22,8.55],[81.42,8.15],[81.68,7.72],[81.82,7.35],[81.83,6.88],[81.68,6.55],[81.4,6.3],[81.12,6.12],[80.83,6.0],[80.56,5.93],[80.22,6.03],[80.0,6.42],[79.86,6.93],[79.83,7.2],[79.8,7.58],[79.85,8.03],[79.74,8.22],[79.86,8.55],[79.9,8.9],[79.76,9.1],[79.86,9.4],[79.92,9.62]];
+/* the coastline follows the outline of a real island (Sri Lanka), smoothed and roughened a little */
+let ISL_CP=null;
+function islCoastPts(){if(ISL_CP)return ISL_CP;return ISL_CP=islCoastBuild()}
+function islCoastPath(c){islCoastPts().forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath()}
+function islCoastBuild(){
+  const P=ISL_COAST_LL.map(([lo,la])=>[180+(lo-80.8)*133,268-(la-7.875)*116]),n=P.length,out=[];
+  let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+  for(let i=0;i<n;i++){
+    const p0=P[(i+n-1)%n],p1=P[i],p2=P[(i+1)%n],p3=P[(i+2)%n],len=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]),m=Math.max(3,Math.round(len/7));
+    for(let k=0;k<m;k++){
+      const t=k/m,t2=t*t,t3=t2*t,f=(a,b,c,d)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);
+      let x=f(p0[0],p1[0],p2[0],p3[0]),y=f(p0[1],p1[1],p2[1],p3[1]);
+      const w=(k?1:0);x+=(rnd()-.5)*5*w;y+=(rnd()-.5)*5*w;out.push([x,y]);
+    }
+  }
+  return out;
+}
+
 const IS=1,IGW=ISL_W/IS,IGH=ISL_H/IS;
 const ISL_HOUSE=['#e8836b','#6fb3e0','#f2c14e','#8bc66a','#b58cff','#ff9ec0','#5ec9c0','#f09a52'];
 let ISL_R=null;
@@ -2423,8 +2442,9 @@ function islRegions(){
   const hn=(i,j)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)>>>0;h=Math.imul(h^(h>>>13),1274126177)>>>0;return((h^(h>>>16))>>>0)/4294967295};
   const sm=t=>t*t*(3-2*t);
   const noise=(x,y)=>{const gx=x/26,gy=y/26,i=Math.floor(gx),j=Math.floor(gy),fx=sm(gx-i),fy=sm(gy-j);return(hn(i,j)*(1-fx)+hn(i+1,j)*fx)*(1-fy)+(hn(i,j+1)*(1-fx)+hn(i+1,j+1)*fx)*fy};
+  const lm=document.createElement('canvas');lm.width=IGW;lm.height=IGH;const lc=lm.getContext('2d');lc.scale(1/IS,1/IS);lc.beginPath();islCoastPath(lc);lc.fillStyle='#000';lc.fill();const ld=lc.getImageData(0,0,IGW,IGH).data;
   for(let gy=0;gy<IGH;gy++)for(let gx=0;gx<IGW;gx++){
-    const x=(gx+.5)*IS,y=(gy+.5)*IS,ex=(x-180)/158,ey=(y-270)/242;if(ex*ex+ey*ey>1)continue;
+    const x=(gx+.5)*IS,y=(gy+.5)*IS;if(ld[(gy*IGW+gx)*4+3]<128)continue;
     let best=0,bd=1e9;ISL_P.forEach(([px,py],p)=>{const d=Math.hypot(x-px,y-py)+(noise(x+p*53,y+p*29)-.5)*46;if(d<bd){bd=d;best=p}});
     reg[gy*IGW+gx]=best;
   }
@@ -2508,10 +2528,12 @@ function islandMap(cv,o){
     c.strokeStyle='rgba(255,255,255,.22)';c.lineWidth=1.4;for(let r=0;r<16;r++){c.beginPath();for(let i=0;i<=24;i++){const xx=ISL_W*i/24,yy=20+r*33+Math.sin(i*.7+t*1.3+r*1.7)*3;i?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.stroke()}
     c.font='20px system-ui';c.fillText('⛵',((t*9)%(ISL_W+60))-30,30+Math.sin(t*2)*2);c.fillText('🐋',ISL_W-26,ISL_H*.55+Math.sin(t*1.2)*3);c.fillText('🛥️',ISL_W-((t*6+120)%(ISL_W+60))+30,ISL_H-26);c.fillText('🐬',24,ISL_H*.3+Math.sin(t*3)*5);
     /* shore */
-    c.fillStyle='rgba(0,0,0,.14)';c.beginPath();c.ellipse(182,276,176,262,0,0,7);c.fill();
-    c.fillStyle='#f1dfa4';c.beginPath();c.ellipse(180,270,172,256,0,0,7);c.fill();
-    c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2;c.beginPath();c.ellipse(180,270,172+Math.sin(t*1.5)*1.5,256+Math.sin(t*1.5)*1.5,0,0,7);c.stroke();
-    c.fillStyle='#8cc66a';c.beginPath();c.ellipse(180,270,158,242,0,0,7);c.fill();
+    c.lineJoin='round';
+    c.save();c.translate(3,5);c.beginPath();islCoastPath(c);c.fillStyle='rgba(0,0,0,.14)';c.fill();c.lineWidth=28;c.strokeStyle='rgba(0,0,0,.14)';c.stroke();c.restore();
+    c.beginPath();islCoastPath(c);
+    c.lineWidth=33+Math.sin(t*1.5)*1.6;c.strokeStyle='rgba(255,255,255,.55)';c.stroke();
+    c.lineWidth=28;c.strokeStyle='#f1dfa4';c.stroke();
+    c.fillStyle='#8cc66a';c.fill();
     const own=landOf(),rs=restList();
     /* the land itself, region by region */
     for(let p=0;p<LAND_MAX;p++){

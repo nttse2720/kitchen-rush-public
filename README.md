@@ -166,3 +166,6 @@ Nine new dessert dishes (donuts, brownies, cupcakes, cookies, churros, cheesecak
 
 ## Menu sections
 The Menu tab and the restaurant menu picker group dishes into Appetizers, Entrees, Sides and Desserts. Variations sit under their parent; unmapped daily dishes are sorted by name.
+
+## Island outline
+The island coastline follows the outline of a real island (Sri Lanka), smoothed and roughened. Plots are carved out of that shape.
