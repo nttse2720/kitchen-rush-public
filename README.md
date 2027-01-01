@@ -163,3 +163,6 @@ Inside a plot the whole ground is painted with the same landscape as that plot's
 
 ## Desserts
 Nine new dessert dishes (donuts, brownies, cupcakes, cookies, churros, cheesecake, crepes, tiramisu, creme brulee). Daily-challenge dishes with matching names are grouped under them as variations. Toasts now show above modals.
+
+## Menu sections
+The Menu tab and the restaurant menu picker group dishes into Appetizers, Entrees, Sides and Desserts. Variations sit under their parent; unmapped daily dishes are sorted by name.
