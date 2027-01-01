@@ -975,7 +975,7 @@ const parOf=id=>{const d=DISHES[id];return d.par||(d.dx?dxParent(d):null)};
 /* ids in display order: each regular dish followed by its variations */
 /* menu sections: appetizers, entrees, sides, desserts. Variations follow their parent dish. */
 const MSEC=[['app','🥗 Appetizers'],['ent','🍽️ Entrees'],['side','🍟 Sides'],['des','🍰 Desserts']];
-const MCAT={salad:'app',soup:'app',bao:'app',xlb:'app',dimsum:'app',tempura:'app',fries:'side',lotus:'ent',smoothie:'des',sundae:'des',donuts:'des',brownie:'des',cupcake:'des',cookies:'des',churros:'des',cheesecake:'des',crepes:'des',tiramisu:'des',cremebrulee:'des'};
+const MCAT={salad:'app',soup:'app',bao:'app',xlb:'app',dimsum:'app',tempura:'app',fries:'side',lotus:'ent',pizza:'ent',smoothie:'des',sundae:'des',donuts:'des',brownie:'des',cupcake:'des',cookies:'des',churros:'des',cheesecake:'des',crepes:'des',tiramisu:'des',cremebrulee:'des'};
 const MSING={app:'Appetizer',ent:'Entree',side:'Side',des:'Dessert'};
 const catOf=id=>{
   if(MCAT[id])return MCAT[id];const d=DISHES[id]||{},p=parOf(id);if(p&&p!==id&&DISHES[p])return catOf(p);
