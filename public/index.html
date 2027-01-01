@@ -838,6 +838,8 @@ const DISHES={
     fin:C('Layer & chill','🍰',[prep('assemble',2),prep('rest')])},
   cremebrulee:{name:'Creme Brulee',e:'🍮',price:70,patience:110,asm:'serve',tier:4,unlock:400,
     comps:[C('Custard','🥚',[prep('whisk',3),cook('stove','simmer',7,6,'stir')]),C('Bake','🍮',[cook('oven','bake',11,5)]),C('Sugar crust','🍬',[prep('sift'),cook('oven','roast',5,3)])]},
+  fries:{name:'French Fries',e:'🍟',price:22,patience:66,asm:'serve',tier:1,unlock:45,
+    comps:[C('Potatoes','🥔',[chop(4)]),C('Fries','🍟',[cook('fryer','fry',7,5,'shake')]),C('Salt & sauce','🧂',[prep('season'),prep('whisk')])]},
   burger:{name:'Cheeseburger',e:'🍔',price:30,patience:85,asm:'stack',tier:2,unlock:70,
     comps:[C('Patty','🥩',[prep('season'),cook('stove','sear',8,5,'flip')]),C('Bun','🍞',[chop(2)]),C('Lettuce','🥬',[chop(2)]),C('Tomato','🍅',[chop(3)])]},
   taco:{name:'Street Taco',e:'🌮',price:26,patience:72,asm:'plate',tier:1,unlock:0,
@@ -1931,7 +1933,7 @@ function openKCam(id){
   function rr(x,y,w,h,r,f,s){ctx.beginPath();ctx.roundRect(x,y,Math.max(0,w),Math.max(0,h),r);if(f){ctx.fillStyle=f;ctx.fill()}if(s){ctx.strokeStyle=INK;ctx.lineWidth=1.3;ctx.stroke()}}
   function ell(x,y,rx,ry,f,s,rot){ctx.beginPath();ctx.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),rot||0,0,7);if(f){ctx.fillStyle=f;ctx.fill()}if(s){ctx.strokeStyle=INK;ctx.lineWidth=1.2;ctx.stroke()}}
   /* what the cook is making decides how the hands and props move */
-  const DSTYLE={donuts:'pan',churros:'pan',brownie:'pan',cupcake:'pan',cookies:'pan',cheesecake:'pan',crepes:'pan',tiramisu:'pan',cremebrulee:'pan',ramen:'pot',sandwich:'stack',fingers:'pan',friedchicken:'pan',brisket:'pan',taco:'taco',tacoveg:'taco',tacocarne:'taco',tacofish:'taco',tacopastor:'taco',sushi:'sushi',pizza:'pizza',burger:'stack',salad:'salad',bao:'dumpling',xlb:'dumpling',dimsum:'dumpling',lotus:'dumpling',wellington:'dumpling',soup:'pot',pasta:'pot',paella:'pan',eggs:'pan',roast:'pan',steak:'pan',fish:'pan',tempura:'pan',steamfish:'pan'};
+  const DSTYLE={fries:'pan',donuts:'pan',churros:'pan',brownie:'pan',cupcake:'pan',cookies:'pan',cheesecake:'pan',crepes:'pan',tiramisu:'pan',cremebrulee:'pan',ramen:'pot',sandwich:'stack',fingers:'pan',friedchicken:'pan',brisket:'pan',taco:'taco',tacoveg:'taco',tacocarne:'taco',tacofish:'taco',tacopastor:'taco',sushi:'sushi',pizza:'pizza',burger:'stack',salad:'salad',bao:'dumpling',xlb:'dumpling',dimsum:'dumpling',lotus:'dumpling',wellington:'dumpling',soup:'pot',pasta:'pot',paella:'pan',eggs:'pan',roast:'pan',steak:'pan',fish:'pan',tempura:'pan',steamfish:'pan'};
   const styleOf=id=>DSTYLE[id]||'veg';
   const VEG={sushi:['#ff8a65'],soup:['#f08a2d','#f6b865'],pasta:['#e5473b','#f08a8a'],paella:['#e5473b','#7ab648'],eggs:['#7ab648','#a5d36b'],roast:['#f08a2d','#f6b865'],steak:['#7ab648','#a5d36b'],fish:['#f2c84b','#fbe38a'],tempura:['#f08a2d','#f6b865'],steamfish:['#7ab648','#a5d36b']};
   /* ---------- recipe-accurate plan and permanent stations ---------- */
