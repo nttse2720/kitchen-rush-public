@@ -707,7 +707,7 @@ html.compact .cmdbar{padding-left:max(14px,env(safe-area-inset-left));padding-ri
 .rev{background:rgba(212,69,61,.15);border:1px solid #d4453d;border-radius:12px;padding:8px;font-size:13px}.rbtns{display:flex;gap:6px;margin-top:6px}.rbtns .buy{flex:1;min-width:0}
 .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.rgrid .buy{min-width:0;font-size:12.5px;padding:9px 6px}
 .renvs{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto}.renv{display:flex;gap:10px;align-items:center;text-align:left;padding:10px;border-radius:14px;border:3px solid #d9c299;background:#fffaf0;color:#3b2a1a;font:600 15px 'Fredoka',system-ui,sans-serif;cursor:pointer}.renv .re{font-size:30px}.renv small{display:block;font-weight:500;font-size:12px;color:#7a6446;margin-top:2px}.renv.poor{opacity:.55}.renv.on{border-color:#43b65e;background:#eaf8ec}
-.rmenu{display:grid;grid-template-columns:1fr 1fr;gap:6px}.rmenus{max-height:50vh;overflow:auto;text-align:left}.rmenus .sec{margin:8px 2px 4px;color:#b8620a}
+.rmenu{display:grid;grid-template-columns:1fr 1fr;gap:6px}.rmenus{max-height:50vh;overflow:auto;text-align:left}.msticky{overflow:visible!important;gap:4px!important;position:sticky;top:-10px;z-index:5;margin:-10px -12px 8px;padding:10px 12px 8px;background:var(--bg);box-shadow:0 4px 8px rgba(0,0,0,.3)}.rmenus .msticky{top:0;margin:0 0 8px;padding:4px 0 6px;background:#f2f4fa;box-shadow:none}.msticky .ptab{flex:1 1 0;min-width:0;padding:6px 2px;font-size:11.5px;white-space:nowrap}.msticky .ptab small{font-size:10px}.rmenus .ptab{background:#e3e6ee;color:#333}.rmenus .ptab.on{color:#3a2a08}
 .rm{display:flex;flex-direction:column;align-items:center;gap:1px;border:3px solid #d9c299;background:#fff;border-radius:12px;padding:6px;font-family:inherit;color:#3b2a1a}.rm span{font-size:22px}.rm b{font-size:12px}.rm small{font-size:11px;color:#7a5a3b}.rm.on{border-color:#43b65e;background:#e6f7ea}
 .reb{border:0;background:transparent;padding:0;cursor:pointer;line-height:1}.icos{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-height:34vh;overflow:auto}.ico{font-size:24px;padding:6px 0;border-radius:10px;border:2px solid transparent;background:#fffaf0;cursor:pointer}.ico.on{border-color:#43b65e;background:#eaf8ec}
 .ren{border:0;background:transparent;font-size:14px;padding:0 4px;opacity:.75;cursor:pointer}
@@ -984,9 +984,14 @@ const catOf=id=>{
   if(/\b(fries|slaw|cornbread|garlic bread|mashed potatoes|onion rings|side)\b/.test(n)&&!/\b(fried rice|bowl)\b/.test(n))return'side';
   return'ent';
 };
-function sectioned(ids,render){
-  const g=groupedIds(ids);
-  return MSEC.map(([k,label])=>{const l=g.filter(i=>catOf(i)===k);return l.length?`<div class="sec msec">${label} <span class="mut" style="font-weight:400;font-size:12px">· ${l.length}</span></div>`+render(l):''}).join('');
+let menuSec='app',pickSec='app';
+/* sticky tabs (one per section); only the chosen section is listed. attr is the data attribute the click handler reads */
+function sectioned(ids,render,cur,attr,rid){
+  const g=groupedIds(ids),secs=MSEC.map(([k,label])=>({k,label,l:g.filter(i=>catOf(i)===k)})).filter(x=>x.l.length);
+  if(!secs.length)return'';
+  const sel=(secs.find(x=>x.k===cur)||secs[0]);
+  const tabs=`<div class="ptabs msticky">${secs.map(x=>`<button class="ptab ${x.k===sel.k?'on':''}" ${attr==='menu'?`data-act="msec" data-id="${x.k}"`:`data-psec="${x.k}" data-rid="${rid}"`}>${x.label.split(' ')[0]} ${x.label.split(' ').slice(1).join(' ')}<small>${x.l.length}</small></button>`).join('')}</div>`;
+  return tabs+render(sel.l);
 }
 function groupedIds(ids){
   const set=new Set(ids),kids={},roots=[];
@@ -1807,10 +1812,11 @@ function openRestMenu(id){
   const r=restById(id);if(!r)return;
   const own=ownedDishes().filter(i=>DISHES[i]);
   modal(`<h2>📖 ${esc(r.name)} menu</h2><p class="mut" style="font-size:13px">Pick up to ${restSlots(r)} dishes (more with equipment upgrades). Higher-priced dishes earn more, and a bigger menu adds a variety bonus.</p>
-    <div class="rmenus">${sectioned(own,list=>`<div class="rmenu">${list.map(i=>`<button class="rm ${r.menu.includes(i)?'on':''} ${parOf(i)?'var':''}" data-rm="${i}" data-rid="${r.id}"><span>${DISHES[i].e}</span><b>${DISHES[i].name}</b><small>${parOf(i)?'↳ '+DISHES[parOf(i)].name+' · ':''}${money(DISHES[i].price)}</small></button>`).join('')}</div>`)}</div>`,
+    <div class="rmenus">${sectioned(own,list=>`<div class="rmenu">${list.map(i=>`<button class="rm ${r.menu.includes(i)?'on':''} ${parOf(i)?'var':''}" data-rm="${i}" data-rid="${r.id}"><span>${DISHES[i].e}</span><b>${DISHES[i].name}</b><small>${parOf(i)?'↳ '+DISHES[parOf(i)].name+' · ':''}${money(DISHES[i].price)}</small></button>`).join('')}</div>`,pickSec,'pick',r.id)}</div>`,
     [{t:'Done',fn:()=>renderHub(true)}]);
 }
 modalEl.addEventListener('click',e=>{
+  const t=e.target.closest('[data-psec]');if(t){pickSec=t.dataset.psec;openRestMenu(t.dataset.rid);return}
   const b=e.target.closest('[data-rm]');if(!b)return;
   const r=restById(b.dataset.rid);if(!r)return;catchUp(r,Date.now());
   const i=b.dataset.rm,at=r.menu.indexOf(i);
@@ -2871,7 +2877,7 @@ function tabMenu(){
     return`<div class="item ${own?'':'locked'} ${par?'var':''}"><div class="ie">${d.e}</div><div class="im"><b>${d.name}</b> <span class="lvl">${'★'.repeat(d.tier)}</span>
       <small>${par?`↳ Variation of ${DISHES[par].name} · `:''}${d.dx?'📅 Daily dish · ':''}Pays ${money(d.price)} · plate with “${d.asm}”${d.simplified?' · simplified for normal shifts':''}</small>
       <details><summary>Recipe</summary><ul>${d.comps.map(c=>`<li>${c.e} <b>${c.label}</b>: ${stepText(c.steps)}</li>`).join('')}${d.fin?`<li>${d.fin.e} <b>${d.fin.label}</b> (after all of the above): ${stepText(d.fin.steps)}</li>`:''}</ul></details></div>${btn}</div>`;
-  }).join(''));
+  }).join(''),menuSec,'menu');
 }
 function swatch(cat,it){
   const key=ownKey(cat,it.id),owned=it.cost===0||save.own[key],on=save.cfg[cat]===it.id,sl=!owned&&it.star&&starLv()<it.star;
@@ -2896,6 +2902,7 @@ function tabBadges(){
 hub.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const act=b.dataset.act,id=b.dataset.id;
+  if(act==='msec'){menuSec=id;renderHub(true);return}
   if(act==='tab'){tab=id;renderHub();if(id==='ranks')loadBoard();if(id==='daily'){dDay=localDay();dBoard='ontime';loadDaily()}return}
   if(act==='dstart'||act==='dday'||act==='dscope'||act==='dboard'||act==='dcmp'||act==='dfadd'||act==='dfdel'){dailyAct(act,id,b);return}
   if(act==='acct'){tab='ranks';renderHub();loadBoard();return}
