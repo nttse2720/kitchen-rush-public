@@ -4279,7 +4279,7 @@ async function loadDaily(){
     if(!r.ok)throw 0;
     /* a time played while signed out is sent as soon as the player is signed in */
     const loc=dailyLocal[dKey(dDay,late)];
-    if(r.j.signedIn&&loc&&loc.secs>=25&&!(r.j.me&&r.j.me.score<=loc.score)&&(late||dDay===localDay())){
+    if(r.j.signedIn&&loc&&loc.secs>=8&&!(r.j.me&&r.j.me.score<=loc.score)&&(late||dDay===localDay())){
       const s=await api('/api/daily',{method:'POST',body:JSON.stringify({day:dDay,tz:tzo(),recipe:loc.rec,m:loc})});
       if(s.ok){r=await api(`/api/daily?day=${dDay}&tz=${tzo()}&scope=${dScope}${late?'&board=late':''}`);if(my!==dReq)return;if(!r.ok)throw 0}
     }
