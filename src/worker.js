@@ -417,7 +417,7 @@ const BURN_PENALTY = 10, COLD_PENALTY = 8; // seconds added to the final time
 const MAX_FRIENDS = 50;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const utcDay = (t = nowMs()) => new Date(t).toISOString().slice(0, 10);
-const MIN_DAILY_SECS = 25, MAX_DAILY_SECS = 3600;
+const MIN_DAILY_SECS = 8, MAX_DAILY_SECS = 3600; // fast players finishing parallel-cooked recipes can be well under 25s
 
 function dailyMetrics(m) {
   if (!m || typeof m !== 'object') return 'Missing result.';
